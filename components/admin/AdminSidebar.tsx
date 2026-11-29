@@ -78,6 +78,10 @@ const LINKS = [
                 href: "/admin/quotes",
                 label: "Presupuestos",
             },
+            {
+                href: "/admin/orders/irregularities",
+                label: "Irregularidades",
+            },
         ],
     },
     {
