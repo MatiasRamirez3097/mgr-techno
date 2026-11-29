@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { buttonClass, inputClass } from "@/components/admin/ui/styles";
-import type { StockCountDTO } from "@/types/shared/stockCount";
+import type { ExpectedStock, StockCountDTO } from "@/types/shared/stockCount";
 
 export const units = (n: number) => `${n} ${Math.abs(n) === 1 ? "unidad" : "unidades"}`;
 
@@ -72,4 +72,72 @@ export function CountInput({
             </button>
         </form>
     );
+}
+
+/**
+ * Cuánto debería haber en el local y de dónde sale. Se muestra antes de contar: sabiendo cuántas
+ * buscar, si falta alguna se busca en otro lado (apartados, depósito) antes de dar la diferencia.
+ */
+export function ExpectedStockInfo({ expected }: { expected: ExpectedStock }) {
+    const parts = [`${expected.totalStock} en el sistema`];
+    if (expected.pendingSalesUnits) parts.push(`− ${expected.pendingSalesUnits} en ventas escaneadas sin formalizar`);
+    if (expected.deliveredUnallocatedUnits) {
+        parts.push(`− ${expected.deliveredUnallocatedUnits} en pedidos entregados sin lote asignado`);
+    }
+    if (expected.allocatedUndeliveredUnits) {
+        parts.push(`+ ${expected.allocatedUndeliveredUnits} asignadas a pedidos que no salieron`);
+    }
+    return (
+        <div className="text-xs text-gray-500">
+            <p>
+                Debería haber <strong className="text-sm text-white">{expected.expected}</strong>
+                {parts.length > 1 && <> ({parts.join(" ")})</>}.
+            </p>
+            {expected.reservedForOrdersUnits > 0 && (
+                <p className="text-amber-300/90">
+                    {expected.reservedForOrdersUnits === 1
+                        ? "1 es de un pedido que todavía no salió"
+                        : `${expected.reservedForOrdersUnits} son de pedidos que todavía no salieron`}
+                    : fijate si está{expected.reservedForOrdersUnits === 1 ? "" : "n"} apartada
+                    {expected.reservedForOrdersUnits === 1 ? "" : "s"}.
+                </p>
+            )}
+        </div>
+    );
+}
+
+/** Lo esperado de un producto elegido a mano o escaneado (los de la lista ya lo traen). */
+export function useExpectedStock(productId: string | null): { expected: ExpectedStock | null; error: string | null } {
+    const [state, setState] = useState<{ id: string; expected: ExpectedStock | null; error: string | null } | null>(
+        null,
+    );
+    useEffect(() => {
+        if (!productId) return;
+        let cancelled = false;
+        fetch(`/api/admin/stock-counts/expected?productId=${encodeURIComponent(productId)}`, { cache: "no-store" })
+            .then((res) => readJson<{ data: ExpectedStock }>(res))
+            .then(({ data }) => !cancelled && setState({ id: productId, expected: data, error: null }))
+            .catch(
+                (error) =>
+                    !cancelled &&
+                    setState({
+                        id: productId,
+                        expected: null,
+                        error: error instanceof Error ? error.message : "Error",
+                    }),
+            );
+        return () => {
+            cancelled = true;
+        };
+    }, [productId]);
+    if (!productId || state?.id !== productId) return { expected: null, error: null };
+    return { expected: state.expected, error: state.error };
+}
+
+/** Lo esperado, o un aviso mientras carga / si falló */
+export function ExpectedStockLoader({ productId }: { productId: string }) {
+    const { expected, error } = useExpectedStock(productId);
+    if (error) return <p className="text-xs text-red-300">No se pudo calcular cuánto debería haber: {error}</p>;
+    if (!expected) return <p className="text-xs text-gray-500">Calculando cuánto debería haber…</p>;
+    return <ExpectedStockInfo expected={expected} />;
 }

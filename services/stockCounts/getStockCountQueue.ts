@@ -4,6 +4,7 @@ import { ProductModel } from "@/models/Product";
 import { StockCountModel } from "@/models/StockCount";
 import { CUSTOM_PC_SYSTEM_SLUG } from "@/services/products/ensureCustomPcProduct";
 import { getSalesByProduct } from "@/services/inventory/getSalesByProduct";
+import { getExpectedStock } from "./getExpectedStock";
 import { describeCountReasons, pickCountQueue } from "@/lib/inventory/stockCount";
 import { todayInStoreTimeZone } from "@/lib/utils/orderDate";
 import type { StockCountQueueItem, StockCountSettingsDTO } from "@/types/shared/stockCount";
@@ -66,6 +67,7 @@ export async function getStockCountQueue(
 
     const limit = Math.max(0, settings.stockCountDailyProducts - countedToday) + Math.max(0, extra);
     const picked = pickCountQueue(candidates, { limit, repeatDays: settings.stockCountRepeatDays, now });
+    const expected = await getExpectedStock(picked.map((c) => c.productId));
 
     return {
         countedToday,
@@ -74,6 +76,7 @@ export async function getStockCountQueue(
             name: c.product.name,
             sku: c.product.sku || "",
             image: c.product.image || null,
+            expected: expected.get(c.productId)!,
             lastCountedAt: c.lastCountedAt ? c.lastCountedAt.toISOString() : null,
             unitsSold: c.unitsSold,
             why: describeCountReasons(c, now),
