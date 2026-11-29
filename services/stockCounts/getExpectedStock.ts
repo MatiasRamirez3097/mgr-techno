@@ -48,7 +48,9 @@ export async function getExpectedStock(
             {
                 $or: [
                     { status: { $in: DELIVERED_STATUSES }, inventoryAllocatedAt: null },
-                    { status: { $in: UNDELIVERED_STATUSES }, inventoryAllocatedAt: { $ne: null } },
+                    // Todos los que no salieron (con o sin lote): los con lote suman a lo esperado y
+                    // todos sirven para avisar que puede haber unidades apartadas
+                    { status: { $in: UNDELIVERED_STATUSES } },
                 ],
                 $and: [{ $or: [{ "items.productId": { $in: ids } }, { "items.bundleComponents.productId": { $in: ids } }] }],
             },
@@ -61,9 +63,17 @@ export async function getExpectedStock(
     const pending = new Map(pendingSales.map((p) => [p._id.toString(), p.units]));
     const delivered = new Map<string, number>();
     const undelivered = new Map<string, number>();
+    const reserved = new Map<string, number>();
+    const add = (map: Map<string, number>, id: string, qty: number) => map.set(id, (map.get(id) ?? 0) + qty);
     for (const order of orders) {
-        const target = order.inventoryAllocatedAt ? undelivered : delivered;
-        for (const [id, qty] of unitsByProduct(order)) target.set(id, (target.get(id) ?? 0) + qty);
+        const isDelivered = DELIVERED_STATUSES.includes(order.status);
+        for (const [id, qty] of unitsByProduct(order)) {
+            if (isDelivered) add(delivered, id, qty);
+            else {
+                add(reserved, id, qty);
+                if (order.inventoryAllocatedAt) add(undelivered, id, qty);
+            }
+        }
     }
 
     return new Map(
@@ -76,6 +86,7 @@ export async function getExpectedStock(
                     pendingSalesUnits: pending.get(id) ?? 0,
                     deliveredUnallocatedUnits: delivered.get(id) ?? 0,
                     allocatedUndeliveredUnits: undelivered.get(id) ?? 0,
+                    reservedForOrdersUnits: reserved.get(id) ?? 0,
                 }),
             ];
         }),

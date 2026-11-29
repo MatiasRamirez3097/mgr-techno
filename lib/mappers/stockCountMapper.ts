@@ -53,6 +53,7 @@ export function mapStockCountToDTO(
             deliveredUnallocatedUnits: doc.expected.deliveredUnallocatedUnits ?? 0,
             allocatedUndeliveredUnits: doc.expected.allocatedUndeliveredUnits ?? 0,
             expected: doc.expected.expected,
+            reservedForOrdersUnits: doc.expected.reservedForOrdersUnits ?? 0,
         },
         counted: doc.counted,
         difference: doc.difference,
