@@ -127,3 +127,28 @@ export function signUploadRequest(paramsToSign: Record<string, any>) {
         timestamp: paramsToSign.timestamp,
     };
 }
+
+/**
+ * Sube una imagen generada (PNG en memoria) y la guarda como JPEG: Instagram sólo acepta JPEG y
+ * necesita una URL pública.
+ */
+export async function uploadGeneratedJpeg({
+    buffer,
+    folder,
+    publicId,
+}: {
+    buffer: Buffer;
+    folder: string;
+    publicId: string;
+}): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            { folder, public_id: publicId, resource_type: "image", format: "jpg", quality: 90, overwrite: true },
+            (error, result) => {
+                if (error || !result) return reject(error ?? new Error("Cloudinary no devolvió resultado"));
+                resolve(result.secure_url);
+            },
+        );
+        stream.end(buffer);
+    });
+}

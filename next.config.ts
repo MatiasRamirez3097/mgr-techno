@@ -45,6 +45,9 @@ const nextConfig: NextConfig = {
     serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
     outputFileTracingIncludes: {
         "/*": ["./node_modules/@sparticuz/chromium/bin/**/*"],
+        // Fuentes de las imágenes de Instagram (se leen con readFile en lib/instagram/postImage.tsx)
+        "/api/admin/instagram/**/*": ["./assets/fonts/**/*"],
+        "/api/cron/**/*": ["./assets/fonts/**/*"],
     },
     async redirects() {
         return [

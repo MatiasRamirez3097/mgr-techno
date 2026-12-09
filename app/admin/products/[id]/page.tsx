@@ -9,6 +9,7 @@ import type { ProductDTO } from "@/types/shared/product";
 import type { CategoryDTO } from "@/types/shared/category";
 import type { BrandDTO } from "@/types/shared/brand";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
+import { InstagramPublishButton } from "@/components/admin/instagram/InstagramPublishButton";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,11 @@ export default async function AdminEditProductPage({
             <AdminPageHeader
                 back={{ href: backUrl, label: "Productos" }}
                 title="Editar producto"
+                actions={
+                    process.env.INSTAGRAM_ACCESS_TOKEN && product.status === "publish" ? (
+                        <InstagramPublishButton kind="product" productId={product.id} />
+                    ) : undefined
+                }
             />
             <ProductForm
                 product={product}

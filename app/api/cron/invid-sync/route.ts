@@ -3,6 +3,7 @@ import { syncInvidCatalog } from "@/services/distributors/invid/syncInvidCatalog
 import { syncPcmoddCatalog } from "@/services/distributors/pcmodd/syncPcmoddCatalog";
 import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
 import { runDailyDeals } from "@/services/dailyDeals/runDailyDeals";
+import { autoPublishDailyDeals } from "@/services/instagram/autoPublishDailyDeals";
 
 // Recorrer el catálogo completo lleva unas 15 páginas secuenciales
 export const maxDuration = 300;
@@ -30,5 +31,11 @@ export async function GET(req: NextRequest) {
         return null;
     });
 
-    return NextResponse.json({ usdRate: usd?.rate ?? null, invid, pcmodd, dailyDeals });
+    // Respaldo de la publicación automática en Instagram (si la oferta se generó tarde)
+    const instagram = await autoPublishDailyDeals().catch((error) => {
+        console.error("Error en el respaldo de Instagram:", error instanceof Error ? error.message : error);
+        return null;
+    });
+
+    return NextResponse.json({ usdRate: usd?.rate ?? null, invid, pcmodd, dailyDeals, instagram });
 }
