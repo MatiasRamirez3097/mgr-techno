@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { getInstagramStatus, refreshInstagramTokenIfNeeded } from "@/services/instagram/instagramAccess";
+import { getInstagramStatus, verifyInstagramConnection } from "@/services/instagram/instagramAccess";
 import { getAdminSession, instagramErrorResponse, unauthorized } from "../adminGuard";
 
-// Renueva el token ahora y verifica la conexión
+// Verifica la conexión: consulta a Meta qué cuenta de Instagram corresponde al token
 export async function POST() {
     if (!(await getAdminSession())) return unauthorized();
     try {
-        await refreshInstagramTokenIfNeeded({ force: true });
+        await verifyInstagramConnection();
         return NextResponse.json({ success: true, status: await getInstagramStatus() });
     } catch (error) {
-        return instagramErrorResponse(error, "Error renovando el token de Instagram");
+        return instagramErrorResponse(error, "Error verificando la conexión con Instagram");
     }
 }

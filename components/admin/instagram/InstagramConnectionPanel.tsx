@@ -9,7 +9,7 @@ import type { InstagramConnectionStatus } from "@/types/shared/instagram";
 const formatDateTime = (iso: string) =>
     new Date(iso).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "short" });
 
-/** Estado de la conexión con Instagram y botón para verificarla (renueva el token) */
+/** Estado de la conexión con Instagram y botón para verificarla */
 export function InstagramConnectionPanel({ status }: { status: InstagramConnectionStatus }) {
     const router = useRouter();
     const [busy, setBusy] = useState(false);
@@ -19,10 +19,10 @@ export function InstagramConnectionPanel({ status }: { status: InstagramConnecti
         setBusy(true);
         setMessage(null);
         try {
-            const res = await fetch("/api/admin/instagram/refresh-token", { method: "POST" });
+            const res = await fetch("/api/admin/instagram/verify", { method: "POST" });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Error");
-            setMessage({ type: "success", text: `Conectado como @${data.status.username}. Token renovado.` });
+            setMessage({ type: "success", text: `Conectado como @${data.status.username}.` });
             router.refresh();
         } catch (e) {
             setMessage({ type: "error", text: e instanceof Error ? e.message : "Error" });
@@ -46,9 +46,10 @@ export function InstagramConnectionPanel({ status }: { status: InstagramConnecti
                 <div className="text-sm text-gray-300">
                     <p>Instagram todavía no está conectado.</p>
                     <p className="mt-2 text-gray-400">
-                        Hace falta cargar en Vercel las variables <code>INSTAGRAM_ACCESS_TOKEN</code> (token de larga
-                        duración de la app de Meta) e <code>INSTAGRAM_USER_ID</code> (opcional: si falta, se obtiene con
-                        el token) y volver a desplegar.
+                        Hace falta cargar en Vercel la variable <code>INSTAGRAM_ACCESS_TOKEN</code> (token de usuario
+                        del sistema de la app de Meta, con inicio de sesión unificado; no vence) y volver a desplegar.
+                        La cuenta se obtiene con el token; <code>INSTAGRAM_USER_ID</code> sólo hace falta si el token
+                        tiene varias cuentas asignadas.
                     </p>
                 </div>
             ) : (
@@ -58,14 +59,12 @@ export function InstagramConnectionPanel({ status }: { status: InstagramConnecti
                         <dd className="text-white">{status.username ? `@${status.username}` : "Sin verificar todavía"}</dd>
                     </div>
                     <div>
-                        <dt className="text-gray-400">Token renovado</dt>
-                        <dd className="text-white">
-                            {status.tokenRefreshedAt ? formatDateTime(status.tokenRefreshedAt) : "Nunca (lo renueva el cron)"}
-                        </dd>
+                        <dt className="text-gray-400">Verificada</dt>
+                        <dd className="text-white">{status.verifiedAt ? formatDateTime(status.verifiedAt) : "—"}</dd>
                     </div>
                     <div>
-                        <dt className="text-gray-400">Vence</dt>
-                        <dd className="text-white">{status.tokenExpiresAt ? formatDateTime(status.tokenExpiresAt) : "—"}</dd>
+                        <dt className="text-gray-400">Token</dt>
+                        <dd className="text-white">No vence</dd>
                     </div>
                 </dl>
             )}

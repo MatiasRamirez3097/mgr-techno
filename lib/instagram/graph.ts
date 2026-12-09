@@ -1,12 +1,14 @@
 /**
- * Cliente mínimo de la API de Instagram con "Instagram Login" (graph.instagram.com). El token va
- * en el header Authorization y nunca se loguea. Sólo la API oficial de Meta: nada de librerías
- * que simulan la app (ponen en riesgo la cuenta).
+ * Cliente mínimo de la API de Instagram con el "inicio de sesión unificado" de Meta
+ * (graph.facebook.com): las apps nuevas ya no pueden usar "Instagram Login" (graph.instagram.com).
+ * El token es de un usuario del sistema del portfolio comercial y no vence. Va en el header
+ * Authorization y nunca se loguea. Sólo la API oficial de Meta: nada de librerías que simulan la
+ * app (ponen en riesgo la cuenta).
  */
 
-const GRAPH_HOST = "https://graph.instagram.com";
+const GRAPH_HOST = "https://graph.facebook.com";
 // Versión de la API de Graph. Meta mantiene cada versión unos dos años.
-export const GRAPH_VERSION = "v23.0";
+export const GRAPH_VERSION = "v27.0";
 
 export class InstagramApiError extends Error {
     readonly code: number | null;
@@ -42,25 +44,20 @@ async function request<T>(
     return body;
 }
 
-/** Cuenta del token: id y usuario */
-export function getInstagramMe(token: string) {
-    return request<{ user_id: string; username: string }>("me", token, { params: { fields: "user_id,username" } });
+export interface InstagramAccountRef {
+    id: string;
+    username: string;
 }
 
 /**
- * Renueva un token de larga duración (60 días). Instagram exige que tenga al menos 24 h. Este
- * endpoint no lleva versión y recibe el token como parámetro.
+ * Cuentas de Instagram asignadas al token. Con un token de usuario del sistema, /me devuelve el
+ * usuario del sistema y no la cuenta de Instagram: el id para publicar sale de acá.
  */
-export async function refreshInstagramToken(token: string): Promise<{ accessToken: string; expiresIn: number }> {
-    const url = new URL(`${GRAPH_HOST}/refresh_access_token`);
-    url.searchParams.set("grant_type", "ig_refresh_token");
-    url.searchParams.set("access_token", token);
-    const res = await fetch(url, { cache: "no-store" });
-    const body = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number } & GraphErrorBody;
-    if (!res.ok || !body.access_token) {
-        throw new InstagramApiError(body.error?.message || `Error ${res.status} renovando el token`, body.error?.code ?? null);
-    }
-    return { accessToken: body.access_token, expiresIn: body.expires_in ?? 60 * 24 * 3600 };
+export async function getAssignedInstagramAccounts(token: string): Promise<InstagramAccountRef[]> {
+    const { data } = await request<{ data?: InstagramAccountRef[] }>("me/assigned_instagram_accounts", token, {
+        params: { fields: "id,username" },
+    });
+    return (data ?? []).filter((a) => a?.id);
 }
 
 /** Contenedor de una imagen (JPEG con URL pública): suelta con descripción o ítem de un carrusel */
