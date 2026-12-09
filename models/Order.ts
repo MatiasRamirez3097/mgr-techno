@@ -58,6 +58,8 @@ export const OrderSchema = new Schema(
                     enum: [
                         "local_pickup",
                         "andreani",
+                        // Andreani con retiro en la sucursal que elige el cliente (andreaniBranch)
+                        "andreani_branch",
                         "local_shipping",
                         "viacargo",
                     ],

@@ -20,6 +20,7 @@ import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 import { OrderTrackingCode } from "@/components/admin/orders/OrderTrackingCode";
 import { AndreaniLabelSection } from "@/components/admin/orders/AndreaniLabelSection";
 import { getAndreaniLabelDraft } from "@/services/shipping/andreani/getAndreaniLabelDraft";
+import { isAndreaniShippingMethod } from "@/lib/shipping/andreani/methods";
 import { getShippingSettings } from "@/services/settings/getShippingSettings";
 import { buildTrackingUrl } from "@/lib/shipping/tracking";
 
@@ -35,6 +36,7 @@ const SHIPPING_METHOD_LABELS: Record<string, string> = {
     andreani: "Andreani",
     local_shipping: "Envío Cadetería (Rosario)",
     viacargo: "Vía Cargo",
+    andreani_branch: "Andreani (retiro en sucursal)",
 };
 
 export default async function AdminOrderDetailPage({
@@ -79,7 +81,7 @@ export default async function AdminOrderDetailPage({
             : null;
 
     // Etiqueta de Andreani: propuesta del bulto sólo mientras no se generó y la orden sigue abierta
-    const isAndreani = order.shippingMethod?.method === "andreani";
+    const isAndreani = isAndreaniShippingMethod(order.shippingMethod?.method);
     const orderClosed = ["cancelled", "refunded", "failed"].includes(order.status);
     const andreaniDraft =
         isAndreani && !order.shippingLabel && !orderClosed ? await getAndreaniLabelDraft(order) : null;

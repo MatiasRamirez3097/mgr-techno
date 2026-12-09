@@ -61,16 +61,30 @@ export const createOrderSchema = z.object({
         .min(1),
     source: z.enum(["ecommerce", "admin"]),
     payments: z.array(paymentSchema).min(1),
-    shippingMethod: z.object({
-        method: z.enum([
-            "local_pickup",
-            "andreani",
-            "local_shipping",
-            "viacargo",
-        ]),
-        title: z.string(),
-        cost: z.number().min(0),
-    }),
+    shippingMethod: z
+        .object({
+            method: z.enum([
+                "local_pickup",
+                "andreani",
+                "andreani_branch",
+                "local_shipping",
+                "viacargo",
+            ]),
+            title: z.string(),
+            cost: z.number().min(0),
+            // Sólo andreani_branch; el checkout la reemplaza por la que devuelve Andreani
+            andreaniBranch: z
+                .object({
+                    id: z.string().trim().min(1).max(20),
+                    name: z.string().trim().max(200).optional(),
+                    address: z.string().trim().max(300).optional(),
+                })
+                .optional(),
+        })
+        .refine((m) => m.method !== "andreani_branch" || Boolean(m.andreaniBranch?.id), {
+            message: "Elegí la sucursal de Andreani donde vas a retirar",
+            path: ["andreaniBranch"],
+        }),
 
     notes: z.string().optional(),
 });

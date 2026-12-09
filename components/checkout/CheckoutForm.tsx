@@ -55,7 +55,16 @@ const SHIPPING_METHODS = [
         label: "Envío por Andreani",
         description: "Ingresá tu código postal para cotizar",
     },
+    {
+        id: "andreani_branch",
+        label: "Andreani - Retiro en sucursal",
+        description: "Elegí la sucursal de Andreani donde retirás tu pedido",
+    },
 ] as const;
+
+const QUOTABLE_METHODS = ["andreani", "andreani_branch", "viacargo"] as const;
+
+type AndreaniBranchOption = { id: string; name: string; address: string; hours?: string };
 
 const SHIPPING_MESSAGES: Record<ShippingModifierReason, string | null> = {
     none: null,
@@ -115,8 +124,17 @@ export function CheckoutForm({ session }: Props) {
     });
 
     const [shippingMethod, setShippingMethod] = useState<
-        "local_shipping" | "local_pickup" | "andreani" | "viacargo"
+        "local_shipping" | "local_pickup" | "andreani" | "andreani_branch" | "viacargo"
     >("local_pickup");
+
+    // Andreani a sucursal: resultado de la búsqueda y elección, ambos atados al código postal
+    // (si el cliente cambia el CP, quedan viejos y no se usan)
+    const [branchesResult, setBranchesResult] = useState<{
+        postcode: string;
+        branches: AndreaniBranchOption[];
+        error: string;
+    } | null>(null);
+    const [branchChoice, setBranchChoice] = useState<{ postcode: string; id: string } | null>(null);
     const [paymentMethod, setPaymentMethod] = useState<
         "mercadopago" | "bank_transfer" | "cash"
     >("bank_transfer");
@@ -192,7 +210,7 @@ export function CheckoutForm({ session }: Props) {
             setQuotingShipping(true);
             setShippingErrors({});
 
-            const methodsToQuote = ["andreani", "viacargo"];
+            const methodsToQuote = QUOTABLE_METHODS;
             const newCosts: Record<string, number> = {};
             const newErrors: Record<string, string> = {};
 
@@ -214,10 +232,17 @@ export function CheckoutForm({ session }: Props) {
                             });
 
                             const data = await res.json();
-                            if (!res.ok) {
+                            // Andreani responde 200 con { total: 0, error } cuando no cotiza
+                            if (
+                                !res.ok ||
+                                data === "error" ||
+                                data?.error ||
+                                typeof data?.total !== "number" ||
+                                data.total <= 0
+                            ) {
                                 throw new Error(
-                                    data.error ||
-                                        `No se pudo cotizar ${method}`,
+                                    data?.error ||
+                                        "No disponible para este código postal",
                                 );
                             }
 
@@ -246,17 +271,69 @@ export function CheckoutForm({ session }: Props) {
         }
     }, [form.postcode, cotizarEnvio]);
 
+    // Sucursales de Andreani del código postal (no dependen del carrito)
+    useEffect(() => {
+        const postcode = form.postcode;
+        if (postcode.length !== 4) return;
+
+        let cancelled = false;
+        fetch(`/api/shipping/andreani-branches?postcode=${postcode}`)
+            .then(async (res) => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || "No se pudieron cargar las sucursales");
+                return (data.branches || []) as AndreaniBranchOption[];
+            })
+            .then((branches) => {
+                if (cancelled) return;
+                setBranchesResult({
+                    postcode,
+                    branches,
+                    error: branches.length ? "" : "No hay sucursales de Andreani para este código postal",
+                });
+            })
+            .catch((e: unknown) => {
+                if (cancelled) return;
+                setBranchesResult({
+                    postcode,
+                    branches: [],
+                    error: e instanceof Error ? e.message : "No se pudieron cargar las sucursales",
+                });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [form.postcode]);
+
+    const currentBranches = branchesResult?.postcode === form.postcode ? branchesResult : null;
+    const andreaniBranches = currentBranches?.branches ?? [];
+    const branchesError = currentBranches?.error ?? "";
+    const branchesLoading = form.postcode.length === 4 && !currentBranches;
+    // Con una sola sucursal se elige sola
+    const selectedBranchId =
+        branchChoice?.postcode === form.postcode
+            ? branchChoice?.id ?? ""
+            : andreaniBranches.length === 1
+              ? andreaniBranches[0].id
+              : "";
+    const selectedBranch = andreaniBranches.find((b) => b.id === selectedBranchId);
+    const setSelectedBranchId = (id: string) => setBranchChoice({ postcode: form.postcode, id });
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (items.length === 0) return;
 
         if (
-            (shippingMethod === "andreani" || shippingMethod === "viacargo") &&
+            (QUOTABLE_METHODS as readonly string[]).includes(shippingMethod) &&
             !shippingCosts[shippingMethod]
         ) {
             setError(
                 "Por favor esperá la cotización del envío o verifica tu código postal.",
             );
+            return;
+        }
+
+        if (shippingMethod === "andreani_branch" && !selectedBranch) {
+            setError("Elegí la sucursal de Andreani donde vas a retirar tu pedido.");
             return;
         }
 
@@ -334,9 +411,15 @@ export function CheckoutForm({ session }: Props) {
                                   ? "Envio Cadeteria (Rosario)"
                                   : shippingMethod === "viacargo"
                                     ? "Via Cargo"
-                                    : "Andreani",
+                                    : shippingMethod === "andreani_branch"
+                                      ? "Andreani - Retiro en sucursal"
+                                      : "Andreani",
                         // Costo base: el servidor recotiza y aplica la regla de envío gratis
                         cost: baseShippingCost,
+                        // El servidor la valida contra Andreani y guarda sus datos
+                        ...(shippingMethod === "andreani_branch" && selectedBranch
+                            ? { andreaniBranch: { id: selectedBranch.id } }
+                            : {}),
                     },
                     notes: "",
                 }),
@@ -601,9 +684,9 @@ export function CheckoutForm({ session }: Props) {
 
                         <div className="flex flex-col gap-3">
                             {SHIPPING_METHODS.map((method) => {
-                                const isQuotable =
-                                    method.id === "andreani" ||
-                                    method.id === "viacargo";
+                                const isQuotable = (
+                                    QUOTABLE_METHODS as readonly string[]
+                                ).includes(method.id);
                                 const rawCost = shippingCosts[method.id];
                                 const mError = shippingErrors[method.id];
 
@@ -683,6 +766,48 @@ export function CheckoutForm({ session }: Props) {
                                                         )}
                                                 </div>
                                             )}
+
+                                            {method.id === "andreani_branch" &&
+                                                shippingMethod === "andreani_branch" &&
+                                                form.postcode.length === 4 && (
+                                                    <div className="mt-3">
+                                                        {branchesLoading ? (
+                                                            <p className="text-xs text-gray-400">
+                                                                Buscando sucursales...
+                                                            </p>
+                                                        ) : branchesError ? (
+                                                            <p className="text-xs text-red-400">
+                                                                {branchesError}
+                                                            </p>
+                                                        ) : (
+                                                            <>
+                                                                <select
+                                                                    aria-label="Sucursal de Andreani"
+                                                                    value={selectedBranchId}
+                                                                    onChange={(e) =>
+                                                                        setSelectedBranchId(e.target.value)
+                                                                    }
+                                                                    className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2.5 border border-gray-700 focus:border-brand outline-none"
+                                                                >
+                                                                    <option value="">
+                                                                        Elegí una sucursal…
+                                                                    </option>
+                                                                    {andreaniBranches.map((b) => (
+                                                                        <option key={b.id} value={b.id}>
+                                                                            {b.name}
+                                                                            {b.address ? ` — ${b.address}` : ""}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                                {selectedBranch?.hours && (
+                                                                    <p className="text-xs text-gray-400 mt-1.5">
+                                                                        Horario: {selectedBranch.hours}
+                                                                    </p>
+                                                                )}
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                )}
                                         </div>
 
                                         <span className="text-sm font-bold text-white shrink-0">

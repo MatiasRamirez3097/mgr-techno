@@ -25,11 +25,22 @@ function calcularPeso(items: CartItem[]): number {
     return items.reduce((acc, item) => acc + item.weight * item.quantity, 0);
 }
 
+/** Contrato de Andreani según el servicio: a domicilio y a sucursal usan contratos distintos. */
+export function getAndreaniContract(service: "home" | "branch"): string | undefined {
+    return service === "branch" ? process.env.ANDREANI_CONTRATO_SUCURSAL : process.env.ANDREANI_CONTRATO;
+}
+
 export async function cotizarAndreani(
     cpDestino: string,
     items: CartItem[],
+    service: "home" | "branch" = "home",
 ): Promise<AndreaniQuoteResult> {
     try {
+        const contrato = getAndreaniContract(service);
+        if (!contrato) {
+            return { total: 0, error: "Envío no disponible por el momento" };
+        }
+
         const kilos = calcularPeso(items);
         const volumen = calcularVolumen(items);
 
@@ -45,7 +56,7 @@ export async function cotizarAndreani(
 
         const params = new URLSearchParams({
             cpDestino,
-            contrato: process.env.ANDREANI_CONTRATO!,
+            contrato,
             cliente: process.env.ANDREANI_CLIENTE!,
             "bultos[0][valorDeclarado]": Math.round(valorDeclarado).toString(),
             "bultos[0][volumen]": volumenFinal.toFixed(2),
