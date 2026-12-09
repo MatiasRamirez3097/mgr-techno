@@ -437,7 +437,11 @@ export default async function AdminOrderDetailPage({
                         id: "envio",
                         label: "Envío",
                         hidden: !isAndreani || (orderClosed && !order.shippingLabel),
-                        badge: order.shippingLabel ? "Etiqueta lista" : "Sin etiqueta",
+                        badge: order.shippingLabel
+                            ? order.shippingLabel.manual
+                                ? "Etiqueta hecha a mano"
+                                : "Etiqueta lista"
+                            : "Sin etiqueta",
                         attention: !order.shippingLabel,
                         content: (
                             <AndreaniLabelSection

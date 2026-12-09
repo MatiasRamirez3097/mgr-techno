@@ -103,7 +103,9 @@ export type OrderDTO = {
 
 export interface ShippingLabelDTO {
     carrier: "andreani";
-    shipmentNumber: string;
+    // Marcada a mano: hecha por fuera del sistema, sin PDF para descargar
+    manual: boolean;
+    shipmentNumber: string | null;
     status: string | null;
     destinationType: "home" | "branch";
     branchId: string | null;

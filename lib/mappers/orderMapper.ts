@@ -98,10 +98,11 @@ export function mapOrderToDTO(order: OrderDB): OrderDTO {
                 : {}),
         },
         // labelUrl no sale: la etiqueta se baja por /api/admin/orders/[id]/andreani-label
-        shippingLabel: order.shippingLabel?.shipmentNumber
+        shippingLabel: order.shippingLabel?.createdAt
             ? {
                   carrier: order.shippingLabel.carrier,
-                  shipmentNumber: order.shippingLabel.shipmentNumber,
+                  manual: Boolean(order.shippingLabel.manual),
+                  shipmentNumber: order.shippingLabel.shipmentNumber || null,
                   status: order.shippingLabel.status || null,
                   destinationType: order.shippingLabel.destinationType,
                   branchId: order.shippingLabel.branchId || null,
