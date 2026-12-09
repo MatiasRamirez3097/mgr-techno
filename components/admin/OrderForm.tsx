@@ -1112,6 +1112,7 @@ export function OrderForm({ order, mode }: Props) {
                                         <option value="andreani">Andreani</option>
 
                                         <option value="viacargo">Vía Cargo</option>
+                                        <option value="andreani_branch">Andreani (retiro en sucursal)</option>
                                     </select>
                                 </div>
                                 <div>

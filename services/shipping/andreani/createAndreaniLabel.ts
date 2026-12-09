@@ -10,6 +10,8 @@ import {
 } from "@/lib/shipping/andreani/shipmentOrder";
 import { getShippingSettings } from "@/services/settings/getShippingSettings";
 import { getMissingAndreaniConfig } from "./getAndreaniLabelDraft";
+import { getAndreaniContract } from "@/lib/andreani";
+import { isAndreaniShippingMethod } from "@/lib/shipping/andreani/methods";
 
 // Si una generación anterior se cortó (timeout de la función), el candado se libera solo
 const LOCK_MS = 2 * 60 * 1000;
@@ -36,7 +38,7 @@ export async function createAndreaniLabel(orderId: string, data: unknown) {
         shippingLabel?: { shipmentNumber?: string };
     }>();
     if (!order) throw new BusinessError("Orden no encontrada", 404);
-    if (order.shippingMethod?.method !== "andreani") {
+    if (!isAndreaniShippingMethod(order.shippingMethod?.method)) {
         throw new BusinessError("La orden no se envía por Andreani", 400);
     }
     if (["cancelled", "refunded", "failed"].includes(order.status)) {
@@ -57,10 +59,7 @@ export async function createAndreaniLabel(orderId: string, data: unknown) {
         throw new BusinessError(`Falta configurar: ${missingConfig.join(", ")}`, 400);
     }
 
-    const contract =
-        (input.destinationType === "branch"
-            ? process.env.ANDREANI_CONTRATO_SUCURSAL || process.env.ANDREANI_CONTRATO
-            : process.env.ANDREANI_CONTRATO) || "";
+    const contract = getAndreaniContract(input.destinationType) || "";
 
     const shipment: AndreaniShipmentInput = {
         contract,

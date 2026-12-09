@@ -85,7 +85,7 @@ export async function quoteShipping({
     });
 
     let res;
-    if (shippingMethod === "andreani") {
+    if (shippingMethod === "andreani" || shippingMethod === "andreani_branch") {
         res = await cotizarAndreani(
             postcode,
             normalizedProducts.map((product) => {
@@ -97,6 +97,7 @@ export async function quoteShipping({
                     quantity: item?.quantity ?? 1,
                 };
             }),
+            shippingMethod === "andreani_branch" ? "branch" : "home",
         );
     } else {
         // 1. Transformamos tus datos a los parámetros de la función

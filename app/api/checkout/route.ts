@@ -9,6 +9,7 @@ import bcrypt from "bcryptjs";
 import { CustomerModel, UserModel } from "@/models";
 import { connectDB } from "@/lib/mongodb";
 import { isBusinessError } from "@/lib/errors/BusinessError";
+import { getAndreaniBranches } from "@/services/shipping/andreani/getAndreaniBranches";
 
 // IMPORTAMOS MERCADOPAGO
 import { MercadoPagoConfig, Preference } from "mercadopago";
@@ -18,7 +19,7 @@ const client = new MercadoPagoConfig({
     accessToken: process.env.MP_ACCESS_TOKEN as string,
 });
 
-const QUOTABLE_SHIPPING_METHODS = ["andreani", "viacargo"];
+const QUOTABLE_SHIPPING_METHODS = ["andreani", "andreani_branch", "viacargo"];
 
 type CheckoutShippingInput = {
     shipping?: { postcode?: string };
@@ -99,6 +100,42 @@ export async function POST(req: NextRequest) {
             }
 
             body.shippingMethod.cost = quotedCost;
+        }
+
+        // ANDREANI A SUCURSAL: la sucursal tiene que existir para ese código postal.
+        // Nombre y dirección se toman de Andreani, no de lo que manda el navegador.
+        if (shippingMethodId === "andreani_branch") {
+            const postcode = body?.shipping?.postcode || body?.billing?.postcode;
+            const branchId = String(body?.shippingMethod?.andreaniBranch?.id || "").trim();
+            let branch;
+            try {
+                branch = (await getAndreaniBranches(postcode)).find((b) => b.id === branchId);
+            } catch (error) {
+                console.error("Error validando la sucursal de Andreani:", error);
+                return NextResponse.json(
+                    {
+                        success: false,
+                        error: "No pudimos validar la sucursal de Andreani. Reintentá en unos minutos.",
+                    },
+                    { status: 503 },
+                );
+            }
+            if (!branch) {
+                return NextResponse.json(
+                    {
+                        success: false,
+                        error: "Elegí una sucursal de Andreani válida para tu código postal.",
+                    },
+                    { status: 400 },
+                );
+            }
+            body.shippingMethod.andreaniBranch = {
+                id: branch.id,
+                name: branch.name,
+                address: branch.address,
+            };
+        } else if (body?.shippingMethod) {
+            delete body.shippingMethod.andreaniBranch;
         }
 
         let finalCustomerId = session?.customerId || null;

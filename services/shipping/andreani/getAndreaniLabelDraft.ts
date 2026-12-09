@@ -3,6 +3,7 @@ import { ProductModel } from "@/models";
 import { suggestAndreaniPackage, type PackageUnit } from "@/lib/shipping/andreani/package";
 import { splitStreetAddress } from "@/lib/shipping/andreani/shipmentOrder";
 import { getShippingSettings } from "@/services/settings/getShippingSettings";
+import { getAndreaniContract } from "@/lib/andreani";
 import type { OrderDTO } from "@/types/shared/order";
 import type { AndreaniLabelDraft } from "@/types/shared/andreaniLabel";
 import type { ShippingSettingsDTO } from "@/types/shared/settings";
@@ -53,11 +54,13 @@ export function getMissingAndreaniConfig(settings: ShippingSettingsDTO, destinat
     if (!process.env.ANDREANI_USUARIO || !process.env.ANDREANI_PASSWORD) {
         missing.push("credenciales de Andreani (ANDREANI_USUARIO / ANDREANI_PASSWORD)");
     }
-    const contract =
-        destinationType === "branch"
-            ? process.env.ANDREANI_CONTRATO_SUCURSAL || process.env.ANDREANI_CONTRATO
-            : process.env.ANDREANI_CONTRATO;
-    if (!contract) missing.push("número de contrato (ANDREANI_CONTRATO)");
+    if (!getAndreaniContract(destinationType)) {
+        missing.push(
+            destinationType === "branch"
+                ? "contrato de envío a sucursal (ANDREANI_CONTRATO_SUCURSAL)"
+                : "contrato de envío a domicilio (ANDREANI_CONTRATO)",
+        );
+    }
 
     const s = settings.andreaniSender;
     const o = settings.andreaniOrigin;
@@ -76,7 +79,8 @@ export async function getAndreaniLabelDraft(order: OrderDTO): Promise<AndreaniLa
     const ship = order.shipping?.address ? order.shipping : order.billing;
     const street = splitStreetAddress(ship.address);
     const branch = order.shippingMethod.andreaniBranch;
-    const destinationType = branch?.id ? "branch" : "home";
+    const destinationType =
+        order.shippingMethod.method === "andreani_branch" || branch?.id ? "branch" : "home";
 
     const name = [order.shipping?.firstName || order.billing.firstName, order.shipping?.lastName || order.billing.lastName]
         .filter(Boolean)

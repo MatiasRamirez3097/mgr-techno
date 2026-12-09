@@ -75,6 +75,7 @@ export const createAdminOrderSchema = z.object({
             "local_pickup",
             "local_shipping",
             "andreani",
+            "andreani_branch",
             "viacargo",
         ]),
         cost: z.number().min(0),

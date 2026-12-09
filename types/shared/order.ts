@@ -75,7 +75,7 @@ export type OrderDTO = {
 
     paymentStatus: "pending" | "partial" | "paid" | "failed" | "refunded";
     shippingMethod: {
-        method: "local_pickup" | "andreani" | "local_shipping" | "viacargo";
+        method: "local_pickup" | "andreani" | "andreani_branch" | "local_shipping" | "viacargo";
         cost: number;
         trackingCode?: string;
         andreaniBranch?: { id: string; name?: string; address?: string };

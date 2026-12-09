@@ -8,7 +8,7 @@ export const TRACKING_CODE_PLACEHOLDER = "{codigo}";
 export const TRACKING_CODE_MAX_LENGTH = 60;
 
 // Métodos de envío con seguimiento en la web de un correo. Cadetería y retiro no tienen.
-export const TRACKABLE_SHIPPING_METHODS = ["andreani", "viacargo"] as const;
+export const TRACKABLE_SHIPPING_METHODS = ["andreani", "andreani_branch", "viacargo"] as const;
 export type TrackableShippingMethod = (typeof TRACKABLE_SHIPPING_METHODS)[number];
 
 export interface TrackingUrlTemplates {
@@ -24,6 +24,7 @@ export const DEFAULT_TRACKING_URL_TEMPLATES: TrackingUrlTemplates = {
 
 const TEMPLATE_KEY: Record<TrackableShippingMethod, keyof TrackingUrlTemplates> = {
     andreani: "andreaniTrackingUrl",
+    andreani_branch: "andreaniTrackingUrl",
     viacargo: "viacargoTrackingUrl",
 };
 

@@ -485,10 +485,22 @@ export async function sendOrderShippedEmail(
             <strong>Método:</strong> ${
                 order.shippingMethod.method === "andreani"
                     ? "Andreani"
-                    : order.shippingMethod.method === "viacargo"
-                      ? "Viacargo"
-                      : "Cadetería (Rosario)"
+                    : order.shippingMethod.method === "andreani_branch"
+                      ? "Andreani (retiro en sucursal)"
+                      : order.shippingMethod.method === "viacargo"
+                        ? "Viacargo"
+                        : "Cadetería (Rosario)"
             }<br>
+            ${
+                order.shippingMethod.method === "andreani_branch" && order.shippingMethod.andreaniBranch
+                    ? `<strong>Retirás en:</strong> ${escapeHtml(
+                          [order.shippingMethod.andreaniBranch.name, order.shippingMethod.andreaniBranch.address]
+                              .filter(Boolean)
+                              .join(" — "),
+                      )}<br>
+            <span style="color:${EMAIL_THEME.muted};font-size:14px;">Para retirarlo, presentá tu DNI en la sucursal.</span>`
+                    : ""
+            }
         </p>
 
         ${
