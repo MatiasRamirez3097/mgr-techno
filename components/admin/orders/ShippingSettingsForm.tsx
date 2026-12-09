@@ -6,9 +6,29 @@ import type { ShippingSettingsDTO } from "@/types/shared/settings";
 import { TRACKING_CODE_PLACEHOLDER } from "@/lib/shipping/tracking";
 import { inputClass } from "@/components/admin/ui/styles";
 
-const FIELDS: { key: keyof ShippingSettingsDTO; label: string }[] = [
+type Sender = ShippingSettingsDTO["andreaniSender"];
+type Origin = ShippingSettingsDTO["andreaniOrigin"];
+
+const URL_FIELDS: { key: "andreaniTrackingUrl" | "viacargoTrackingUrl"; label: string }[] = [
     { key: "andreaniTrackingUrl", label: "Seguimiento de Andreani" },
     { key: "viacargoTrackingUrl", label: "Seguimiento de Vía Cargo" },
+];
+
+const SENDER_FIELDS: { key: keyof Sender; label: string; type?: string; className?: string }[] = [
+    { key: "fullName", label: "Nombre completo o razón social", className: "sm:col-span-2" },
+    { key: "documentType", label: "Tipo de documento" },
+    { key: "documentNumber", label: "Número de documento" },
+    { key: "email", label: "Email", type: "email" },
+    { key: "phone", label: "Teléfono", type: "tel" },
+];
+
+const ORIGIN_FIELDS: { key: keyof Origin; label: string; className?: string }[] = [
+    { key: "street", label: "Calle" },
+    { key: "number", label: "Número" },
+    { key: "city", label: "Localidad" },
+    { key: "postcode", label: "Código postal" },
+    { key: "region", label: "Provincia" },
+    { key: "extra", label: "Entre calles (opcional)" },
 ];
 
 export function ShippingSettingsForm({ initialSettings }: { initialSettings: ShippingSettingsDTO }) {
@@ -17,7 +37,12 @@ export function ShippingSettingsForm({ initialSettings }: { initialSettings: Shi
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-    const dirty = FIELDS.some(({ key }) => values[key] !== initialSettings[key]);
+    const dirty = JSON.stringify(values) !== JSON.stringify(initialSettings);
+
+    const setSender = (key: keyof Sender, value: string) =>
+        setValues((v) => ({ ...v, andreaniSender: { ...v.andreaniSender, [key]: value } }));
+    const setOrigin = (key: keyof Origin, value: string) =>
+        setValues((v) => ({ ...v, andreaniOrigin: { ...v.andreaniOrigin, [key]: value } }));
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -58,7 +83,7 @@ export function ShippingSettingsForm({ initialSettings }: { initialSettings: Shi
                 </p>
             </div>
 
-            {FIELDS.map(({ key, label }) => (
+            {URL_FIELDS.map(({ key, label }) => (
                 <label key={key} className="flex flex-col gap-1.5">
                     <span className="text-sm text-gray-200">{label}</span>
                     <input
@@ -70,6 +95,41 @@ export function ShippingSettingsForm({ initialSettings }: { initialSettings: Shi
                     />
                 </label>
             ))}
+
+            <fieldset className="flex flex-col gap-3 border-t border-gray-800 pt-4">
+                <legend className="text-sm font-semibold text-white">Etiquetas de Andreani · remitente</legend>
+                <p className="text-xs text-gray-500">Figura como quien envía en la etiqueta.</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {SENDER_FIELDS.map(({ key, label, type, className }) => (
+                        <label key={key} className={`flex flex-col gap-1.5 ${className || ""}`}>
+                            <span className="text-sm text-gray-300">{label}</span>
+                            <input
+                                type={type || "text"}
+                                value={values.andreaniSender[key]}
+                                onChange={(e) => setSender(key, e.target.value)}
+                                className={inputClass}
+                            />
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+
+            <fieldset className="flex flex-col gap-3 border-t border-gray-800 pt-4">
+                <legend className="text-sm font-semibold text-white">Etiquetas de Andreani · origen</legend>
+                <p className="text-xs text-gray-500">Dirección desde donde se despacha.</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {ORIGIN_FIELDS.map(({ key, label, className }) => (
+                        <label key={key} className={`flex flex-col gap-1.5 ${className || ""}`}>
+                            <span className="text-sm text-gray-300">{label}</span>
+                            <input
+                                value={values.andreaniOrigin[key]}
+                                onChange={(e) => setOrigin(key, e.target.value)}
+                                className={inputClass}
+                            />
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
 
             {message && (
                 <p className={`text-sm ${message.type === "success" ? "text-green-400" : "text-red-400"}`}>

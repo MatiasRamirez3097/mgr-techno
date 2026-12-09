@@ -78,7 +78,9 @@ export type OrderDTO = {
         method: "local_pickup" | "andreani" | "local_shipping" | "viacargo";
         cost: number;
         trackingCode?: string;
+        andreaniBranch?: { id: string; name?: string; address?: string };
     };
+    shippingLabel: ShippingLabelDTO | null;
     subtotal: number;
     total: number;
     datePaid: string | null;
@@ -98,6 +100,17 @@ export type OrderDTO = {
         publicId: string;
     }[];
 };
+
+export interface ShippingLabelDTO {
+    carrier: "andreani";
+    shipmentNumber: string;
+    status: string | null;
+    destinationType: "home" | "branch";
+    branchId: string | null;
+    package: { kilos: number; largo: number; ancho: number; alto: number };
+    declaredValue: number;
+    createdAt: string;
+}
 
 export type OrderFilters = {
     search?: string;

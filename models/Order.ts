@@ -73,9 +73,41 @@ export const OrderSchema = new Schema(
                     type: String,
                     trim: true,
                 },
+                // Andreani a sucursal: la sucursal donde retira el cliente
+                andreaniBranch: {
+                    type: {
+                        id: { type: String, required: true },
+                        name: { type: String },
+                        address: { type: String },
+                    },
+                    required: false,
+                },
             },
             required: true,
         },
+        // Etiqueta generada con la API del correo (hoy sólo Andreani)
+        shippingLabel: {
+            type: {
+                carrier: { type: String, enum: ["andreani"], required: true },
+                shipmentNumber: { type: String, required: true },
+                labelUrl: { type: String, required: true },
+                status: { type: String },
+                destinationType: { type: String, enum: ["home", "branch"], required: true },
+                branchId: { type: String },
+                // Bulto que se declaró (kg y cm)
+                package: {
+                    kilos: Number,
+                    largo: Number,
+                    ancho: Number,
+                    alto: Number,
+                },
+                declaredValue: { type: Number },
+                createdAt: { type: Date, required: true },
+            },
+            required: false,
+        },
+        // Evita generar dos etiquetas si se aprieta dos veces mientras Andreani responde
+        shippingLabelLockedAt: { type: Date, required: false },
         source: {
             type: String,
             enum: ["ecommerce", "admin"],

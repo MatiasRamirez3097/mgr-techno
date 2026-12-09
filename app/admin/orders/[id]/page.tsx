@@ -18,6 +18,8 @@ import { GenerateVoucherButton } from "@/components/admin/documents/GenerateVouc
 import { VoucherCard } from "@/components/admin/VoucherCard";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 import { OrderTrackingCode } from "@/components/admin/orders/OrderTrackingCode";
+import { AndreaniLabelSection } from "@/components/admin/orders/AndreaniLabelSection";
+import { getAndreaniLabelDraft } from "@/services/shipping/andreani/getAndreaniLabelDraft";
 import { getShippingSettings } from "@/services/settings/getShippingSettings";
 import { buildTrackingUrl } from "@/lib/shipping/tracking";
 
@@ -75,6 +77,12 @@ export default async function AdminOrderDetailPage({
         showTracking && trackingCode
             ? buildTrackingUrl(order.shippingMethod.method, trackingCode, await getShippingSettings())
             : null;
+
+    // Etiqueta de Andreani: propuesta del bulto sólo mientras no se generó y la orden sigue abierta
+    const isAndreani = order.shippingMethod?.method === "andreani";
+    const orderClosed = ["cancelled", "refunded", "failed"].includes(order.status);
+    const andreaniDraft =
+        isAndreani && !order.shippingLabel && !orderClosed ? await getAndreaniLabelDraft(order) : null;
 
     const allocationSuggestions =
         paymentStatus === "paid"
@@ -419,6 +427,22 @@ export default async function AdminOrderDetailPage({
                             payments={order.payments || []}
                             paymentStatus={paymentStatus}
                         />
+                        ),
+                    },
+                    {
+                        id: "envio",
+                        label: "Envío",
+                        hidden: !isAndreani || (orderClosed && !order.shippingLabel),
+                        badge: order.shippingLabel ? "Etiqueta lista" : "Sin etiqueta",
+                        attention: !order.shippingLabel,
+                        content: (
+                            <AndreaniLabelSection
+                                orderId={order.id.toString()}
+                                label={order.shippingLabel}
+                                draft={andreaniDraft}
+                                paymentBlocked={paymentBlocked}
+                                branchName={order.shippingMethod?.andreaniBranch?.name}
+                            />
                         ),
                     },
                     {

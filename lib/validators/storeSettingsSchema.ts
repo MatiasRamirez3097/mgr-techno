@@ -21,9 +21,27 @@ const trackingUrlTemplate = (carrier: string) =>
             message: `La URL de seguimiento de ${carrier} debe incluir ${TRACKING_CODE_PLACEHOLDER}`,
         });
 
+const optionalText = (max = 120) => z.string().trim().max(max);
+
 export const shippingSettingsSchema = z.object({
     andreaniTrackingUrl: trackingUrlTemplate("Andreani"),
     viacargoTrackingUrl: trackingUrlTemplate("Vía Cargo"),
+    // Se completan de a poco: la etiqueta avisa qué falta al generarla
+    andreaniSender: z.object({
+        fullName: optionalText(),
+        email: z.union([z.literal(""), z.string().trim().email("El email del remitente no es válido")]),
+        documentType: optionalText(10),
+        documentNumber: optionalText(20),
+        phone: optionalText(30),
+    }),
+    andreaniOrigin: z.object({
+        postcode: optionalText(10),
+        street: optionalText(),
+        number: optionalText(10),
+        city: optionalText(),
+        region: optionalText(),
+        extra: optionalText(),
+    }),
 });
 
 export const analyticsSettingsSchema = z.object({
