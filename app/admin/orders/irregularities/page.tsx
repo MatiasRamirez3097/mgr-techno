@@ -5,6 +5,7 @@ import { cardClass } from "@/components/admin/ui/styles";
 import { getOrderStatusMeta } from "@/components/admin/orders/orderStatusMeta";
 import { getOrderIrregularities } from "@/services/orders/getOrderIrregularities";
 import { ORDER_ISSUE_META, PRODUCT_ISSUE_META } from "@/lib/orders/irregularities";
+import { formatOrderDate } from "@/lib/utils/orderDate";
 import type {
     IrregularitySeverity,
     OrderIssueKind,
@@ -31,7 +32,6 @@ const SEVERITY_TEXT: Record<IrregularitySeverity, string> = {
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
 const shortId = (id: string) => id.slice(-6).toUpperCase();
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" });
 
 interface Props {
     searchParams: Promise<{ kind?: string }>;
@@ -130,6 +130,7 @@ export default async function OrderIrregularitiesPage({ searchParams }: Props) {
                                     >
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                             <span className="font-medium text-white">#{shortId(o.id)}</span>
+                                            <span className="text-sm text-gray-400">{formatOrderDate(o.createdAt)}</span>
                                             <span className="min-w-0 flex-1 truncate text-sm text-gray-300">
                                                 {o.customerName}
                                             </span>
@@ -137,7 +138,6 @@ export default async function OrderIrregularitiesPage({ searchParams }: Props) {
                                                 {status.label}
                                             </span>
                                             <span className="text-sm text-gray-400">{money(o.total)}</span>
-                                            <span className="text-xs text-gray-500">{shortDate(o.createdAt)}</span>
                                         </div>
                                         <ul className="mt-2 flex flex-col gap-1">
                                             {o.issues.map((i) => (

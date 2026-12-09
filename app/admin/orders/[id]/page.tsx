@@ -17,6 +17,7 @@ import { OrderPaymentsSection } from "@/components/admin/OrderPaymentsSection";
 import { GenerateVoucherButton } from "@/components/admin/documents/GenerateVoucherButton";
 import { VoucherCard } from "@/components/admin/VoucherCard";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
+import { formatOrderDate } from "@/lib/utils/orderDate";
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
     mercadopago: "MercadoPago",
@@ -91,6 +92,7 @@ export default async function AdminOrderDetailPage({
                         </span>
                     </span>
                 }
+                description={`Creada el ${formatOrderDate(order.createdAt, { withTime: true })} h`}
             />
 
             {/* Resumen rápido: lo que más se mira al abrir una venta */}
