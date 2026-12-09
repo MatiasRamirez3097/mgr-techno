@@ -6,6 +6,23 @@ export interface StoreSettingsDTO {
 export interface ShippingSettingsDTO {
     andreaniTrackingUrl: string;
     viacargoTrackingUrl: string;
+    // Etiquetas de Andreani
+    andreaniSender: {
+        fullName: string;
+        email: string;
+        documentType: string;
+        documentNumber: string;
+        phone: string;
+    };
+    andreaniOrigin: {
+        postcode: string;
+        street: string;
+        number: string;
+        city: string;
+        region: string;
+        // Entre calles
+        extra: string;
+    };
 }
 
 // Configuración de distribuidores (sólo admin)

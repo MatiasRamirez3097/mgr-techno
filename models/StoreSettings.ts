@@ -40,6 +40,22 @@ export const StoreSettingsSchema = new Schema(
         // Envíos: link de seguimiento en la web de cada correo; {codigo} se reemplaza por el código
         andreaniTrackingUrl: { type: String, trim: true },
         viacargoTrackingUrl: { type: String, trim: true },
+        // Etiquetas de Andreani: quién envía y desde dónde (sólo admin)
+        andreaniSender: {
+            fullName: { type: String, trim: true },
+            email: { type: String, trim: true },
+            documentType: { type: String, trim: true },
+            documentNumber: { type: String, trim: true },
+            phone: { type: String, trim: true },
+        },
+        andreaniOrigin: {
+            postcode: { type: String, trim: true },
+            street: { type: String, trim: true },
+            number: { type: String, trim: true },
+            city: { type: String, trim: true },
+            region: { type: String, trim: true },
+            extra: { type: String, trim: true },
+        },
         // Visitas: resumen diario de ayer en Discord
         analyticsDigestEnabled: { type: Boolean, default: true },
     },

@@ -87,7 +87,34 @@ export function mapOrderToDTO(order: OrderDB): OrderDTO {
             method: order.shippingMethod.method,
             cost: order.shippingMethod.cost,
             trackingCode: order.shippingMethod.trackingCode || undefined,
+            ...(order.shippingMethod.andreaniBranch?.id
+                ? {
+                      andreaniBranch: {
+                          id: order.shippingMethod.andreaniBranch.id,
+                          name: order.shippingMethod.andreaniBranch.name || undefined,
+                          address: order.shippingMethod.andreaniBranch.address || undefined,
+                      },
+                  }
+                : {}),
         },
+        // labelUrl no sale: la etiqueta se baja por /api/admin/orders/[id]/andreani-label
+        shippingLabel: order.shippingLabel?.shipmentNumber
+            ? {
+                  carrier: order.shippingLabel.carrier,
+                  shipmentNumber: order.shippingLabel.shipmentNumber,
+                  status: order.shippingLabel.status || null,
+                  destinationType: order.shippingLabel.destinationType,
+                  branchId: order.shippingLabel.branchId || null,
+                  package: {
+                      kilos: order.shippingLabel.package?.kilos ?? 0,
+                      largo: order.shippingLabel.package?.largo ?? 0,
+                      ancho: order.shippingLabel.package?.ancho ?? 0,
+                      alto: order.shippingLabel.package?.alto ?? 0,
+                  },
+                  declaredValue: order.shippingLabel.declaredValue ?? 0,
+                  createdAt: new Date(order.shippingLabel.createdAt).toISOString(),
+              }
+            : null,
         subtotal: order.subtotal,
         total: order.total,
         datePaid: order.datePaid ? order.datePaid.toISOString() : null,
