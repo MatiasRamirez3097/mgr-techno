@@ -1,0 +1,244 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormSection } from "@/components/admin/ui/FormSection";
+import { buttonClass, hintClass, inputClass, labelClass, selectClass, textareaClass } from "@/components/admin/ui/styles";
+import { DEFAULT_DAILY_DEAL_CAPTION_TEMPLATE, DEFAULT_PRODUCT_CAPTION_TEMPLATE, parseHashtags } from "@/lib/instagram/caption";
+import type { InstagramSettingsDTO } from "@/types/shared/instagram";
+
+interface CategoryOption {
+    id: string;
+    name: string;
+    depth: number;
+}
+
+interface Row {
+    categoryId: string;
+    text: string;
+}
+
+const PRODUCT_PLACEHOLDERS = "{nombre} {marca} {precio} {precio_anterior} {descuento} {palabra} {hashtags}";
+const DAILY_DEAL_PLACEHOLDERS = "{productos} {cantidad} {palabra} {hashtags}";
+
+export function InstagramSettingsForm({
+    initialSettings,
+    categories,
+}: {
+    initialSettings: InstagramSettingsDTO;
+    categories: CategoryOption[];
+}) {
+    const router = useRouter();
+    const [keyword, setKeyword] = useState(initialSettings.keyword);
+    const [productTemplate, setProductTemplate] = useState(initialSettings.productCaptionTemplate);
+    const [dailyDealTemplate, setDailyDealTemplate] = useState(initialSettings.dailyDealCaptionTemplate);
+    const [defaultHashtags, setDefaultHashtags] = useState(initialSettings.defaultHashtags.join(" "));
+    const [rows, setRows] = useState<Row[]>(
+        initialSettings.categoryHashtags.map((c) => ({ categoryId: c.categoryId, text: c.hashtags.join(" ") })),
+    );
+    const [autoPublish, setAutoPublish] = useState(initialSettings.autoPublishDailyDeals);
+    const [saving, setSaving] = useState(false);
+    const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+    const parsedDefault = useMemo(() => parseHashtags(defaultHashtags), [defaultHashtags]);
+    const usedCategories = new Set(rows.map((r) => r.categoryId));
+
+    async function save() {
+        setSaving(true);
+        setMessage(null);
+        try {
+            const res = await fetch("/api/admin/instagram/settings", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    keyword,
+                    productCaptionTemplate: productTemplate,
+                    dailyDealCaptionTemplate: dailyDealTemplate,
+                    defaultHashtags: parsedDefault,
+                    categoryHashtags: rows
+                        .filter((r) => r.categoryId)
+                        .map((r) => ({ categoryId: r.categoryId, hashtags: parseHashtags(r.text) })),
+                    autoPublishDailyDeals: autoPublish,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Error");
+            setKeyword(data.settings.keyword);
+            setDefaultHashtags(data.settings.defaultHashtags.join(" "));
+            setMessage({ type: "success", text: "Configuración guardada." });
+            router.refresh();
+        } catch (e) {
+            setMessage({ type: "error", text: e instanceof Error ? e.message : "Error guardando" });
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    return (
+        <div className="flex flex-col gap-6">
+            <FormSection title="Descripción de los posts">
+                <div className="flex flex-col gap-4">
+                    <div className="max-w-xs">
+                        <label className={labelClass} htmlFor="ig-keyword">
+                            Palabra para comentar
+                        </label>
+                        <input
+                            id="ig-keyword"
+                            value={keyword}
+                            onChange={(e) => setKeyword(e.target.value.replace(/\s/g, ""))}
+                            className={inputClass}
+                        />
+                        <p className={hintClass}>
+                            La gente la comenta para recibir el link por DM. Va en la imagen y en {"{palabra}"}.
+                        </p>
+                    </div>
+                    <div>
+                        <div className="flex items-center justify-between gap-2">
+                            <label className={labelClass} htmlFor="ig-product-template">
+                                Plantilla de un producto
+                            </label>
+                            <button
+                                type="button"
+                                onClick={() => setProductTemplate(DEFAULT_PRODUCT_CAPTION_TEMPLATE)}
+                                className="text-xs text-gray-400 hover:text-white"
+                            >
+                                Restaurar
+                            </button>
+                        </div>
+                        <textarea
+                            id="ig-product-template"
+                            value={productTemplate}
+                            onChange={(e) => setProductTemplate(e.target.value)}
+                            rows={8}
+                            className={textareaClass}
+                        />
+                        <p className={hintClass}>Marcadores: {PRODUCT_PLACEHOLDERS}</p>
+                    </div>
+                    <div>
+                        <div className="flex items-center justify-between gap-2">
+                            <label className={labelClass} htmlFor="ig-deal-template">
+                                Plantilla de las ofertas del día (carrusel)
+                            </label>
+                            <button
+                                type="button"
+                                onClick={() => setDailyDealTemplate(DEFAULT_DAILY_DEAL_CAPTION_TEMPLATE)}
+                                className="text-xs text-gray-400 hover:text-white"
+                            >
+                                Restaurar
+                            </button>
+                        </div>
+                        <textarea
+                            id="ig-deal-template"
+                            value={dailyDealTemplate}
+                            onChange={(e) => setDailyDealTemplate(e.target.value)}
+                            rows={8}
+                            className={textareaClass}
+                        />
+                        <p className={hintClass}>Marcadores: {DAILY_DEAL_PLACEHOLDERS}</p>
+                    </div>
+                </div>
+            </FormSection>
+
+            <FormSection
+                title="Hashtags"
+                description="Primero van los de la categoría del producto (y sus categorías superiores) y después los generales, sin repetir y hasta 30."
+            >
+                <div className="flex flex-col gap-4">
+                    <div>
+                        <label className={labelClass} htmlFor="ig-hashtags">
+                            Generales
+                        </label>
+                        <textarea
+                            id="ig-hashtags"
+                            value={defaultHashtags}
+                            onChange={(e) => setDefaultHashtags(e.target.value)}
+                            rows={3}
+                            placeholder="#mgrtechno #hardware #rosario"
+                            className={textareaClass}
+                        />
+                        <p className={hintClass}>{parsedDefault.length} hashtags.</p>
+                    </div>
+                    <div>
+                        <span className={labelClass}>Por categoría</span>
+                        <div className="flex flex-col gap-2">
+                            {rows.map((row, index) => (
+                                <div key={index} className="flex flex-col sm:flex-row gap-2">
+                                    <select
+                                        value={row.categoryId}
+                                        onChange={(e) =>
+                                            setRows(rows.map((r, i) => (i === index ? { ...r, categoryId: e.target.value } : r)))
+                                        }
+                                        className={`${selectClass} sm:w-64`}
+                                        aria-label="Categoría"
+                                    >
+                                        <option value="">Elegí una categoría…</option>
+                                        {categories
+                                            .filter((c) => c.id === row.categoryId || !usedCategories.has(c.id))
+                                            .map((c) => (
+                                                <option key={c.id} value={c.id}>
+                                                    {"  ".repeat(c.depth)}
+                                                    {c.name}
+                                                </option>
+                                            ))}
+                                    </select>
+                                    <input
+                                        value={row.text}
+                                        onChange={(e) =>
+                                            setRows(rows.map((r, i) => (i === index ? { ...r, text: e.target.value } : r)))
+                                        }
+                                        placeholder="#placadevideo #gpu"
+                                        className={inputClass}
+                                        aria-label="Hashtags de la categoría"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setRows(rows.filter((_, i) => i !== index))}
+                                        className="text-xs text-gray-400 hover:text-red-400 sm:px-2"
+                                    >
+                                        Quitar
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setRows([...rows, { categoryId: "", text: "" }])}
+                            className={`${buttonClass.secondary} mt-2`}
+                        >
+                            Agregar categoría
+                        </button>
+                    </div>
+                </div>
+            </FormSection>
+
+            <FormSection title="Ofertas del día">
+                <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        checked={autoPublish}
+                        onChange={(e) => setAutoPublish(e.target.checked)}
+                        className="mt-1 h-5 w-5 accent-brand"
+                    />
+                    <span>
+                        <span className="block text-sm text-gray-200">Publicar el carrusel automáticamente cada día</span>
+                        <span className="block text-sm text-gray-400 mt-0.5">
+                            Apenas se generan las ofertas (00:30, o en la hora siguiente si se generaron más tarde), con
+                            la plantilla de arriba. Si ya publicaste el de hoy a mano, no lo repite.
+                        </span>
+                    </span>
+                </label>
+            </FormSection>
+
+            <div className="flex flex-wrap items-center gap-3">
+                <button type="button" onClick={save} disabled={saving} className={buttonClass.primary}>
+                    {saving ? "Guardando…" : "Guardar configuración"}
+                </button>
+                {message && (
+                    <p className={`text-sm ${message.type === "success" ? "text-green-400" : "text-red-400"}`}>
+                        {message.text}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}

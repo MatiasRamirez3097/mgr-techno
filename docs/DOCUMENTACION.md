@@ -448,6 +448,14 @@ En `/admin/daily-deals` se configura un sorteo diario de productos en oferta (co
 - **Grupos** (`selectDailyDeals`): dentro de un grupo los filtros (proveedores, categorías con subcategorías, marcas) se cruzan; entre grupos se suman. Se llenan en orden, cada uno hasta su cupo (`maxProducts`) y entre todos hasta `productCount`. Primero con productos que no salieron en los últimos `noRepeatDays` días; si no alcanzan, se completa con los que salieron hace más tiempo. Sin grupos participa todo lo elegible.
 - **Simulación**: `previewDailyDeals` (`POST /api/admin/daily-deals/preview`, con la configuración del formulario) devuelve los elegidos con precio, costo y utilidad antes/después, cuántos cumplen cada grupo y por qué quedan afuera los demás.
 
+### 6.8c Instagram
+En `/admin/instagram` se publican posts en Instagram con la API oficial ("Instagram Login", `graph.instagram.com`, `lib/instagram/graph.ts`). Las historias no sirven para esto: la API no permite stickers (ni de link ni de hashtag) y no tienen descripción; por eso se usan posts con "Comentá COMPRAR" y un bot que manda el link por DM (PR siguiente).
+- **Conexión** (`services/instagram/instagramAccess.ts`): el primer token sale de `INSTAGRAM_ACCESS_TOKEN` (token de larga duración, 60 días; `INSTAGRAM_USER_ID` es opcional, si falta se obtiene con `/me`). El cron lo renueva una vez por semana y guarda el nuevo en `InstagramAccount` (documento único, token con `select: false`); si la variable cambia (se generó otro token en Meta), se toma la nueva (se compara una huella sha256). El último error de la API se muestra en el panel.
+- **Imagen** (`lib/instagram/postImage.tsx`): 1080×1350 (4:5) generada con `ImageResponse` de `next/og`: foto del producto (Cloudinary con `f_jpg` y fondo blanco; el generador no lee WebP), marca, nombre, precio en efectivo, precio tachado y % si está en oferta, y "Comentá {palabra}". Si la foto falla, la arma sin foto. Se sube a Cloudinary como JPEG (`uploadGeneratedJpeg`, carpeta `mgrtechno/instagram`): Instagram sólo acepta JPEG desde una URL pública.
+- **Descripción** (`lib/instagram/caption.ts`): plantillas editables con marcadores (`{nombre}`, `{marca}`, `{precio}`, `{precio_anterior}`, `{descuento}`, `{palabra}`, `{hashtags}`; en la de ofertas del día, `{productos}` y `{cantidad}`). Hashtags: primero los de las categorías del producto y sus categorías superiores, después los generales, sin repetir y hasta 30; la descripción, hasta 2200 caracteres.
+- **Publicar** (`publishInstagramPost`): un producto (botón en su ficha del admin, sólo si está publicado) o el carrusel de las ofertas del día (hasta 10). Crea los contenedores, espera a que Instagram los procese y publica. `InstagramPost` guarda qué productos muestra y la palabra vigente, para el bot de DMs.
+- **Automático**: con `autoPublishDailyDeals`, el cron `/api/cron/instagram` (00:30 de Argentina) publica el carrusel de las ofertas del día; el cron horario de Invid lo reintenta si la oferta se generó tarde. No repite si ya hay un post de esa tanda.
+
 ### 6.9 Feeds y SEO
 `app/{hardgamers,buscahard,bestgaming}.xml/route.ts` delegan en `lib/feeds/buildProductFeed.ts` (`buildProductFeedResponse(descripción, utmSource)`: los links llevan `?utm_source=<comparador>&utm_medium=comparador`; los de Google Merchant, `utm_source=google&utm_medium=shopping`, para la medición propia); `google-merchant-feed.xml` es propio (precio final, imagen de 1000 px, `quantity_to_sell_on_facebook`). Generan RSS con `g:*` (id, gtin, título, descripción, imagen optimizada, condición, disponibilidad, precio y precio de oferta, marca, mpn) para productos `publish` + `isAvailable`. Los feeds de comparadores incluyen los productos Outlet con `g:condition = refurbished`; Google Merchant los excluye (para Google `refurbished` es sólo restaurado profesionalmente). `revalidate = 3600`. `sitemap.ts` cubre productos y categorías.
 
@@ -525,6 +533,11 @@ Todas las rutas `/api/admin/*` y `/api/afip/*` requieren `role = administrator` 
 | POST | `/api/admin/daily-deals/preview` | Simular el sorteo de hoy con la configuración enviada (no cambia precios) |
 | POST | `/api/admin/daily-deals/today` | Oferta de hoy: `{ action: "generate" \| "regenerate" \| "cancel" }` |
 | DELETE | `/api/admin/daily-deals/today/items/[productId]` | Sacar un producto de la oferta de hoy |
+| PUT | `/api/admin/instagram/settings` | Configuración de Instagram (palabra, plantillas, hashtags, publicación automática) |
+| GET | `/api/admin/instagram/draft` | Borrador de un post: `?kind=product&productId=…` o `?kind=daily_deal` |
+| GET | `/api/admin/instagram/image` | Vista previa PNG de la imagen: `?productId=…&variant=product|daily_deal` |
+| POST | `/api/admin/instagram/publish` | Publica: `{ kind: "product", productId, caption }` o `{ kind: "daily_deal", caption }` |
+| POST | `/api/admin/instagram/refresh-token` | Renueva el token y verifica la conexión |
 | GET | `/api/cron/daily-deals` | Cron 00:00 (Argentina): termina la oferta de ayer y genera la de hoy (`CRON_SECRET`) |
 | GET / PUT | `/api/admin/settings` | Leer / guardar configuración de la tienda (`{ mercadoPagoSurchargePercent }`) |
 | POST/GET | `/api/admin/cloudinary/sign` | Firma de subida directa a Cloudinary |

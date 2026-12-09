@@ -1,0 +1,44 @@
+import { z } from "zod";
+import { MAX_CAPTION_LENGTH, MAX_HASHTAGS, dedupeHashtags, normalizeHashtag } from "@/lib/instagram/caption";
+
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, "ID inválido");
+
+const hashtagList = z
+    .array(z.string().max(100))
+    .max(MAX_HASHTAGS, `Como mucho ${MAX_HASHTAGS} hashtags`)
+    .transform((tags) => dedupeHashtags(tags.map(normalizeHashtag)));
+
+const template = z
+    .string()
+    .trim()
+    .min(1, "La plantilla no puede quedar vacía")
+    .max(MAX_CAPTION_LENGTH, `La plantilla no puede superar los ${MAX_CAPTION_LENGTH} caracteres`);
+
+export const instagramSettingsSchema = z
+    .object({
+        keyword: z
+            .string()
+            .trim()
+            .min(2, "La palabra tiene que tener al menos 2 letras")
+            .max(30)
+            .regex(/^[\p{L}\p{N}]+$/u, "La palabra tiene que ser una sola, sin espacios ni signos"),
+        productCaptionTemplate: template,
+        dailyDealCaptionTemplate: template,
+        defaultHashtags: hashtagList,
+        categoryHashtags: z
+            .array(z.object({ categoryId: objectId, hashtags: hashtagList }))
+            .max(200)
+            .transform((rows) => rows.filter((r) => r.hashtags.length > 0)),
+        autoPublishDailyDeals: z.boolean(),
+    })
+    .refine((s) => new Set(s.categoryHashtags.map((c) => c.categoryId)).size === s.categoryHashtags.length, {
+        message: "Hay una categoría repetida en los hashtags por categoría",
+        path: ["categoryHashtags"],
+    });
+
+export const instagramPublishSchema = z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("product"), productId: objectId, caption: z.string() }),
+    z.object({ kind: z.literal("daily_deal"), caption: z.string() }),
+]);
+
+export type InstagramPublishInput = z.infer<typeof instagramPublishSchema>;

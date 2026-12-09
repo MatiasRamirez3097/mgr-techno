@@ -219,6 +219,24 @@ const LINKS = [
         ),
     },
     {
+        href: "/admin/instagram",
+        label: "Instagram",
+        icon: (
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+            >
+                <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="4.5" />
+                <circle cx="12" cy="12" r="3.75" />
+                <circle cx="16.9" cy="7.1" r="0.6" fill="currentColor" />
+            </svg>
+        ),
+    },
+    {
         href: "/admin/settings",
         label: "Configuración",
         icon: (
