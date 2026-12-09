@@ -26,12 +26,20 @@ interface GraphErrorBody {
 async function request<T>(
     path: string,
     token: string,
-    { method = "GET", params }: { method?: "GET" | "POST"; params?: Record<string, string> } = {},
+    {
+        method = "GET",
+        params,
+        json,
+    }: { method?: "GET" | "POST"; params?: Record<string, string>; json?: unknown } = {},
 ): Promise<T> {
     const url = new URL(`${GRAPH_HOST}/${GRAPH_VERSION}/${path}`);
-    const init: RequestInit = { method, headers: { Authorization: `Bearer ${token}` }, cache: "no-store" };
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+    const init: RequestInit = { method, headers, cache: "no-store" };
     if (method === "GET") {
         for (const [k, v] of Object.entries(params ?? {})) url.searchParams.set(k, v);
+    } else if (json !== undefined) {
+        headers["Content-Type"] = "application/json";
+        init.body = JSON.stringify(json);
     } else {
         init.body = new URLSearchParams(params ?? {});
     }
@@ -118,6 +126,36 @@ export async function publishContainer(token: string, userId: string, containerI
         params: { creation_id: containerId },
     });
     return id;
+}
+
+/**
+ * Respuesta privada: un DM a quien comentó, atado a su comentario. Meta permite uno por
+ * comentario y dentro de los 7 días; sólo texto (hasta 1000 bytes).
+ */
+export async function sendPrivateReply(token: string, userId: string, commentId: string, text: string) {
+    const { message_id } = await request<{ message_id?: string }>(`${userId}/messages`, token, {
+        method: "POST",
+        json: { recipient: { comment_id: commentId }, message: { text } },
+    });
+    return message_id ?? null;
+}
+
+/** Respuesta pública a un comentario (queda colgada del comentario de primer nivel). */
+export async function replyToComment(token: string, commentId: string, message: string) {
+    const { id } = await request<{ id: string }>(`${commentId}/replies`, token, {
+        method: "POST",
+        params: { message },
+    });
+    return id;
+}
+
+/** Suscribe la cuenta a los avisos del webhook de la app (una vez por cuenta). */
+export async function subscribeAccountToWebhook(token: string, userId: string, fields: string[]) {
+    const { success } = await request<{ success?: boolean }>(`${userId}/subscribed_apps`, token, {
+        method: "POST",
+        params: { subscribed_fields: fields.join(",") },
+    });
+    if (!success) throw new InstagramApiError("Meta no confirmó la suscripción al webhook.");
 }
 
 export async function getMediaPermalink(token: string, mediaId: string): Promise<string | null> {

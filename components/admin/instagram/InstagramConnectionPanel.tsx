@@ -9,25 +9,33 @@ import type { InstagramConnectionStatus } from "@/types/shared/instagram";
 const formatDateTime = (iso: string) =>
     new Date(iso).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "short" });
 
-/** Estado de la conexión con Instagram y botón para verificarla */
+type Action = "verify" | "subscribe";
+
+/** Estado de la conexión con Instagram, botón para verificarla y suscripción a los comentarios */
 export function InstagramConnectionPanel({ status }: { status: InstagramConnectionStatus }) {
     const router = useRouter();
-    const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState<Action | null>(null);
     const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-    async function verify() {
-        setBusy(true);
+    async function run(action: Action) {
+        setBusy(action);
         setMessage(null);
         try {
-            const res = await fetch("/api/admin/instagram/verify", { method: "POST" });
+            const res = await fetch(`/api/admin/instagram/${action}`, { method: "POST" });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Error");
-            setMessage({ type: "success", text: `Conectado como @${data.status.username}.` });
+            setMessage({
+                type: "success",
+                text:
+                    action === "verify"
+                        ? `Conectado como @${data.status.username}.`
+                        : "Listo: la cuenta va a recibir los avisos de comentarios.",
+            });
             router.refresh();
         } catch (e) {
             setMessage({ type: "error", text: e instanceof Error ? e.message : "Error" });
         } finally {
-            setBusy(false);
+            setBusy(null);
         }
     }
 
@@ -36,8 +44,8 @@ export function InstagramConnectionPanel({ status }: { status: InstagramConnecti
             title="Conexión"
             headerActions={
                 status.configured && (
-                    <button type="button" onClick={verify} disabled={busy} className={buttonClass.secondary}>
-                        {busy ? "Verificando…" : "Verificar conexión"}
+                    <button type="button" onClick={() => run("verify")} disabled={busy !== null} className={buttonClass.secondary}>
+                        {busy === "verify" ? "Verificando…" : "Verificar conexión"}
                     </button>
                 )
             }
@@ -53,20 +61,49 @@ export function InstagramConnectionPanel({ status }: { status: InstagramConnecti
                     </p>
                 </div>
             ) : (
-                <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                    <div>
-                        <dt className="text-gray-400">Cuenta</dt>
-                        <dd className="text-white">{status.username ? `@${status.username}` : "Sin verificar todavía"}</dd>
+                <div className="flex flex-col gap-4">
+                    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                        <div>
+                            <dt className="text-gray-400">Cuenta</dt>
+                            <dd className="text-white">{status.username ? `@${status.username}` : "Sin verificar todavía"}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-gray-400">Verificada</dt>
+                            <dd className="text-white">{status.verifiedAt ? formatDateTime(status.verifiedAt) : "—"}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-gray-400">Token</dt>
+                            <dd className="text-white">No vence</dd>
+                        </div>
+                    </dl>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-800 pt-4 text-sm">
+                        <div className="min-w-0">
+                            <p className="text-gray-200">Avisos de comentarios (respuesta por DM)</p>
+                            <p className="text-gray-400">
+                                {!status.webhookConfigured
+                                    ? "Faltan las variables INSTAGRAM_APP_SECRET e INSTAGRAM_WEBHOOK_VERIFY_TOKEN."
+                                    : status.webhookSubscribedAt
+                                      ? `Cuenta suscripta el ${formatDateTime(status.webhookSubscribedAt)}.`
+                                      : "La cuenta todavía no está suscripta."}
+                            </p>
+                        </div>
+                        {status.webhookConfigured && (
+                            <button
+                                type="button"
+                                onClick={() => run("subscribe")}
+                                disabled={busy !== null}
+                                className={buttonClass.secondary}
+                            >
+                                {busy === "subscribe"
+                                    ? "Suscribiendo…"
+                                    : status.webhookSubscribedAt
+                                      ? "Volver a suscribir"
+                                      : "Suscribir la cuenta"}
+                            </button>
+                        )}
                     </div>
-                    <div>
-                        <dt className="text-gray-400">Verificada</dt>
-                        <dd className="text-white">{status.verifiedAt ? formatDateTime(status.verifiedAt) : "—"}</dd>
-                    </div>
-                    <div>
-                        <dt className="text-gray-400">Token</dt>
-                        <dd className="text-white">No vence</dd>
-                    </div>
-                </dl>
+                </div>
             )}
             {status.lastError && (
                 <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">

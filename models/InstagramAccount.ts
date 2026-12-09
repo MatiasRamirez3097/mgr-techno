@@ -13,6 +13,8 @@ const InstagramAccountSchema = new Schema(
         userId: { type: String, default: null },
         username: { type: String, default: null },
         verifiedAt: { type: Date, default: null },
+        // Cuándo se suscribió la cuenta a los avisos de comentarios del webhook
+        webhookSubscribedAt: { type: Date, default: null },
         lastError: { type: String, default: null },
         lastErrorAt: { type: Date, default: null },
     },

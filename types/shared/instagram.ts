@@ -14,6 +14,23 @@ export interface InstagramSettingsDTO {
     // Hashtags propios de una categoría (también valen para sus subcategorías)
     categoryHashtags: InstagramCategoryHashtags[];
     autoPublishDailyDeals: boolean;
+    // Respuesta a quien comenta la palabra. Marcadores: {usuario}; en el DM de un producto,
+    // {nombre} y {link}; en el de las ofertas del día, {productos}, {cantidad} y {link_ofertas}
+    autoReplyEnabled: boolean;
+    dmProductTemplate: string;
+    dmDailyDealTemplate: string;
+    // Vacío: no se responde en público
+    publicReplyTemplate: string;
+}
+
+export interface InstagramCommentReplyDTO {
+    id: string;
+    username: string;
+    text: string;
+    status: "processing" | "sent" | "skipped" | "failed";
+    reason: string | null;
+    publicReplyError: string | null;
+    createdAt: string;
 }
 
 export interface InstagramConnectionStatus {
@@ -22,6 +39,10 @@ export interface InstagramConnectionStatus {
     username: string | null;
     // Última vez que se consultó a Meta qué cuenta corresponde al token
     verifiedAt: string | null;
+    // Cuenta suscripta a los avisos de comentarios (para responder por DM)
+    webhookSubscribedAt: string | null;
+    // Están cargadas las variables del webhook (App Secret y token de verificación)
+    webhookConfigured: boolean;
     lastError: string | null;
     lastErrorAt: string | null;
 }
