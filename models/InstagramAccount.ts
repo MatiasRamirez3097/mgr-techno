@@ -1,20 +1,18 @@
 import { Schema, model, models } from "mongoose";
 
 /**
- * Conexión con la cuenta de Instagram (documento único, _id "instagram"). El primer token sale de
- * la variable INSTAGRAM_ACCESS_TOKEN; como dura 60 días, el cron lo renueva y guarda acá el nuevo.
- * El token no se lee salvo que se pida explícitamente (select: false).
+ * Conexión con la cuenta de Instagram (documento único, _id "instagram"). El token vive sólo en la
+ * variable INSTAGRAM_ACCESS_TOKEN (usuario del sistema de Meta, no vence); acá se guarda qué cuenta
+ * le corresponde, para no consultarla en cada publicación, y el último error.
  */
 const InstagramAccountSchema = new Schema(
     {
         _id: { type: String, default: "instagram" },
-        accessToken: { type: String, select: false },
-        // Huella (sha256) del token de la variable de entorno: si cambia, se toma el nuevo
+        // Huella (sha256) del token de la variable de entorno: si cambia, se vuelve a averiguar la cuenta
         envTokenFingerprint: { type: String, select: false },
-        tokenExpiresAt: { type: Date, default: null },
-        tokenRefreshedAt: { type: Date, default: null },
         userId: { type: String, default: null },
         username: { type: String, default: null },
+        verifiedAt: { type: Date, default: null },
         lastError: { type: String, default: null },
         lastErrorAt: { type: Date, default: null },
     },

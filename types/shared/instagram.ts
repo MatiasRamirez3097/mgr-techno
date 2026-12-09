@@ -17,11 +17,11 @@ export interface InstagramSettingsDTO {
 }
 
 export interface InstagramConnectionStatus {
-    // Están cargadas las variables de entorno (o hay un token guardado)
+    // Está cargada la variable INSTAGRAM_ACCESS_TOKEN
     configured: boolean;
     username: string | null;
-    tokenExpiresAt: string | null;
-    tokenRefreshedAt: string | null;
+    // Última vez que se consultó a Meta qué cuenta corresponde al token
+    verifiedAt: string | null;
     lastError: string | null;
     lastErrorAt: string | null;
 }
