@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { formatArs } from "./caption";
 
@@ -5,6 +7,29 @@ import { formatArs } from "./caption";
 export const POST_IMAGE_SIZE = { width: 1080, height: 1350 };
 
 const BRAND = "#d06823";
+
+// Inter (SIL Open Font License, assets/fonts/OFL-Inter.txt), subconjunto latino: incluye tildes y ñ.
+// Se lee una vez por instancia; next.config.ts la incluye en las funciones que generan imágenes.
+const FONT_WEIGHTS = [400, 600, 800] as const;
+let fontsPromise: Promise<{ name: string; data: Buffer; weight: (typeof FONT_WEIGHTS)[number]; style: "normal" }[]> | null =
+    null;
+
+function loadFonts() {
+    fontsPromise ??= Promise.all(
+        FONT_WEIGHTS.map(async (weight) => ({
+            name: "Inter",
+            data: await readFile(join(process.cwd(), "assets/fonts", `inter-latin-${weight}-normal.woff`)),
+            weight,
+            style: "normal" as const,
+        })),
+    ).catch((error) => {
+        // Sin las fuentes se usa la del generador (sin negritas) en vez de fallar
+        console.warn("No se pudieron leer las fuentes de las imágenes de Instagram:", error);
+        fontsPromise = null;
+        return [];
+    });
+    return fontsPromise;
+}
 
 export interface PostImageInput {
     name: string;
@@ -48,6 +73,7 @@ function PostImage({ input, withPhoto }: { input: PostImageInput; withPhoto: boo
                 backgroundColor: "#0b0f17",
                 color: "white",
                 padding: 56,
+                fontFamily: "Inter",
             }}
         >
             {/* Encabezado */}
@@ -181,8 +207,12 @@ function PostImage({ input, withPhoto }: { input: PostImageInput; withPhoto: boo
  * vez de fallar.
  */
 export async function renderPostImage(input: PostImageInput): Promise<Buffer> {
+    const fonts = await loadFonts();
     const render = async (withPhoto: boolean) => {
-        const response = new ImageResponse(<PostImage input={input} withPhoto={withPhoto} />, POST_IMAGE_SIZE);
+        const response = new ImageResponse(<PostImage input={input} withPhoto={withPhoto} />, {
+            ...POST_IMAGE_SIZE,
+            ...(fonts.length > 0 ? { fonts } : {}),
+        });
         return Buffer.from(await response.arrayBuffer());
     };
     if (!input.imageUrl) return render(false);
