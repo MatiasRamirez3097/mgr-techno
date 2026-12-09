@@ -32,6 +32,13 @@ describe("computeExpectedStock", () => {
         ).toBe(3);
     });
 
+    it("lo apartado para pedidos no pasa de lo que debería haber", () => {
+        const base = { totalStock: 4, pendingSalesUnits: 1, deliveredUnallocatedUnits: 0, allocatedUndeliveredUnits: 0 };
+        expect(computeExpectedStock({ ...base, reservedForOrdersUnits: 2 }).reservedForOrdersUnits).toBe(2);
+        expect(computeExpectedStock({ ...base, reservedForOrdersUnits: 9 }).reservedForOrdersUnits).toBe(3);
+        expect(computeExpectedStock(base).reservedForOrdersUnits).toBe(0);
+    });
+
     it("nunca da negativo", () => {
         expect(
             computeExpectedStock({ totalStock: 1, pendingSalesUnits: 3, deliveredUnallocatedUnits: 0, allocatedUndeliveredUnits: 0 })

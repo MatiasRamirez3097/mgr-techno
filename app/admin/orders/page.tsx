@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
+import { formatOrderDate } from "@/lib/utils/orderDate";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminSearch } from "@/components/admin/AdminSearch";
 import { OrderStatusFilter } from "@/components/admin/OrderStatusFilter";
@@ -124,12 +125,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                         key: "date",
                         header: "Fecha",
                         className: "text-gray-400 whitespace-nowrap",
-                        cell: (order) =>
-                            new Date(order.createdAt).toLocaleDateString("es-AR", {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                            }),
+                        cell: (order) => formatOrderDate(order.createdAt),
                     },
                     {
                         key: "next",
