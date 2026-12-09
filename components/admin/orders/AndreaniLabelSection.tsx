@@ -51,9 +51,112 @@ const formatDate = (iso: string) =>
 
 /** Etiqueta de Andreani: el bulto se precarga sumando los productos y el admin lo ajusta antes de generar. */
 export function AndreaniLabelSection({ orderId, label, draft, paymentBlocked, branchName }: Props) {
+    if (label?.manual) return <ManualLabel orderId={orderId} label={label} />;
     if (label) return <GeneratedLabel orderId={orderId} label={label} />;
     if (!draft) return null;
-    return <LabelForm orderId={orderId} draft={draft} paymentBlocked={paymentBlocked} branchName={branchName} />;
+    return (
+        <div className="flex flex-col gap-4">
+            <LabelForm orderId={orderId} draft={draft} paymentBlocked={paymentBlocked} branchName={branchName} />
+            <MarkManualLabel orderId={orderId} />
+        </div>
+    );
+}
+
+const manualLabelUrl = (orderId: string) => `/api/admin/orders/${orderId}/andreani-label/manual`;
+
+/** Etiqueta hecha por fuera del sistema (por ejemplo, en la web de Andreani): sólo se marca. */
+function MarkManualLabel({ orderId }: { orderId: string }) {
+    const router = useRouter();
+    const [shipmentNumber, setShipmentNumber] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+
+    const submit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSaving(true);
+        setError("");
+        try {
+            const res = await fetch(manualLabelUrl(orderId), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ shipmentNumber }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "No se pudo marcar la etiqueta");
+            router.refresh();
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "No se pudo marcar la etiqueta");
+            setSaving(false);
+        }
+    };
+
+    return (
+        <form onSubmit={submit} className={`${cardClass} flex flex-col gap-3 p-4 sm:p-6`}>
+            <div>
+                <h3 className="text-sm font-semibold text-gray-200">¿Ya la hiciste por fuera del sistema?</h3>
+                <p className="mt-1 text-sm text-gray-400">
+                    Marcala como hecha para que no se genere otra. No da de alta nada en Andreani. Si cargás el número
+                    de envío y el pedido no tiene código de seguimiento, se usa como código.
+                </p>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1">
+                    <span className="text-xs text-gray-400">Número de envío (opcional)</span>
+                    <input
+                        value={shipmentNumber}
+                        onChange={(e) => setShipmentNumber(e.target.value)}
+                        className={compactInputClass}
+                    />
+                </label>
+                <button type="submit" disabled={saving} className={buttonClass.secondary}>
+                    {saving ? "Marcando..." : "Marcar etiqueta como hecha"}
+                </button>
+            </div>
+            {error && <p className="text-sm text-red-400">{error}</p>}
+        </form>
+    );
+}
+
+function ManualLabel({ orderId, label }: { orderId: string; label: ShippingLabelDTO }) {
+    const router = useRouter();
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+
+    const unmark = async () => {
+        if (!confirm("¿Desmarcar la etiqueta? Vas a poder generarla desde acá.")) return;
+        setSaving(true);
+        setError("");
+        try {
+            const res = await fetch(manualLabelUrl(orderId), { method: "DELETE" });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "No se pudo desmarcar la etiqueta");
+            router.refresh();
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "No se pudo desmarcar la etiqueta");
+            setSaving(false);
+        }
+    };
+
+    return (
+        <section className={`${cardClass} p-4 sm:p-6`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h2 className="text-base font-bold text-white">Etiqueta de Andreani</h2>
+                    {label.shipmentNumber && (
+                        <p className="mt-1 font-mono text-white break-all">{label.shipmentNumber}</p>
+                    )}
+                    <p className="mt-1 text-sm text-gray-400">
+                        Hecha por fuera del sistema · marcada el {formatDate(label.createdAt)}
+                        {label.shipmentNumber ? "" : " · sin número de envío"}
+                    </p>
+                </div>
+                <button type="button" onClick={unmark} disabled={saving} className={buttonClass.secondary}>
+                    {saving ? "Desmarcando..." : "Desmarcar"}
+                </button>
+            </div>
+            {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+        </section>
+    );
 }
 
 function GeneratedLabel({ orderId, label }: { orderId: string; label: ShippingLabelDTO }) {

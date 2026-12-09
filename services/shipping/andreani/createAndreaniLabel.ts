@@ -16,6 +16,18 @@ import { isAndreaniShippingMethod } from "@/lib/shipping/andreani/methods";
 // Si una generación anterior se cortó (timeout de la función), el candado se libera solo
 const LOCK_MS = 2 * 60 * 1000;
 
+/** Pedido sin etiqueta (generada o manual) y sin otra generación en curso. */
+export function labelFreeFilter(now: Date) {
+    return {
+        "shippingLabel.createdAt": { $exists: false },
+        $or: [
+            { shippingLabelLockedAt: { $exists: false } },
+            { shippingLabelLockedAt: null },
+            { shippingLabelLockedAt: { $lt: new Date(now.getTime() - LOCK_MS) } },
+        ],
+    };
+}
+
 /**
  * Da de alta el envío en Andreani con el bulto que confirmó el admin y guarda el número
  * de envío en el pedido. Si el pedido no tenía código de seguimiento, usa ese número.
@@ -35,7 +47,7 @@ export async function createAndreaniLabel(orderId: string, data: unknown) {
         paymentStatus?: string;
         payments?: { method?: string }[];
         shippingMethod?: { method?: string; trackingCode?: string };
-        shippingLabel?: { shipmentNumber?: string };
+        shippingLabel?: { createdAt?: Date };
     }>();
     if (!order) throw new BusinessError("Orden no encontrada", 404);
     if (!isAndreaniShippingMethod(order.shippingMethod?.method)) {
@@ -49,7 +61,7 @@ export async function createAndreaniLabel(orderId: string, data: unknown) {
     if (order.paymentStatus !== "paid" && !hasCash) {
         throw new BusinessError("El pago no está confirmado: registralo antes de generar la etiqueta", 400);
     }
-    if (order.shippingLabel?.shipmentNumber) {
+    if (order.shippingLabel?.createdAt) {
         throw new BusinessError("La orden ya tiene una etiqueta de Andreani", 409);
     }
 
@@ -81,12 +93,7 @@ export async function createAndreaniLabel(orderId: string, data: unknown) {
     const locked = await OrderModel.findOneAndUpdate(
         {
             _id: orderId,
-            "shippingLabel.shipmentNumber": { $exists: false },
-            $or: [
-                { shippingLabelLockedAt: { $exists: false } },
-                { shippingLabelLockedAt: null },
-                { shippingLabelLockedAt: { $lt: new Date(now.getTime() - LOCK_MS) } },
-            ],
+            ...labelFreeFilter(now),
         },
         { $set: { shippingLabelLockedAt: now } },
         { projection: { _id: 1 } },

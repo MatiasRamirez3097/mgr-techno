@@ -87,12 +87,14 @@ export const OrderSchema = new Schema(
             },
             required: true,
         },
-        // Etiqueta generada con la API del correo (hoy sólo Andreani)
+        // Etiqueta generada con la API del correo (hoy sólo Andreani), o marcada como hecha
+        // a mano (manual: true) cuando se hizo por fuera del sistema: sin PDF y quizás sin número
         shippingLabel: {
             type: {
                 carrier: { type: String, enum: ["andreani"], required: true },
-                shipmentNumber: { type: String, required: true },
-                labelUrl: { type: String, required: true },
+                manual: { type: Boolean },
+                shipmentNumber: { type: String },
+                labelUrl: { type: String },
                 status: { type: String },
                 destinationType: { type: String, enum: ["home", "branch"], required: true },
                 branchId: { type: String },

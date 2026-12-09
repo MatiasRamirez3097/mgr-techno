@@ -185,3 +185,14 @@ describe("isAndreaniUrl", () => {
         expect(isAndreaniUrl("no es url")).toBe(false);
     });
 });
+
+describe("andreaniManualLabelSchema", () => {
+    it("el número de envío es opcional y se recorta", async () => {
+        const { andreaniManualLabelSchema } = await import("@/lib/validators/andreaniLabelSchema");
+        expect(andreaniManualLabelSchema.parse({})).toEqual({ shipmentNumber: "" });
+        expect(andreaniManualLabelSchema.parse({ shipmentNumber: " 360002412345678 " })).toEqual({
+            shipmentNumber: "360002412345678",
+        });
+        expect(andreaniManualLabelSchema.safeParse({ shipmentNumber: "36000 <script>" }).success).toBe(false);
+    });
+});

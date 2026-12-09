@@ -36,3 +36,11 @@ export const andreaniLabelSchema = z
         message: "Indicá la sucursal de destino",
         path: ["branchId"],
     });
+
+// Etiqueta hecha por fuera del sistema: el número de envío es opcional
+export const andreaniManualLabelSchema = z.object({
+    shipmentNumber: text(40)
+        .regex(/^[\w-]*$/, "El número de envío sólo puede tener letras, números y guiones")
+        .optional()
+        .default(""),
+});
