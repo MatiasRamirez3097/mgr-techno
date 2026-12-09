@@ -83,7 +83,11 @@ export function mapOrderToDTO(order: OrderDB): OrderDTO {
                 paidAt: p.paidAt ? p.paidAt.toISOString() : "",
             })) || [],
         paymentStatus: order.paymentStatus || "",
-        shippingMethod: order.shippingMethod,
+        shippingMethod: {
+            method: order.shippingMethod.method,
+            cost: order.shippingMethod.cost,
+            trackingCode: order.shippingMethod.trackingCode || undefined,
+        },
         subtotal: order.subtotal,
         total: order.total,
         datePaid: order.datePaid ? order.datePaid.toISOString() : null,

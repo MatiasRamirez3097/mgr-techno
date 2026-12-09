@@ -77,6 +77,7 @@ export type OrderDTO = {
     shippingMethod: {
         method: "local_pickup" | "andreani" | "local_shipping" | "viacargo";
         cost: number;
+        trackingCode?: string;
     };
     subtotal: number;
     total: number;

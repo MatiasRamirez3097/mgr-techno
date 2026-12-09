@@ -68,6 +68,11 @@ export const OrderSchema = new Schema(
                     type: Number,
                     default: 0,
                 },
+                // Código de seguimiento del correo; se carga al pasar a "Enviado"
+                trackingCode: {
+                    type: String,
+                    trim: true,
+                },
             },
             required: true,
         },

@@ -13,6 +13,15 @@ const EMAIL_THEME = {
     body: "#d1d5db",
 };
 
+// Para valores interpolados en el HTML del email (código de seguimiento, links)
+const escapeHtml = (value: string) =>
+    value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
 function emailLayout({
     title,
     subtitle,
@@ -423,12 +432,15 @@ export async function sendPaymentConfirmedEmail(order: OrderDTO) {
 // NUEVOS CORREOS: LOGÍSTICA Y CIERRE
 // ==========================================
 
-export async function sendOrderShippedEmail(order: OrderDTO) {
-    // Intentamos extraer el link de seguimiento si lo guardás en los notes o algún campo de shipping
-    // Si no tenés la URL de seguimiento dinámica todavía, podés sacar el bloque de Andreani.
-    const trackingInfo = order.notes
-        ? `Código de seguimiento / Notas: ${order.notes}`
-        : "";
+/**
+ * Aviso de pedido despachado. Con código de seguimiento lo muestra; con link
+ * (sólo correos con seguimiento web, ver buildTrackingUrl) agrega el botón.
+ */
+export async function sendOrderShippedEmail(
+    order: OrderDTO,
+    trackingUrl: string | null = null,
+) {
+    const trackingCode = order.shippingMethod.trackingCode;
 
     await resend.emails.send({
         from: "MGR Techno <noreply@mgrtechno.com.ar>",
@@ -480,10 +492,32 @@ export async function sendOrderShippedEmail(order: OrderDTO) {
         </p>
 
         ${
-            trackingInfo
+            trackingCode
                 ? `
-        <div style="margin-top:16px;padding-top:16px;border-top:1px solid ${EMAIL_THEME.border};color:${EMAIL_THEME.muted};font-size:14px;">
-            ${trackingInfo}
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid ${EMAIL_THEME.border};">
+            <p style="color:${EMAIL_THEME.muted};font-size:14px;margin:0 0 4px;">Código de seguimiento</p>
+            <p style="color:${EMAIL_THEME.body};font-size:16px;font-weight:600;font-family:monospace;margin:0;letter-spacing:0.5px;">
+                ${escapeHtml(trackingCode)}
+            </p>
+            ${
+                trackingUrl
+                    ? `
+            <div style="text-align:center;margin:20px 0 4px;">
+                <a href="${escapeHtml(trackingUrl)}" target="_blank" style="
+                    display:inline-block;
+                    background:${EMAIL_THEME.brand};
+                    color:#ffffff;
+                    text-decoration:none;
+                    padding:14px 28px;
+                    border-radius:10px;
+                    font-weight:600;
+                    font-size:15px;
+                ">
+                    Seguir mi envío
+                </a>
+            </div>`
+                    : ""
+            }
         </div>
         `
                 : ""

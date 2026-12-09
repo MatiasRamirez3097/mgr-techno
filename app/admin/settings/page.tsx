@@ -6,14 +6,17 @@ import { getDistributorSettings } from "@/services/settings/getDistributorSettin
 import { getRotationSettings } from "@/services/settings/getRotationSettings";
 import { AnalyticsSettingsForm } from "@/components/admin/analytics/AnalyticsSettingsForm";
 import { getAnalyticsSettings } from "@/services/settings/getAnalyticsSettings";
+import { ShippingSettingsForm } from "@/components/admin/orders/ShippingSettingsForm";
+import { getShippingSettings } from "@/services/settings/getShippingSettings";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 
 export default async function AdminSettingsPage() {
-    const [settings, distributorSettings, rotationSettings, analyticsSettings] = await Promise.all([
+    const [settings, distributorSettings, rotationSettings, analyticsSettings, shippingSettings] = await Promise.all([
         getStoreSettings(),
         getDistributorSettings(),
         getRotationSettings(),
         getAnalyticsSettings(),
+        getShippingSettings(),
     ]);
 
     return (
@@ -21,6 +24,7 @@ export default async function AdminSettingsPage() {
             <AdminPageHeader title="Configuración" />
             <div className="flex flex-col gap-6">
                 <StoreSettingsForm initialSettings={settings} />
+                <ShippingSettingsForm initialSettings={shippingSettings} />
                 <DistributorSettingsForm initialSettings={distributorSettings} />
                 <RotationSettingsForm initialSettings={rotationSettings} />
                 <AnalyticsSettingsForm initialSettings={analyticsSettings} />

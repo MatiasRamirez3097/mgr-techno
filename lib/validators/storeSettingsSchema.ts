@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRACKING_CODE_PLACEHOLDER } from "@/lib/shipping/tracking";
 
 export const storeSettingsSchema = z.object({
     mercadoPagoSurchargePercent: z.number().min(0).max(100),
@@ -8,6 +9,21 @@ export type StoreSettingsInput = z.infer<typeof storeSettingsSchema>;
 
 export const distributorSettingsSchema = z.object({
     pcmoddApplyIva: z.boolean(),
+});
+
+const trackingUrlTemplate = (carrier: string) =>
+    z
+        .string()
+        .trim()
+        .url(`La URL de seguimiento de ${carrier} no es válida`)
+        .startsWith("https://", `La URL de seguimiento de ${carrier} debe empezar con https://`)
+        .refine((url) => url.includes(TRACKING_CODE_PLACEHOLDER), {
+            message: `La URL de seguimiento de ${carrier} debe incluir ${TRACKING_CODE_PLACEHOLDER}`,
+        });
+
+export const shippingSettingsSchema = z.object({
+    andreaniTrackingUrl: trackingUrlTemplate("Andreani"),
+    viacargoTrackingUrl: trackingUrlTemplate("Vía Cargo"),
 });
 
 export const analyticsSettingsSchema = z.object({

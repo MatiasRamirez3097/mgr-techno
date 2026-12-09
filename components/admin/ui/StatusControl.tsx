@@ -30,6 +30,9 @@ interface Props {
     confirmFor?: (status: string) => string | null;
     // Guarda el cambio; si falla, debe lanzar un Error con el mensaje para el admin
     onChange: (status: string) => Promise<void>;
+    // El padre se encarga de este cambio (ej: pedir el código de seguimiento antes de "Enviado").
+    // Devuelve true si lo tomó; entonces no se confirma ni se llama a onChange.
+    interceptChange?: (status: string) => boolean;
     // Avisos debajo (ej: pago sin confirmar)
     notice?: ReactNode;
     // Sin acciones (ej: compra ya recibida)
@@ -51,11 +54,18 @@ export function StatusControl({
     isBlocked = () => false,
     confirmFor = () => null,
     onChange,
+    interceptChange,
     notice,
     readOnly = false,
     className = "",
 }: Props) {
     const [status, setStatus] = useState(initialStatus);
+    // Si el estado cambia desde afuera (ej: router.refresh tras otro formulario), se toma el nuevo
+    const [prevInitialStatus, setPrevInitialStatus] = useState(initialStatus);
+    if (initialStatus !== prevInitialStatus) {
+        setPrevInitialStatus(initialStatus);
+        setStatus(initialStatus);
+    }
     const [saving, setSaving] = useState<string | null>(null);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
@@ -71,6 +81,11 @@ export function StatusControl({
         const label = meta(target).label;
         if (isBlocked(target)) {
             setError(`No se puede pasar a "${label}" por ahora.`);
+            return;
+        }
+        if (interceptChange?.(target)) {
+            setShowOther(false);
+            setOther("");
             return;
         }
         const message = confirmFor(target);
