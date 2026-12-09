@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import { FormSection } from "@/components/admin/ui/FormSection";
 import { buttonClass, hintClass, inputClass, labelClass, selectClass, textareaClass } from "@/components/admin/ui/styles";
 import { DEFAULT_DAILY_DEAL_CAPTION_TEMPLATE, DEFAULT_PRODUCT_CAPTION_TEMPLATE, parseHashtags } from "@/lib/instagram/caption";
+import {
+    DEFAULT_DM_DAILY_DEAL_TEMPLATE,
+    DEFAULT_DM_PRODUCT_TEMPLATE,
+    DEFAULT_PUBLIC_REPLY,
+} from "@/lib/instagram/commentReply";
 import type { InstagramSettingsDTO } from "@/types/shared/instagram";
 
 interface CategoryOption {
@@ -20,6 +25,46 @@ interface Row {
 
 const PRODUCT_PLACEHOLDERS = "{nombre} {marca} {precio} {precio_anterior} {descuento} {palabra} {hashtags}";
 const DAILY_DEAL_PLACEHOLDERS = "{productos} {cantidad} {palabra} {hashtags}";
+const DM_PRODUCT_PLACEHOLDERS = "{usuario} {nombre} {link}";
+const DM_DAILY_DEAL_PLACEHOLDERS = "{usuario} {productos} {cantidad} {link_ofertas}";
+
+/** Textarea con título, botón para volver al texto por defecto y ayuda. */
+function TemplateField({
+    id,
+    label,
+    value,
+    onChange,
+    defaultValue,
+    hint,
+    rows = 6,
+}: {
+    id: string;
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    defaultValue: string;
+    hint: string;
+    rows?: number;
+}) {
+    return (
+        <div>
+            <div className="flex items-center justify-between gap-2">
+                <label className={labelClass} htmlFor={id}>
+                    {label}
+                </label>
+                <button
+                    type="button"
+                    onClick={() => onChange(defaultValue)}
+                    className="text-xs text-gray-400 hover:text-white"
+                >
+                    Restaurar
+                </button>
+            </div>
+            <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={rows} className={textareaClass} />
+            <p className={hintClass}>{hint}</p>
+        </div>
+    );
+}
 
 export function InstagramSettingsForm({
     initialSettings,
@@ -37,6 +82,10 @@ export function InstagramSettingsForm({
         initialSettings.categoryHashtags.map((c) => ({ categoryId: c.categoryId, text: c.hashtags.join(" ") })),
     );
     const [autoPublish, setAutoPublish] = useState(initialSettings.autoPublishDailyDeals);
+    const [autoReply, setAutoReply] = useState(initialSettings.autoReplyEnabled);
+    const [dmProductTemplate, setDmProductTemplate] = useState(initialSettings.dmProductTemplate);
+    const [dmDailyDealTemplate, setDmDailyDealTemplate] = useState(initialSettings.dmDailyDealTemplate);
+    const [publicReply, setPublicReply] = useState(initialSettings.publicReplyTemplate);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -59,6 +108,10 @@ export function InstagramSettingsForm({
                         .filter((r) => r.categoryId)
                         .map((r) => ({ categoryId: r.categoryId, hashtags: parseHashtags(r.text) })),
                     autoPublishDailyDeals: autoPublish,
+                    autoReplyEnabled: autoReply,
+                    dmProductTemplate,
+                    dmDailyDealTemplate,
+                    publicReplyTemplate: publicReply,
                 }),
             });
             const data = await res.json();
@@ -227,6 +280,53 @@ export function InstagramSettingsForm({
                         </span>
                     </span>
                 </label>
+            </FormSection>
+
+            <FormSection
+                title="Respuesta a los comentarios"
+                description={`Cuando alguien comenta «${keyword || "la palabra"}» en un post publicado desde acá, le llega el link por mensaje directo. Meta permite un solo mensaje por comentario, dentro de los 7 días, y sólo texto: el link va escrito.`}
+            >
+                <div className="flex flex-col gap-4">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={autoReply}
+                            onChange={(e) => setAutoReply(e.target.checked)}
+                            className="mt-1 h-5 w-5 accent-brand"
+                        />
+                        <span>
+                            <span className="block text-sm text-gray-200">Responder automáticamente</span>
+                            <span className="block text-sm text-gray-400 mt-0.5">
+                                Desactivalo para dejar de mandar mensajes sin tocar la configuración de Meta.
+                            </span>
+                        </span>
+                    </label>
+                    <TemplateField
+                        id="ig-dm-product"
+                        label="Mensaje para un producto"
+                        value={dmProductTemplate}
+                        onChange={setDmProductTemplate}
+                        defaultValue={DEFAULT_DM_PRODUCT_TEMPLATE}
+                        hint={`Marcadores: ${DM_PRODUCT_PLACEHOLDERS}`}
+                    />
+                    <TemplateField
+                        id="ig-dm-deals"
+                        label="Mensaje para las ofertas del día"
+                        value={dmDailyDealTemplate}
+                        onChange={setDmDailyDealTemplate}
+                        defaultValue={DEFAULT_DM_DAILY_DEAL_TEMPLATE}
+                        hint={`Marcadores: ${DM_DAILY_DEAL_PLACEHOLDERS}. {productos} es un renglón con link por producto; si el mensaje pasa el límite de Meta (1000 bytes), se sacan productos del final.`}
+                    />
+                    <TemplateField
+                        id="ig-public-reply"
+                        label="Respuesta pública al comentario"
+                        value={publicReply}
+                        onChange={setPublicReply}
+                        defaultValue={DEFAULT_PUBLIC_REPLY}
+                        hint="Marcador: {usuario}. Dejala vacía para no responder en público."
+                        rows={2}
+                    />
+                </div>
             </FormSection>
 
             <div className="flex flex-wrap items-center gap-3">

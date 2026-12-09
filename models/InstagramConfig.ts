@@ -20,6 +20,12 @@ const InstagramConfigSchema = new Schema(
         categoryHashtags: { type: [CategoryHashtagsSchema], default: [] },
         // Publicar solo el carrusel de las ofertas del día apenas se generan
         autoPublishDailyDeals: { type: Boolean, default: false },
+        // Respuesta automática a quien comenta la palabra: DM con el link y respuesta pública
+        autoReplyEnabled: { type: Boolean, default: true },
+        dmProductTemplate: { type: String, default: null },
+        dmDailyDealTemplate: { type: String, default: null },
+        // Vacío: no se responde en público
+        publicReplyTemplate: { type: String, default: null },
     },
     { timestamps: true },
 );

@@ -1,0 +1,137 @@
+import { createHmac } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import {
+    MAX_DM_BYTES,
+    buildDailyDealDm,
+    buildProductDm,
+    buildPublicReply,
+    containsKeyword,
+    isValidMetaSignature,
+    parseCommentEvents,
+    productLink,
+} from "@/lib/instagram/commentReply";
+import { instagramSettingsSchema } from "@/lib/validators/instagramSchema";
+import { mapInstagramSettings } from "@/services/instagram/getInstagramSettings";
+
+describe("containsKeyword", () => {
+    it("acepta la palabra con mayúsculas, tildes, signos y acompañada", () => {
+        expect(containsKeyword("COMPRAR", "COMPRAR")).toBe(true);
+        expect(containsKeyword("¡Comprár! 🔥", "COMPRAR")).toBe(true);
+        expect(containsKeyword("quiero comprar esto", "COMPRAR")).toBe(true);
+    });
+
+    it("no acepta otras palabras ni comentarios vacíos", () => {
+        expect(containsKeyword("comprarlo", "COMPRAR")).toBe(false);
+        expect(containsKeyword("precio?", "COMPRAR")).toBe(false);
+        expect(containsKeyword("", "COMPRAR")).toBe(false);
+    });
+});
+
+describe("mensajes", () => {
+    it("el DM de un producto lleva el link con UTM", () => {
+        const text = buildProductDm("Hola @{usuario}: {nombre} {link}", { name: "RTX 5060", slug: "rtx-5060" }, "juan");
+        expect(text).toBe(`Hola @juan: RTX 5060 ${productLink("rtx-5060")}`);
+        expect(text).toContain("utm_source=instagram");
+    });
+
+    it("el DM de las ofertas del día saca productos del final para entrar en el límite", () => {
+        const products = Array.from({ length: 10 }, (_, i) => ({
+            name: `Producto con un nombre bastante largo número ${i + 1}`,
+            slug: `producto-con-un-nombre-bastante-largo-${i + 1}`,
+        }));
+        const text = buildDailyDealDm("Ofertas:\n{productos}\nTodas: {link_ofertas}", products, "ana");
+        expect(Buffer.byteLength(text, "utf8")).toBeLessThanOrEqual(MAX_DM_BYTES);
+        expect(text).toContain("número 1:");
+        expect(text).not.toContain("número 10:");
+        expect(text).toContain("/ofertas-del-dia?");
+    });
+
+    it("recorta sin partir caracteres", () => {
+        const text = buildProductDm("😀".repeat(400) + " {link}", { name: "x", slug: "x" }, "u");
+        expect(Buffer.byteLength(text, "utf8")).toBeLessThanOrEqual(MAX_DM_BYTES);
+        expect(text.endsWith("…")).toBe(true);
+        expect(text).not.toContain("�");
+    });
+
+    it("respuesta pública con el usuario", () => {
+        expect(buildPublicReply("¡Listo @{usuario}!", "juan")).toBe("¡Listo @juan!");
+    });
+});
+
+describe("parseCommentEvents", () => {
+    it("lee el formato del inicio de sesión unificado (comment_id)", () => {
+        const events = parseCommentEvents({
+            object: "instagram",
+            entry: [
+                {
+                    id: "178400",
+                    time: 1,
+                    changes: [
+                        {
+                            field: "comments",
+                            value: {
+                                comment_id: "c1",
+                                text: "COMPRAR",
+                                from: { id: "u1", username: "juan" },
+                                media: { id: "m1", media_product_type: "FEED" },
+                            },
+                        },
+                        { field: "mentions", value: { comment_id: "c2" } },
+                    ],
+                },
+            ],
+        });
+        expect(events).toEqual([
+            {
+                accountId: "178400",
+                commentId: "c1",
+                text: "COMPRAR",
+                fromId: "u1",
+                username: "juan",
+                mediaId: "m1",
+                parentId: null,
+            },
+        ]);
+    });
+
+    it("también acepta value.id y descarta lo que no es de Instagram", () => {
+        const events = parseCommentEvents({
+            object: "instagram",
+            entry: [{ id: "1", changes: [{ field: "comments", value: { id: "c9", parent_id: "c1" } }] }],
+        });
+        expect(events[0]).toMatchObject({ commentId: "c9", parentId: "c1", text: "", fromId: null });
+        expect(parseCommentEvents({ object: "page", entry: [] })).toEqual([]);
+        expect(parseCommentEvents(null)).toEqual([]);
+    });
+});
+
+describe("isValidMetaSignature", () => {
+    const body = JSON.stringify({ object: "instagram", entry: [] });
+    const sign = (secret: string) => `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
+
+    it("valida la firma con el App Secret", () => {
+        expect(isValidMetaSignature(body, sign("secreto"), "secreto")).toBe(true);
+    });
+
+    it("rechaza otra clave, otro cuerpo o cabecera inválida", () => {
+        expect(isValidMetaSignature(body, sign("otro"), "secreto")).toBe(false);
+        expect(isValidMetaSignature(body + " ", sign("secreto"), "secreto")).toBe(false);
+        expect(isValidMetaSignature(body, null, "secreto")).toBe(false);
+        expect(isValidMetaSignature(body, "sha256=zz", "secreto")).toBe(false);
+    });
+});
+
+describe("configuración de respuestas", () => {
+    it("por defecto responde y deja vacía la respuesta pública sólo si se guardó vacía", () => {
+        const defaults = mapInstagramSettings(null);
+        expect(defaults.autoReplyEnabled).toBe(true);
+        expect(defaults.publicReplyTemplate).toContain("{usuario}");
+        expect(mapInstagramSettings({ publicReplyTemplate: "" }).publicReplyTemplate).toBe("");
+    });
+
+    it("el esquema acepta la respuesta pública vacía pero no el DM vacío", () => {
+        const base = { ...mapInstagramSettings(null), categoryHashtags: [] };
+        expect(instagramSettingsSchema.safeParse({ ...base, publicReplyTemplate: "" }).success).toBe(true);
+        expect(instagramSettingsSchema.safeParse({ ...base, dmProductTemplate: " " }).success).toBe(false);
+    });
+});

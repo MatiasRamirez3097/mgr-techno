@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { connectDB } from "@/lib/mongodb";
 import { BusinessError } from "@/lib/errors/BusinessError";
 import { InstagramAccountModel } from "@/models/InstagramAccount";
-import { getAssignedInstagramAccounts, type InstagramAccountRef } from "@/lib/instagram/graph";
+import {
+    getAssignedInstagramAccounts,
+    subscribeAccountToWebhook,
+    type InstagramAccountRef,
+} from "@/lib/instagram/graph";
 import type { InstagramConnectionStatus } from "@/types/shared/instagram";
 
 const ACCOUNT_ID = "instagram";
@@ -13,6 +17,7 @@ interface AccountDoc {
     userId?: string | null;
     username?: string | null;
     verifiedAt?: Date | null;
+    webhookSubscribedAt?: Date | null;
     lastError?: string | null;
     lastErrorAt?: Date | null;
 }
@@ -98,6 +103,19 @@ export async function verifyInstagramConnection(): Promise<void> {
     await clearInstagramError();
 }
 
+/**
+ * Suscribe la cuenta a los avisos de comentarios del webhook de la app. Meta lo pide una vez por
+ * cuenta, además de configurar la URL del webhook en la app.
+ */
+export async function subscribeInstagramWebhook(): Promise<void> {
+    const { token, userId } = await getInstagramAccess();
+    await subscribeAccountToWebhook(token, userId, ["comments"]);
+    await InstagramAccountModel.updateOne(
+        { _id: ACCOUNT_ID },
+        { $set: { webhookSubscribedAt: new Date(), lastError: null, lastErrorAt: null } },
+    );
+}
+
 /** Guarda el último error de la API (se muestra en el admin) */
 export async function recordInstagramError(error: unknown): Promise<void> {
     const message = error instanceof Error ? error.message : String(error);
@@ -124,6 +142,10 @@ export async function getInstagramStatus(): Promise<InstagramConnectionStatus> {
         configured: Boolean(token),
         username: current ? (account?.username ?? null) : null,
         verifiedAt: current ? (account?.verifiedAt?.toISOString() ?? null) : null,
+        webhookSubscribedAt: current ? (account?.webhookSubscribedAt?.toISOString() ?? null) : null,
+        webhookConfigured: Boolean(
+            process.env.INSTAGRAM_APP_SECRET?.trim() && process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN?.trim(),
+        ),
         lastError: account?.lastError ?? null,
         lastErrorAt: account?.lastErrorAt?.toISOString() ?? null,
     };

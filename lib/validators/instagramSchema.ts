@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_CAPTION_LENGTH, MAX_HASHTAGS, dedupeHashtags, normalizeHashtag } from "@/lib/instagram/caption";
+import { MAX_DM_BYTES, MAX_PUBLIC_REPLY_LENGTH } from "@/lib/instagram/commentReply";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "ID inválido");
 
@@ -13,6 +14,13 @@ const template = z
     .trim()
     .min(1, "La plantilla no puede quedar vacía")
     .max(MAX_CAPTION_LENGTH, `La plantilla no puede superar los ${MAX_CAPTION_LENGTH} caracteres`);
+
+// El DM final se recorta a 1000 bytes; la plantilla sola no debería pasar de eso
+const dmTemplate = z
+    .string()
+    .trim()
+    .min(1, "La plantilla del mensaje no puede quedar vacía")
+    .max(MAX_DM_BYTES, `La plantilla del mensaje no puede superar los ${MAX_DM_BYTES} caracteres`);
 
 export const instagramSettingsSchema = z
     .object({
@@ -30,6 +38,13 @@ export const instagramSettingsSchema = z
             .max(200)
             .transform((rows) => rows.filter((r) => r.hashtags.length > 0)),
         autoPublishDailyDeals: z.boolean(),
+        autoReplyEnabled: z.boolean(),
+        dmProductTemplate: dmTemplate,
+        dmDailyDealTemplate: dmTemplate,
+        publicReplyTemplate: z
+            .string()
+            .trim()
+            .max(MAX_PUBLIC_REPLY_LENGTH, `La respuesta pública no puede superar los ${MAX_PUBLIC_REPLY_LENGTH} caracteres`),
     })
     .refine((s) => new Set(s.categoryHashtags.map((c) => c.categoryId)).size === s.categoryHashtags.length, {
         message: "Hay una categoría repetida en los hashtags por categoría",
