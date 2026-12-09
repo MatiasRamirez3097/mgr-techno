@@ -10,6 +10,7 @@ describe("parseAndreaniBranches", () => {
             parseAndreaniBranches([
                 {
                     id: 10048,
+                    canal: "B2C",
                     descripcion: "Corrientes Centro",
                     direccion: { calle: "Junín", numero: 1234, localidad: "Corrientes", codigoPostal: "3400" },
                     horarioDeAtencion: "Lun a Vie 9 a 18",
@@ -25,14 +26,13 @@ describe("parseAndreaniBranches", () => {
         ]);
     });
 
-    it("acepta la lista envuelta, descarta sin id, repetidas o que no entregan", () => {
+    it("acepta la lista envuelta, descarta sin id o repetidas", () => {
         const branches = parseAndreaniBranches({
             content: [
-                { codigo: "A1", nombre: "Uno", direccion: "Calle 1" },
-                { codigo: "A1", nombre: "Repetida" },
-                { descripcion: "Sin id" },
-                { id: "B2", datosAdicionales: { entregaEnvios: false } },
-                { id: "C3" },
+                { codigo: "A1", canal: "B2C", nombre: "Uno", direccion: "Calle 1" },
+                { codigo: "A1", canal: "B2C", nombre: "Repetida" },
+                { canal: "B2C", descripcion: "Sin id" },
+                { id: "C3", canal: "dms" },
             ],
         });
         expect(branches).toEqual([
@@ -41,6 +41,18 @@ describe("parseAndreaniBranches", () => {
         ]);
         expect(parseAndreaniBranches(null)).toEqual([]);
         expect(parseAndreaniBranches("error")).toEqual([]);
+    });
+
+    it("sólo deja retirar en sucursales de canal B2C o DMS", () => {
+        // Forma real de GET /v2/sucursales?codigoPostal=2000
+        const branches = parseAndreaniBranches([
+            { id: 10044, canal: "B2C", datosAdicionales: { entregaEnvios: true } },
+            { id: 20004, canal: "B2B", datosAdicionales: { entregaEnvios: false } },
+            { id: 30009, canal: "DMS", datosAdicionales: { entregaEnvios: false } },
+            { id: 40434, canal: "CDS", datosAdicionales: { entregaEnvios: true } },
+            { id: 50000 },
+        ]);
+        expect(branches.map((b) => b.id)).toEqual(["10044", "30009"]);
     });
 });
 
