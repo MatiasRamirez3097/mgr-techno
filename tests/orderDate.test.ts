@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseOrderDate, todayInStoreTimeZone } from "@/lib/utils/orderDate";
+import { formatOrderDate, parseOrderDate, todayInStoreTimeZone } from "@/lib/utils/orderDate";
 
 // 22/10/2026 23:30 en Argentina = 23/10/2026 02:30 UTC
 const NOW = new Date("2026-10-23T02:30:00Z");
@@ -25,5 +25,12 @@ describe("parseOrderDate", () => {
         expect(() => parseOrderDate("2026-10-23", NOW)).toThrow(/futura/);
         expect(() => parseOrderDate("2026-02-30", NOW)).toThrow(/inválida/);
         expect(() => parseOrderDate("01/10/2026", NOW)).toThrow(/inválida/);
+    });
+});
+
+describe("formatOrderDate", () => {
+    it("muestra el día y la hora de Argentina, no los de UTC", () => {
+        expect(formatOrderDate(NOW.toISOString())).toBe("22/10/2026");
+        expect(formatOrderDate(NOW, { withTime: true })).toMatch(/^22\/10\/2026,? 23:30$/);
     });
 });
