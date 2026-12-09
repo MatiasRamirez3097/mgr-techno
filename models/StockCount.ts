@@ -15,6 +15,7 @@ const StockCountSchema = new Schema(
             deliveredUnallocatedUnits: { type: Number, default: 0 },
             allocatedUndeliveredUnits: { type: Number, default: 0 },
             expected: { type: Number, required: true },
+            reservedForOrdersUnits: { type: Number, default: 0 },
         },
         counted: { type: Number, required: true, min: 0 },
         difference: { type: Number, required: true },

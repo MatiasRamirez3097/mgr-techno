@@ -22,6 +22,7 @@ import { AndreaniLabelSection } from "@/components/admin/orders/AndreaniLabelSec
 import { getAndreaniLabelDraft } from "@/services/shipping/andreani/getAndreaniLabelDraft";
 import { getShippingSettings } from "@/services/settings/getShippingSettings";
 import { buildTrackingUrl } from "@/lib/shipping/tracking";
+import { formatOrderDate } from "@/lib/utils/orderDate";
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
     mercadopago: "MercadoPago",
@@ -116,6 +117,7 @@ export default async function AdminOrderDetailPage({
                         </span>
                     </span>
                 }
+                description={`Creada el ${formatOrderDate(order.createdAt, { withTime: true })} h`}
             />
 
             {/* Resumen rápido: lo que más se mira al abrir una venta */}

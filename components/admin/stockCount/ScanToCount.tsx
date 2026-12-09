@@ -7,7 +7,7 @@ import { buttonClass, cardClass, hintClass, inputClass } from "@/components/admi
 import type { ProductCodeField } from "@/lib/scan/productCode";
 import type { ScannedProductDTO } from "@/types/shared/pendingSale";
 import type { StockCountDTO } from "@/types/shared/stockCount";
-import { CountInput, postCount, readJson, Thumb } from "./shared";
+import { CountInput, ExpectedStockLoader, postCount, readJson, Thumb } from "./shared";
 
 type Step =
     | { kind: "closed" }
@@ -19,7 +19,7 @@ type Step =
 
 /**
  * Contar escaneando: se lee el código de barras del producto en la estantería y se carga cuántas
- * hay. Sirve para los de la lista y para cualquier otro. Sigue a ciegas: lo esperado se ve al guardar.
+ * hay. Sirve para los de la lista y para cualquier otro. Muestra cuánto debería haber antes de contar.
  */
 export function ScanToCount({
     onCounted,
@@ -111,7 +111,10 @@ export function ScanToCount({
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center gap-3">
                             <Thumb image={step.product.image} name={step.product.name} />
-                            <p className="min-w-0 flex-1 text-sm text-white">{step.product.name}</p>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-sm text-white">{step.product.name}</p>
+                                <ExpectedStockLoader key={step.product.id} productId={step.product.id} />
+                            </div>
                         </div>
                         <CountInput
                             key={step.product.id}
