@@ -4,7 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { ProductSelector, type ProductOption } from "@/components/admin/ProductSelector";
-import { CountInput, describeDifference, postCount, readJson, Thumb, units } from "./shared";
+import {
+    CountInput,
+    describeDifference,
+    ExpectedStockInfo,
+    ExpectedStockLoader,
+    postCount,
+    readJson,
+    Thumb,
+    units,
+} from "./shared";
 import { ScanToCount } from "./ScanToCount";
 import { buttonClass, cardClass, hintClass, inputClass, labelClass, selectClass } from "@/components/admin/ui/styles";
 import {
@@ -105,7 +114,8 @@ export function StockCountScreen({ initial }: { initial: StockCountOverview }) {
                 </div>
                 <p className={`${hintClass} mt-3`}>
                     Contá todo lo que hay en el local, incluido lo apartado para pedidos que todavía no se entregaron.
-                    Cuánto dice el sistema se ve recién al guardar, para no condicionar el conteo.
+                    Si no llegás a lo que debería haber, buscá en otros lugares (apartados, depósito, vidriera)
+                    antes de guardar.
                 </p>
             </section>
 
@@ -199,6 +209,7 @@ function QueueRow({
                         {item.sku && <span className="font-mono">{item.sku} · </span>}
                         {item.why.join(" · ")}
                     </p>
+                    <ExpectedStockInfo expected={item.expected} />
                 </div>
             </div>
             <CountInput
@@ -233,7 +244,8 @@ function OtherProductCount({
             <p className={`${hintClass} mb-3`}>Si viste algo raro en una estantería, contalo aunque no esté en la lista.</p>
             <ProductSelector value={product} onChange={setProduct} statusAll excludeBundles />
             {product && (
-                <div className="mt-3">
+                <div className="mt-3 flex flex-col gap-2">
+                    <ExpectedStockLoader key={product.id} productId={product.id} />
                     <CountInput
                         key={product.id}
                         label={`Unidades contadas de ${product.name}`}
@@ -253,21 +265,6 @@ function OtherProductCount({
                 </div>
             )}
         </section>
-    );
-}
-
-/** De dónde sale lo que debería haber */
-function ExpectedBreakdown({ count }: { count: StockCountDTO }) {
-    const e = count.expected;
-    const parts = [`${e.totalStock} en el sistema`];
-    if (e.pendingSalesUnits) parts.push(`− ${e.pendingSalesUnits} en ventas escaneadas sin formalizar`);
-    if (e.deliveredUnallocatedUnits) parts.push(`− ${e.deliveredUnallocatedUnits} en pedidos entregados sin lote asignado`);
-    if (e.allocatedUndeliveredUnits) parts.push(`+ ${e.allocatedUndeliveredUnits} asignadas a pedidos que no salieron`);
-    return (
-        <p className="text-xs text-gray-500">
-            Debería haber <strong className="text-gray-300">{e.expected}</strong>
-            {parts.length > 1 && <> ({parts.join(" ")})</>}.
-        </p>
     );
 }
 
@@ -314,7 +311,7 @@ function DifferenceCard({
                         {describeDifference(count.difference)}{" "}
                         <span className="font-normal text-gray-400">(contaste {count.counted})</span>
                     </p>
-                    <ExpectedBreakdown count={count} />
+                    <ExpectedStockInfo expected={count.expected} />
                     <p className="text-xs text-gray-500">
                         {shortDate(count.countedAt)}
                         {count.countedBy && ` · ${count.countedBy}`}

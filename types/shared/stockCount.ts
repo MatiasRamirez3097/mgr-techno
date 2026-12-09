@@ -24,6 +24,9 @@ export interface ExpectedStock {
     // Pedidos con lote asignado que todavía no salieron del local
     allocatedUndeliveredUnits: number;
     expected: number;
+    // Informativo (no cambia la cuenta): unidades de pedidos que todavía no salieron del local,
+    // con o sin lote. Pueden estar apartadas en otro lugar que la estantería.
+    reservedForOrdersUnits: number;
 }
 
 export interface StockCountDTO {
@@ -48,12 +51,13 @@ export interface StockCountDTO {
     pendingSaleId: string | null;
 }
 
-/** Producto para contar hoy, con por qué se eligió. No incluye cuánto debería haber (conteo a ciegas). */
+/** Producto para contar hoy, con por qué se eligió y cuánto debería haber. */
 export interface StockCountQueueItem {
     productId: string;
     name: string;
     sku: string;
     image: string | null;
+    expected: ExpectedStock;
     lastCountedAt: string | null;
     unitsSold: number;
     why: string[];

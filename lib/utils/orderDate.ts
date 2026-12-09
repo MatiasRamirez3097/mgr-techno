@@ -43,3 +43,21 @@ export function parseOrderDate(
 
     return date === today ? undefined : parsed;
 }
+
+/**
+ * Fecha (y opcionalmente hora) de un pedido para mostrar en el admin, siempre
+ * en hora de Argentina: en Vercel el servidor corre en UTC y un pedido de las
+ * 22 h aparecería con el día siguiente.
+ */
+export function formatOrderDate(
+    iso: string | Date,
+    { withTime = false }: { withTime?: boolean } = {},
+): string {
+    return new Intl.DateTimeFormat("es-AR", {
+        timeZone: STORE_TIME_ZONE,
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        ...(withTime ? { hour: "2-digit", minute: "2-digit", hour12: false } : {}),
+    }).format(new Date(iso));
+}

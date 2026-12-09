@@ -32,10 +32,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * (ventas escaneadas pendientes, pedidos entregados sin lote asignado), más lo que se descontó
  * pero todavía está (pedidos con lote asignado sin entregar).
  */
-export function computeExpectedStock(input: Omit<ExpectedStock, "expected">): ExpectedStock {
+export function computeExpectedStock(
+    input: Omit<ExpectedStock, "expected" | "reservedForOrdersUnits"> & { reservedForOrdersUnits?: number },
+): ExpectedStock {
     const expected =
         input.totalStock - input.pendingSalesUnits - input.deliveredUnallocatedUnits + input.allocatedUndeliveredUnits;
-    return { ...input, expected: Math.max(0, expected) };
+    const value = Math.max(0, expected);
+    return {
+        ...input,
+        expected: value,
+        // No puede haber más apartado para pedidos que lo que debería haber en el local
+        reservedForOrdersUnits: Math.min(value, Math.max(0, input.reservedForOrdersUnits ?? 0)),
+    };
 }
 
 export interface CountCandidate {
