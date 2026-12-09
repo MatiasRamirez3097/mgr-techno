@@ -12,6 +12,12 @@ import {
 
 import { reverseInventoryAllocation } from "@/services/inventory/reverseInventoryAllocation";
 import { updateProductStock } from "@/services/products/updateProductStock";
+import { getShippingSettings } from "@/services/settings/getShippingSettings";
+import {
+    buildTrackingUrl,
+    normalizeTrackingCode,
+    validateTrackingCode,
+} from "@/lib/shipping/tracking";
 
 export async function PUT(
     req: NextRequest,
@@ -29,6 +35,16 @@ export async function PUT(
             },
             { status: 400 },
         );
+    }
+
+    // Código de seguimiento: undefined = no se toca; "" = se borra
+    const trackingCode =
+        body.trackingCode === undefined ? undefined : normalizeTrackingCode(body.trackingCode);
+    if (trackingCode) {
+        const trackingError = validateTrackingCode(trackingCode);
+        if (trackingError) {
+            return Response.json({ error: trackingError }, { status: 400 });
+        }
     }
 
     await connectDB();
@@ -83,6 +99,18 @@ export async function PUT(
 
         const finalStatus = targetStatus;
 
+        if (trackingCode !== undefined) {
+            if (!order.shippingMethod) {
+                await session.abortTransaction();
+                return Response.json(
+                    { error: "La orden no tiene método de envío" },
+                    { status: 400 },
+                );
+            }
+            order.shippingMethod.trackingCode = trackingCode ?? undefined;
+            order.markModified("shippingMethod");
+        }
+
         if (finalStatus !== oldStatus) {
             const willBeCancelled = finalStatus === "cancelled";
 
@@ -127,6 +155,13 @@ export async function PUT(
             if (finalStatus === "completed") emailToSend = "completed";
 
             order.status = finalStatus;
+        } else if (
+            body.notifyCustomer === true &&
+            trackingCode &&
+            order.status === "shipped"
+        ) {
+            // Código cargado después de marcarla enviada: se reenvía el aviso con el link
+            emailToSend = "shipped";
         }
 
         await order.save({ session });
@@ -134,7 +169,13 @@ export async function PUT(
 
         try {
             if (emailToSend === "shipped") {
-                await sendOrderShippedEmail(order);
+                const shippingSettings = await getShippingSettings();
+                const trackingUrl = buildTrackingUrl(
+                    order.shippingMethod?.method,
+                    order.shippingMethod?.trackingCode,
+                    shippingSettings,
+                );
+                await sendOrderShippedEmail(order, trackingUrl);
             } else if (emailToSend === "ready") {
                 await sendReadyForPickupEmail(order);
             } else if (emailToSend === "completed") {

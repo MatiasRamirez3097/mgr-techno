@@ -32,6 +32,11 @@ export function OrderNextStepButton({ orderId, status, shippingMethod, paymentBl
         // La tarjeta del celular es un link: que el botón no navegue
         e.preventDefault();
         e.stopPropagation();
+        // "Enviado" se confirma en el detalle, donde se carga el código de seguimiento
+        if (target === "shipped") {
+            router.push(`/admin/orders/${orderId}?enviar=1`);
+            return;
+        }
         const message = confirmOrderStatus(target);
         if (message && !confirm(message)) return;
         setSaving(true);

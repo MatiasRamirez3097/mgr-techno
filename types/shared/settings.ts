@@ -2,6 +2,12 @@ export interface StoreSettingsDTO {
     mercadoPagoSurchargePercent: number;
 }
 
+// Envíos: plantillas de link de seguimiento con {codigo} (sólo admin)
+export interface ShippingSettingsDTO {
+    andreaniTrackingUrl: string;
+    viacargoTrackingUrl: string;
+}
+
 // Configuración de distribuidores (sólo admin)
 export interface AnalyticsSettingsDTO {
     // Resumen diario de visitas (el de ayer) en Discord

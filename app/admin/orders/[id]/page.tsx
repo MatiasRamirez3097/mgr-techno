@@ -17,6 +17,9 @@ import { OrderPaymentsSection } from "@/components/admin/OrderPaymentsSection";
 import { GenerateVoucherButton } from "@/components/admin/documents/GenerateVoucherButton";
 import { VoucherCard } from "@/components/admin/VoucherCard";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
+import { OrderTrackingCode } from "@/components/admin/orders/OrderTrackingCode";
+import { getShippingSettings } from "@/services/settings/getShippingSettings";
+import { buildTrackingUrl } from "@/lib/shipping/tracking";
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
     mercadopago: "MercadoPago",
@@ -29,14 +32,18 @@ const SHIPPING_METHOD_LABELS: Record<string, string> = {
     local_pickup: "Retiro en local",
     andreani: "Andreani",
     local_shipping: "Envío Cadetería (Rosario)",
+    viacargo: "Vía Cargo",
 };
 
 export default async function AdminOrderDetailPage({
     params,
+    searchParams,
 }: {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ enviar?: string }>;
 }) {
     const { id } = await params;
+    const { enviar } = await searchParams;
     await connectDB();
 
     const order = await getOrdersById(id);
@@ -58,6 +65,16 @@ export default async function AdminOrderDetailPage({
     const paymentStatusLabel =
         ORDER_PAYMENT_STATUSES.find((s) => s.value === paymentStatus)?.label || paymentStatus;
     const showInventory = paymentStatus === "paid" && order.status !== "cancelled";
+
+    // Código de seguimiento: visible desde que se envía (retiro en local no tiene)
+    const showTracking =
+        ["shipped", "completed"].includes(order.status) &&
+        order.shippingMethod?.method !== "local_pickup";
+    const trackingCode = order.shippingMethod?.trackingCode;
+    const trackingUrl =
+        showTracking && trackingCode
+            ? buildTrackingUrl(order.shippingMethod.method, trackingCode, await getShippingSettings())
+            : null;
 
     const allocationSuggestions =
         paymentStatus === "paid"
@@ -131,7 +148,18 @@ export default async function AdminOrderDetailPage({
                     currentStatus={order.status}
                     shippingMethod={order.shippingMethod?.method}
                     paymentBlocked={paymentBlocked}
+                    openShipForm={enviar === "1"}
                 />
+                {showTracking && (
+                    <div className="mt-3">
+                        <OrderTrackingCode
+                            orderId={order.id.toString()}
+                            status={order.status}
+                            trackingCode={trackingCode}
+                            trackingUrl={trackingUrl}
+                        />
+                    </div>
+                )}
             </div>
 
             <Tabs
@@ -366,6 +394,11 @@ export default async function AdminOrderDetailPage({
                                             {order.shippingMethod?.cost > 0 &&
                                                 ` · $${order.shippingMethod.cost.toLocaleString("es-AR")}`}
                                         </p>
+                                        {trackingCode && (
+                                            <p className="mt-1 font-mono text-xs text-gray-400">
+                                                Seguimiento: {trackingCode}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
                             </section>
