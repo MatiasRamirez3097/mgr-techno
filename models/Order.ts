@@ -112,6 +112,16 @@ export const OrderSchema = new Schema(
         },
         // Evita generar dos etiquetas si se aprieta dos veces mientras Andreani responde
         shippingLabelLockedAt: { type: Date, required: false },
+        // Pedido web hecho después de abrir un link del DM de Instagram (cookie de 30 días)
+        instagram: {
+            type: {
+                link: { type: Schema.Types.ObjectId, ref: "InstagramLink", required: true },
+                code: { type: String, required: true },
+                post: { type: Schema.Types.ObjectId, ref: "InstagramPost", required: true },
+                product: { type: Schema.Types.ObjectId, ref: "Product", default: null },
+            },
+            required: false,
+        },
         source: {
             type: String,
             enum: ["ecommerce", "admin"],
@@ -138,5 +148,6 @@ export const OrderSchema = new Schema(
 
 OrderSchema.index({ createdAt: -1 });
 OrderSchema.index({ customerEmail: 1 });
+OrderSchema.index({ "instagram.post": 1 }, { sparse: true });
 
 export const OrderModel = models.Order || model("Order", OrderSchema);

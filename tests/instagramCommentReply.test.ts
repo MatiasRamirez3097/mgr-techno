@@ -8,8 +8,16 @@ import {
     containsKeyword,
     isValidMetaSignature,
     parseCommentEvents,
-    productLink,
 } from "@/lib/instagram/commentReply";
+import {
+    DAILY_DEALS_PATH,
+    LINK_CODE_LENGTH,
+    generateLinkCode,
+    isValidLinkCode,
+    linkDestination,
+    productPath,
+    shortLink,
+} from "@/lib/instagram/shortLinks";
 import { instagramSettingsSchema } from "@/lib/validators/instagramSchema";
 import { mapInstagramSettings } from "@/services/instagram/getInstagramSettings";
 
@@ -28,26 +36,32 @@ describe("containsKeyword", () => {
 });
 
 describe("mensajes", () => {
-    it("el DM de un producto lleva el link con UTM", () => {
-        const text = buildProductDm("Hola @{usuario}: {nombre} {link}", { name: "RTX 5060", slug: "rtx-5060" }, "juan");
-        expect(text).toBe(`Hola @juan: RTX 5060 ${productLink("rtx-5060")}`);
-        expect(text).toContain("utm_source=instagram");
+    it("el DM de un producto lleva el link corto", () => {
+        const link = shortLink("Ab3dE9x");
+        const text = buildProductDm("Hola @{usuario}: {nombre} {link}", { name: "RTX 5060", link }, "juan");
+        expect(text).toBe("Hola @juan: RTX 5060 https://mgrtechno.com.ar/ig/Ab3dE9x");
+        expect(text).not.toContain("utm_");
     });
 
     it("el DM de las ofertas del día saca productos del final para entrar en el límite", () => {
         const products = Array.from({ length: 10 }, (_, i) => ({
-            name: `Producto con un nombre bastante largo número ${i + 1}`,
-            slug: `producto-con-un-nombre-bastante-largo-${i + 1}`,
+            name: `Producto con un nombre bastante largo y descriptivo, con todas sus características técnicas, número ${i + 1}`,
+            link: shortLink(generateLinkCode()),
         }));
-        const text = buildDailyDealDm("Ofertas:\n{productos}\nTodas: {link_ofertas}", products, "ana");
+        const text = buildDailyDealDm(
+            "Ofertas:\n{productos}\nTodas: {link_ofertas}",
+            products,
+            shortLink("Todas23"),
+            "ana",
+        );
         expect(Buffer.byteLength(text, "utf8")).toBeLessThanOrEqual(MAX_DM_BYTES);
         expect(text).toContain("número 1:");
         expect(text).not.toContain("número 10:");
-        expect(text).toContain("/ofertas-del-dia?");
+        expect(text).toContain("Todas: https://mgrtechno.com.ar/ig/Todas23");
     });
 
     it("recorta sin partir caracteres", () => {
-        const text = buildProductDm("😀".repeat(400) + " {link}", { name: "x", slug: "x" }, "u");
+        const text = buildProductDm("😀".repeat(400) + " {link}", { name: "x", link: shortLink("Ab3dE9x") }, "u");
         expect(Buffer.byteLength(text, "utf8")).toBeLessThanOrEqual(MAX_DM_BYTES);
         expect(text.endsWith("…")).toBe(true);
         expect(text).not.toContain("�");
@@ -133,5 +147,33 @@ describe("configuración de respuestas", () => {
         const base = { ...mapInstagramSettings(null), categoryHashtags: [] };
         expect(instagramSettingsSchema.safeParse({ ...base, publicReplyTemplate: "" }).success).toBe(true);
         expect(instagramSettingsSchema.safeParse({ ...base, dmProductTemplate: " " }).success).toBe(false);
+    });
+});
+
+describe("links cortos", () => {
+    it("genera códigos válidos y sin caracteres confusos", () => {
+        for (let i = 0; i < 200; i++) {
+            const code = generateLinkCode();
+            expect(code).toHaveLength(LINK_CODE_LENGTH);
+            expect(isValidLinkCode(code)).toBe(true);
+            expect(code).not.toMatch(/[01OIl]/);
+        }
+    });
+
+    it("rechaza códigos que no son de un link", () => {
+        expect(isValidLinkCode("abc")).toBe(false);
+        expect(isValidLinkCode("Ab3dE9x/../")).toBe(false);
+        expect(isValidLinkCode("Ab0dE9x")).toBe(false);
+        expect(isValidLinkCode(undefined)).toBe(false);
+    });
+
+    it("el link corto es corto y el destino lleva las UTM", () => {
+        expect(shortLink("Ab3dE9x")).toBe("https://mgrtechno.com.ar/ig/Ab3dE9x");
+        expect(linkDestination(productPath("rtx 5060"))).toBe(
+            "/productos/rtx%205060?utm_source=instagram&utm_medium=dm&utm_campaign=comentario",
+        );
+        expect(linkDestination(`${DAILY_DEALS_PATH}?x=1`)).toBe(
+            "/ofertas-del-dia?x=1&utm_source=instagram&utm_medium=dm&utm_campaign=comentario",
+        );
     });
 });
