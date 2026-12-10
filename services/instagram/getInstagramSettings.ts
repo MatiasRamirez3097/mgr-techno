@@ -21,6 +21,7 @@ export type InstagramSettingsDoc = Partial<InstagramSettingsDTO> & {
     dmProductTemplate?: string | null;
     dmDailyDealTemplate?: string | null;
     publicReplyTemplate?: string | null;
+    aiHashtags?: boolean | null;
     storiesStartTime?: string | null;
     storiesIntervalMinutes?: number | null;
 };
@@ -35,6 +36,8 @@ export function mapInstagramSettings(doc: InstagramSettingsDoc | null): Instagra
             categoryId: String(c.categoryId),
             hashtags: c.hashtags ?? [],
         })),
+        aiHashtags: doc?.aiHashtags ?? true,
+        aiHashtagsAvailable: Boolean(process.env.ANTHROPIC_API_KEY),
         autoPublishDailyDeals: doc?.autoPublishDailyDeals ?? false,
         autoPublishDailyDealStories: doc?.autoPublishDailyDealStories ?? false,
         storiesStartTime: doc?.storiesStartTime || DEFAULT_STORIES_START_TIME,

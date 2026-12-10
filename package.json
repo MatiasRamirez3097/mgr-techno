@@ -10,6 +10,7 @@
         "test": "vitest run"
     },
     "dependencies": {
+        "@anthropic-ai/sdk": "^1.19.0",
         "@sparticuz/chromium": "^148.0.0",
         "@tiptap/react": "^3.32.0",
         "@tiptap/starter-kit": "^3.32.0",

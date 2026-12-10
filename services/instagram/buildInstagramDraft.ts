@@ -1,10 +1,7 @@
-import type { Types } from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { BusinessError } from "@/lib/errors/BusinessError";
-import { CategoryModel } from "@/models/Category";
 import { InstagramPostModel } from "@/models/InstagramPost";
 import {
-    collectHashtags,
     dailyDealCaptionValues,
     productCaptionValues,
     renderCaption,
@@ -14,6 +11,7 @@ import { getActiveDailyDeal } from "@/services/dailyDeals/getActiveDailyDeal";
 import type { InstagramDraft, InstagramPostKind, InstagramSettingsDTO } from "@/types/shared/instagram";
 import { getInstagramSettings } from "./getInstagramSettings";
 import { loadPostProducts, type PostProduct } from "./loadPostProducts";
+import { resolveHashtags } from "./resolveHashtags";
 
 // Instagram admite carruseles de 2 a 10 imágenes
 export const MAX_CAROUSEL_ITEMS = 10;
@@ -22,19 +20,6 @@ export interface ResolvedDraft extends InstagramDraft {
     products: PostProduct[];
     settings: InstagramSettingsDTO;
     dealDate: string | null;
-}
-
-async function hashtagsFor(settings: InstagramSettingsDTO, products: PostProduct[]): Promise<string[]> {
-    await connectDB();
-    const tree = await CategoryModel.find({}, { parentId: 1 }).lean<
-        { _id: Types.ObjectId; parentId?: Types.ObjectId | null }[]
-    >();
-    return collectHashtags({
-        defaultHashtags: settings.defaultHashtags,
-        categoryHashtags: new Map(settings.categoryHashtags.map((c) => [c.categoryId, c.hashtags])),
-        productCategoryIds: [...new Set(products.flatMap((p) => p.categoryIds))],
-        tree: tree.map((c) => ({ id: c._id.toString(), parentId: c.parentId ? c.parentId.toString() : null })),
-    });
 }
 
 const previewUrl = (productId: string, variant: InstagramPostKind) =>
@@ -53,7 +38,7 @@ export async function buildInstagramDraft(
     if (kind === "product") {
         const [product] = await loadPostProducts(productId ? [productId] : []);
         if (!product) throw new BusinessError("No se encontró el producto.", 404);
-        const hashtags = await hashtagsFor(settings, [product]);
+        const hashtags = await resolveHashtags(settings, [product]);
         return {
             kind,
             productIds: [product.id],
@@ -79,7 +64,7 @@ export async function buildInstagramDraft(
     const dealDate = todayInStoreTimeZone();
     await connectDB();
     const alreadyPublished = Boolean(await InstagramPostModel.exists({ kind: "daily_deal", dealDate }));
-    const hashtags = await hashtagsFor(settings, products);
+    const hashtags = await resolveHashtags(settings, products);
     return {
         kind,
         productIds: products.map((p) => p.id),

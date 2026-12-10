@@ -24,7 +24,7 @@ describe("hashtags", () => {
         expect(parseHashtags("#gamer, #PC\n#pc rosario")).toEqual(["#gamer", "#PC", "#rosario"]);
     });
 
-    it("suma los de la categoría y sus superiores antes de los generales, hasta 30", () => {
+    it("suma los de la categoría y sus superiores antes de los generales, hasta 5", () => {
         const tree = [
             { id: "hw", parentId: null },
             { id: "gpu", parentId: "hw" },
@@ -39,7 +39,21 @@ describe("hashtags", () => {
         ).toEqual(["#placadevideo", "#gpu", "#hardware", "#mgrtechno"]);
 
         const many = Array.from({ length: 40 }, (_, i) => `#tag${i}`);
-        expect(collectHashtags({ defaultHashtags: many, categoryHashtags, productCategoryIds: [], tree })).toHaveLength(30);
+        expect(collectHashtags({ defaultHashtags: many, categoryHashtags, productCategoryIds: [], tree })).toHaveLength(5);
+    });
+
+    it("con IA: generales, después los de la IA y las categorías sólo para completar", () => {
+        const tree = [{ id: "gpu", parentId: null }];
+        const categoryHashtags = new Map([["gpu", ["#placadevideo", "#gpu"]]]);
+        expect(
+            collectHashtags({
+                defaultHashtags: ["#mgrtechno"],
+                aiHashtags: ["#rtx4060", "#GPU", "#pcgamerargentina"],
+                categoryHashtags,
+                productCategoryIds: ["gpu"],
+                tree,
+            }),
+        ).toEqual(["#mgrtechno", "#rtx4060", "#GPU", "#pcgamerargentina", "#placadevideo"]);
     });
 });
 
@@ -93,7 +107,8 @@ describe("validateCaption", () => {
         expect(validateCaption("Hola #a #b")).toBeNull();
         expect(countHashtags("Hola #a #b #ñandú")).toBe(3);
         expect(validateCaption("x".repeat(2201))).toMatch(/2200/);
-        expect(validateCaption(Array.from({ length: 31 }, (_, i) => `#t${i}`).join(" "))).toMatch(/30/);
+        expect(validateCaption(Array.from({ length: 5 }, (_, i) => `#t${i}`).join(" "))).toBeNull();
+        expect(validateCaption(Array.from({ length: 6 }, (_, i) => `#t${i}`).join(" "))).toMatch(/como mucho 5/);
         expect(validateCaption("   ")).toMatch(/vacía/);
     });
 });
