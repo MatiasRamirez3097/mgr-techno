@@ -34,6 +34,17 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
  * de la configuración. `startNow` (a mano) arranca ya; si no, a la hora de inicio. Lanza
  * BusinessError si no hay ofertas o si ya están programadas.
  */
+/** Si las historias de las ofertas de hoy ya están programadas o publicadas */
+export async function hasDailyDealStoriesToday(now = new Date()): Promise<boolean> {
+    await connectDB();
+    return Boolean(
+        await InstagramStoryQueueModel.exists({
+            dealDate: todayInStoreTimeZone(now),
+            status: { $in: ["pending", "publishing", "published"] },
+        }),
+    );
+}
+
 export async function scheduleDailyDealStories({
     scheduledBy,
     startNow,
@@ -45,11 +56,7 @@ export async function scheduleDailyDealStories({
 }): Promise<number> {
     await connectDB();
     const dealDate = todayInStoreTimeZone(now);
-    const active = await InstagramStoryQueueModel.exists({
-        dealDate,
-        status: { $in: ["pending", "publishing", "published"] },
-    });
-    if (active) throw new BusinessError("Las historias de las ofertas de hoy ya están programadas.", 409);
+    if (await hasDailyDealStoriesToday(now)) throw new BusinessError("Las historias de las ofertas de hoy ya están programadas.", 409);
 
     const deal = await getActiveDailyDeal(now);
     const products = (await loadPostProducts(deal?.productIds ?? []))

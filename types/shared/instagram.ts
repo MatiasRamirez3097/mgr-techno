@@ -63,8 +63,11 @@ export interface InstagramDraft {
     caption: string;
     // Vistas previas de las imágenes (rutas del admin)
     previewImageUrls: string[];
-    // Ya hay una publicación de esta tanda de ofertas
+    // Ya se publicó el carrusel de esta tanda de ofertas (las historias no cuentan)
     alreadyPublished: boolean;
+    // Ofertas del día: si las historias de hoy ya están programadas o publicadas, y el intervalo
+    storiesScheduled?: boolean;
+    storiesIntervalMinutes?: number;
 }
 
 export interface InstagramPostDTO {

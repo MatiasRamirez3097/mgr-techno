@@ -299,7 +299,7 @@ export default async function InstagramPage({ searchParams }: Props) {
                 description="Posts e historias armados desde la tienda. Quien comente o responda la historia con la palabra recibe el link por DM."
                 actions={
                     status.configured && (
-                        <InstagramPublishButton kind="daily_deal" label="Publicar las ofertas del día" className={buttonClass.primary} />
+                        <InstagramPublishButton kind="daily_deal" label="Publicar las ofertas del día…" className={buttonClass.primary} />
                     )
                 }
             />

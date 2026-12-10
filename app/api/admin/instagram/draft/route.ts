@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildInstagramDraft } from "@/services/instagram/buildInstagramDraft";
+import { hasDailyDealStoriesToday } from "@/services/instagram/storyQueue";
 import type { InstagramDraft } from "@/types/shared/instagram";
 import { getAdminSession, instagramErrorResponse, unauthorized } from "../adminGuard";
 
@@ -21,6 +22,12 @@ export async function GET(req: NextRequest) {
             caption: draft.caption,
             previewImageUrls: draft.previewImageUrls,
             alreadyPublished: draft.alreadyPublished,
+            ...(kind === "daily_deal"
+                ? {
+                      storiesScheduled: await hasDailyDealStoriesToday(),
+                      storiesIntervalMinutes: draft.settings.storiesIntervalMinutes,
+                  }
+                : {}),
             warning: visibleProblem
                 ? `"${visibleProblem.name}" no está publicado o habilitado en la tienda: publicalo antes de subirlo a Instagram.`
                 : null,
