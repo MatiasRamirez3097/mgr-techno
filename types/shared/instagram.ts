@@ -72,3 +72,56 @@ export interface InstagramPostDTO {
     publishedBy: string | null;
     publishedAt: string;
 }
+
+export interface InstagramInsightsDTO {
+    reach: number | null;
+    views: number | null;
+    saved: number | null;
+    shares: number | null;
+    likes: number | null;
+    comments: number | null;
+}
+
+/** Embudo propio de un post: comentarios con la palabra → DMs → links abiertos → pedidos */
+export interface InstagramFunnelDTO {
+    requests: number;
+    dmsSent: number;
+    // DMs en los que se abrió al menos un link
+    openedBy: number;
+    clicks: number;
+    // Pedidos web no cancelados hechos después de abrir un link
+    orders: number;
+    revenue: number;
+}
+
+export interface InstagramPostMetricsDTO {
+    post: InstagramPostDTO;
+    insights: InstagramInsightsDTO | null;
+    insightsUpdatedAt: string | null;
+    insightsError: string | null;
+    funnel: InstagramFunnelDTO;
+}
+
+export interface InstagramAttributedOrderDTO {
+    id: string;
+    createdAt: string;
+    customerName: string;
+    total: number;
+    status: string;
+    paymentStatus: string;
+    // Producto del link que abrió (null = link a todas las ofertas del día)
+    productName: string | null;
+    username: string;
+    postKind: InstagramPostKind | null;
+}
+
+export interface InstagramMetricsReport {
+    days: number;
+    posts: InstagramPostMetricsDTO[];
+    totals: InstagramFunnelDTO;
+    totalInsights: InstagramInsightsDTO;
+    orders: InstagramAttributedOrderDTO[];
+    // Falta el permiso de Insights (sólo hay me gusta y comentarios)
+    missingInsightsPermission: boolean;
+    lastInsightsUpdate: string | null;
+}

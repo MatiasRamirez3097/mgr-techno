@@ -1,7 +1,7 @@
 import { Schema, model, models } from "mongoose";
 
 /**
- * Publicación hecha desde el admin. Guarda qué productos muestra: el bot de DMs (PR siguiente) la
+ * Publicación hecha desde el admin. Guarda qué productos muestra: el bot de DMs la
  * usa para responder con el link correcto a quien comente.
  */
 const InstagramPostSchema = new Schema(
@@ -19,6 +19,21 @@ const InstagramPostSchema = new Schema(
         // "auto" = la publicó el cron
         publishedBy: { type: String, default: null },
         publishedAt: { type: Date, default: Date.now, index: true },
+        // Métricas de Instagram (se actualizan con el cron diario o el botón del panel)
+        insights: {
+            type: {
+                reach: { type: Number, default: null },
+                views: { type: Number, default: null },
+                saved: { type: Number, default: null },
+                shares: { type: Number, default: null },
+                likes: { type: Number, default: null },
+                comments: { type: Number, default: null },
+            },
+            default: null,
+        },
+        insightsUpdatedAt: { type: Date, default: null },
+        // Por qué no se pudieron traer (por ejemplo, falta el permiso o el post se borró)
+        insightsError: { type: String, default: null },
     },
     { timestamps: true },
 );
