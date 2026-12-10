@@ -10,6 +10,8 @@ import { InstagramConnectionPanel } from "@/components/admin/instagram/Instagram
 import { InstagramInsightsButton } from "@/components/admin/instagram/InstagramInsightsButton";
 import { InstagramPublishButton } from "@/components/admin/instagram/InstagramPublishButton";
 import { InstagramSettingsForm } from "@/components/admin/instagram/InstagramSettingsForm";
+import { InstagramStoryQueuePanel } from "@/components/admin/instagram/InstagramStoryQueuePanel";
+import { listTodayStoryQueue } from "@/services/instagram/storyQueue";
 import { getInstagramSettings } from "@/services/instagram/getInstagramSettings";
 import { getInstagramStatus } from "@/services/instagram/instagramAccess";
 import { getInstagramMetrics } from "@/services/instagram/getInstagramMetrics";
@@ -154,12 +156,13 @@ interface Props {
 
 export default async function InstagramPage({ searchParams }: Props) {
     const days = parseAnalyticsRange((await searchParams).days);
-    const [settings, status, metrics, categories, replies] = await Promise.all([
+    const [settings, status, metrics, categories, replies, storyQueue] = await Promise.all([
         getInstagramSettings(),
         getInstagramStatus(),
         getInstagramMetrics(days),
         getCategoryMargins(),
         listInstagramCommentReplies(),
+        listTodayStoryQueue(),
     ]);
     const { totals, totalInsights } = metrics;
 
@@ -189,6 +192,15 @@ export default async function InstagramPage({ searchParams }: Props) {
                 resto es medición propia. Un pedido cuenta si se hizo en el mismo navegador dentro de los 30 días de
                 abrir el link.
             </p>
+
+            {status.configured && (
+                <InstagramStoryQueuePanel
+                    items={storyQueue}
+                    autoEnabled={settings.autoPublishDailyDealStories}
+                    startTime={settings.storiesStartTime}
+                    intervalMinutes={settings.storiesIntervalMinutes}
+                />
+            )}
 
             {metrics.missingInsightsPermission && (
                 <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">
