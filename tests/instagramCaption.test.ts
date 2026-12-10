@@ -43,6 +43,25 @@ describe("hashtags", () => {
         expect(collectHashtags({ defaultHashtags: many, categoryHashtags, productCategoryIds: [], tree })).toHaveLength(5);
     });
 
+    it("con hashtags del día: generales, del día, marca y categorías para completar", () => {
+        const tree = [{ id: "gpu", parentId: null }];
+        const categoryHashtags = new Map([["gpu", ["#placadevideo", "#gpu"]]]);
+        expect(
+            collectHashtags({
+                defaultHashtags: ["#mgrtechno"],
+                dailyHashtags: ["#rtx4060", "#gpu"],
+                brandHashtags: ["#asus"],
+                categoryHashtags,
+                productCategoryIds: ["gpu"],
+                tree,
+            }),
+        ).toEqual(["#mgrtechno", "#rtx4060", "#gpu", "#asus", "#placadevideo"]);
+        // Sin marca también ponen primero los generales
+        expect(
+            collectHashtags({ defaultHashtags: ["#mgrtechno"], dailyHashtags: ["#rtx4060"], categoryHashtags, productCategoryIds: ["gpu"], tree }),
+        ).toEqual(["#mgrtechno", "#rtx4060", "#placadevideo", "#gpu"]);
+    });
+
     it("con marca: generales, después las marcas y las categorías sólo para completar", () => {
         const tree = [{ id: "gpu", parentId: null }];
         const categoryHashtags = new Map([["gpu", ["#placadevideo", "#gpu"]]]);

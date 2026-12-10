@@ -78,3 +78,11 @@ export const instagramStorySchema = z.object({
 });
 
 export type InstagramStoryInput = z.infer<typeof instagramStorySchema>;
+
+// Hashtags del día que manda la tarea programada para los productos de la oferta de hoy
+export const instagramDailyHashtagsSchema = z.object({
+    products: z
+        .array(z.object({ productId: objectId, hashtags: hashtagList.refine((t) => t.length > 0, "Faltan los hashtags") }))
+        .max(50),
+    carousel: hashtagList.optional(),
+});
