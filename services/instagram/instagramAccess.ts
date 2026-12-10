@@ -7,6 +7,7 @@ import {
     subscribeAccountToWebhook,
     type InstagramAccountRef,
 } from "@/lib/instagram/graph";
+import { permissionHelp } from "@/lib/instagram/insights";
 import type { InstagramConnectionStatus } from "@/types/shared/instagram";
 
 const ACCOUNT_ID = "instagram";
@@ -118,7 +119,7 @@ export async function subscribeInstagramWebhook(): Promise<{ warning: string | n
         await subscribeAccountToWebhook(token, userId, ["comments"]);
         warning = `Quedó suscripta sólo a los comentarios: Meta no aceptó los mensajes (${
             error instanceof Error ? error.message : String(error)
-        }). Para responder historias, agregale al token el permiso instagram_manage_messages.`;
+        }). ${permissionHelp("instagram_manage_messages")}`;
     }
     await InstagramAccountModel.updateOne(
         { _id: ACCOUNT_ID },

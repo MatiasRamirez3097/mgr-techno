@@ -57,8 +57,22 @@ export function isPermissionError(code: number | null, message: string): boolean
     return /permission|permiso/i.test(message);
 }
 
-export const PERMISSION_HELP =
-    "Al token le falta el permiso instagram_manage_insights: agregalo al usuario del sistema en la app de Meta, generá un token nuevo y cargalo en INSTAGRAM_ACCESS_TOKEN.";
+/**
+ * Cómo darle un permiso nuevo al token. En la app de Meta el permiso tiene que estar en el caso de uso
+ * y también en la configuración del inicio de sesión unificado: si falta en esta última, el token
+ * nuevo sale sin el permiso aunque la app lo tenga.
+ */
+export function permissionHelp(permission: string): string {
+    return (
+        `Al token le falta el permiso ${permission}. En la app de Meta, agregalo en Casos de uso → ` +
+        "API de Instagram → Permisos y funciones, y también en Inicio de sesión con Facebook para " +
+        "empresas → Configuraciones (la de la API de Instagram). Después generá un token nuevo en " +
+        "Casos de uso → API setup with Unified login → Generar tokens de acceso, aceptá el permiso, " +
+        "cargalo en INSTAGRAM_ACCESS_TOKEN y volvé a publicar el sitio."
+    );
+}
+
+export const PERMISSION_HELP = permissionHelp("instagram_manage_insights");
 
 /** Números de un post para el embudo propio */
 export interface FunnelCounts {
