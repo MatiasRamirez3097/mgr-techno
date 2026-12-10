@@ -20,6 +20,11 @@ const InstagramConfigSchema = new Schema(
         categoryHashtags: { type: [CategoryHashtagsSchema], default: [] },
         // Publicar solo el carrusel de las ofertas del día apenas se generan
         autoPublishDailyDeals: { type: Boolean, default: false },
+        // Historias de las ofertas del día: una por producto, desde la hora de inicio y separadas
+        // por el intervalo (hora de Argentina)
+        autoPublishDailyDealStories: { type: Boolean, default: false },
+        storiesStartTime: { type: String, default: null },
+        storiesIntervalMinutes: { type: Number, default: null },
         // Respuesta automática a quien comenta la palabra: DM con el link y respuesta pública
         autoReplyEnabled: { type: Boolean, default: true },
         dmProductTemplate: { type: String, default: null },

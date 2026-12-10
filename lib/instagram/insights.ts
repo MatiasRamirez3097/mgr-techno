@@ -6,6 +6,8 @@
 // Métricas de Insights de un post (o carrusel). "impressions" ya no existe desde la v22: se usa "views".
 export const INSIGHT_METRICS = ["reach", "views", "saved", "shares"] as const;
 export type InsightMetric = (typeof INSIGHT_METRICS)[number];
+// Las historias no tienen "saved": pedirlo hace fallar toda la consulta
+export const STORY_INSIGHT_METRICS: readonly InsightMetric[] = ["reach", "views", "shares"];
 
 export interface PostInsights {
     reach: number | null;

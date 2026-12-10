@@ -14,6 +14,10 @@ export interface InstagramSettingsDTO {
     // Hashtags propios de una categoría (también valen para sus subcategorías)
     categoryHashtags: InstagramCategoryHashtags[];
     autoPublishDailyDeals: boolean;
+    // Historias de las ofertas del día programadas: hora de inicio (HH:mm, Argentina) e intervalo
+    autoPublishDailyDealStories: boolean;
+    storiesStartTime: string;
+    storiesIntervalMinutes: number;
     // Respuesta a quien comenta la palabra. Marcadores: {usuario}; en el DM de un producto,
     // {nombre} y {link}; en el de las ofertas del día, {productos}, {cantidad} y {link_ofertas}
     autoReplyEnabled: boolean;
@@ -127,4 +131,16 @@ export interface InstagramMetricsReport {
     // Falta el permiso de Insights (sólo hay me gusta y comentarios)
     missingInsightsPermission: boolean;
     lastInsightsUpdate: string | null;
+}
+
+/** Historia de una oferta del día programada (panel) */
+export interface InstagramStoryQueueItemDTO {
+    id: string;
+    productName: string;
+    scheduledAt: string;
+    status: "pending" | "publishing" | "published" | "failed" | "cancelled";
+    // La programó el cron (si no, un admin a mano)
+    auto: boolean;
+    error: string | null;
+    publishedAt: string | null;
 }

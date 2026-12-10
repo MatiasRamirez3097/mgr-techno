@@ -5,6 +5,7 @@ import { getMediaCounts, getMediaInsights, InstagramApiError } from "@/lib/insta
 import {
     INSIGHT_METRICS,
     PERMISSION_HELP,
+    STORY_INSIGHT_METRICS,
     isPermissionError,
     parseInsights,
     type InsightMetric,
@@ -30,29 +31,44 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
  * post (permiso básico); alcance, vistas, guardados y compartidos, de Insights. Si Insights falla
  * por una métrica que ese post no tiene, se piden de a una.
  */
-export async function refreshInstagramInsights(): Promise<InsightsRefreshResult> {
+export async function refreshInstagramInsights({
+    storiesOnly = false,
+}: {
+    // Sólo historias vigentes no actualizadas en la última hora (lo usa el cron de historias)
+    storiesOnly?: boolean;
+} = {}): Promise<InsightsRefreshResult> {
     await connectDB();
-    const { token } = await getInstagramAccess();
-    const since = new Date(Date.now() - REFRESH_DAYS * 24 * 60 * 60 * 1000);
+    const now = Date.now();
+    const since = new Date(now - REFRESH_DAYS * 24 * 60 * 60 * 1000);
     // Las historias sólo tienen métricas mientras están publicadas (24 h)
-    const storySince = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const posts = await InstagramPostModel.find(
-        {
-            publishedAt: { $gte: since },
-            $or: [{ format: { $ne: "story" } }, { publishedAt: { $gte: storySince } }],
-        },
-        { mediaId: 1, format: 1 },
-    )
+    const storySince = new Date(now - 24 * 60 * 60 * 1000);
+    const filter = storiesOnly
+        ? {
+              format: "story",
+              publishedAt: { $gte: storySince },
+              $or: [{ insightsUpdatedAt: null }, { insightsUpdatedAt: { $lt: new Date(now - 60 * 60 * 1000) } }],
+          }
+        : {
+              publishedAt: { $gte: since },
+              $or: [{ format: { $ne: "story" } }, { publishedAt: { $gte: storySince } }],
+          };
+    // Sin nada para actualizar no hace falta ni consultar la cuenta
+    if (!(await InstagramPostModel.exists(filter))) return { updated: 0, failed: 0, permissionError: null };
+    const { token } = await getInstagramAccess();
+    const posts = await InstagramPostModel.find(filter, { mediaId: 1, format: 1 })
         .sort({ publishedAt: -1 })
         .limit(MAX_POSTS)
         .lean<{ _id: Types.ObjectId; mediaId: string; format?: "post" | "story" }[]>();
 
     const result: InsightsRefreshResult = { updated: 0, failed: 0, permissionError: null };
 
-    async function fetchInsights(mediaId: string): Promise<Partial<Record<InsightMetric, number | null>>> {
+    async function fetchInsights(
+        mediaId: string,
+        metrics: readonly InsightMetric[],
+    ): Promise<Partial<Record<InsightMetric, number | null>>> {
         if (result.permissionError) return {};
         try {
-            return parseInsights(await getMediaInsights(token, mediaId, INSIGHT_METRICS));
+            return parseInsights(await getMediaInsights(token, mediaId, metrics));
         } catch (error) {
             if (error instanceof InstagramApiError && isPermissionError(error.code, error.message)) {
                 result.permissionError = PERMISSION_HELP;
@@ -60,7 +76,7 @@ export async function refreshInstagramInsights(): Promise<InsightsRefreshResult>
             }
             // Una métrica que ese tipo de post no tiene hace fallar a todas: se piden de a una
             const out: Partial<Record<InsightMetric, number | null>> = {};
-            for (const metric of INSIGHT_METRICS) {
+            for (const metric of metrics) {
                 try {
                     Object.assign(out, parseInsights(await getMediaInsights(token, mediaId, [metric])));
                 } catch {
@@ -78,7 +94,10 @@ export async function refreshInstagramInsights(): Promise<InsightsRefreshResult>
                 post.format === "story"
                     ? { likes: null, comments: null }
                     : await getMediaCounts(token, post.mediaId);
-            const metrics = await fetchInsights(post.mediaId);
+            const metrics = await fetchInsights(
+                post.mediaId,
+                post.format === "story" ? STORY_INSIGHT_METRICS : INSIGHT_METRICS,
+            );
             const insights: PostInsights = {
                 reach: metrics.reach ?? null,
                 views: metrics.views ?? null,

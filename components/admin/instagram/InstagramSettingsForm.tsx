@@ -10,6 +10,7 @@ import {
     DEFAULT_DM_PRODUCT_TEMPLATE,
     DEFAULT_PUBLIC_REPLY,
 } from "@/lib/instagram/commentReply";
+import { MAX_STORIES_INTERVAL_MINUTES, MIN_STORIES_INTERVAL_MINUTES } from "@/lib/instagram/storySchedule";
 import type { InstagramSettingsDTO } from "@/types/shared/instagram";
 
 interface CategoryOption {
@@ -82,6 +83,9 @@ export function InstagramSettingsForm({
         initialSettings.categoryHashtags.map((c) => ({ categoryId: c.categoryId, text: c.hashtags.join(" ") })),
     );
     const [autoPublish, setAutoPublish] = useState(initialSettings.autoPublishDailyDeals);
+    const [autoStories, setAutoStories] = useState(initialSettings.autoPublishDailyDealStories);
+    const [storiesStartTime, setStoriesStartTime] = useState(initialSettings.storiesStartTime);
+    const [storiesInterval, setStoriesInterval] = useState(String(initialSettings.storiesIntervalMinutes));
     const [autoReply, setAutoReply] = useState(initialSettings.autoReplyEnabled);
     const [dmProductTemplate, setDmProductTemplate] = useState(initialSettings.dmProductTemplate);
     const [dmDailyDealTemplate, setDmDailyDealTemplate] = useState(initialSettings.dmDailyDealTemplate);
@@ -108,6 +112,9 @@ export function InstagramSettingsForm({
                         .filter((r) => r.categoryId)
                         .map((r) => ({ categoryId: r.categoryId, hashtags: parseHashtags(r.text) })),
                     autoPublishDailyDeals: autoPublish,
+                    autoPublishDailyDealStories: autoStories,
+                    storiesStartTime,
+                    storiesIntervalMinutes: Number(storiesInterval),
                     autoReplyEnabled: autoReply,
                     dmProductTemplate,
                     dmDailyDealTemplate,
@@ -280,6 +287,58 @@ export function InstagramSettingsForm({
                         </span>
                     </span>
                 </label>
+                <div className="mt-5 border-t border-gray-800 pt-4 flex flex-col gap-4">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={autoStories}
+                            onChange={(e) => setAutoStories(e.target.checked)}
+                            className="mt-1 h-5 w-5 accent-brand"
+                        />
+                        <span>
+                            <span className="block text-sm text-gray-200">
+                                Publicar las historias automáticamente cada día
+                            </span>
+                            <span className="block text-sm text-gray-400 mt-0.5">
+                                Una historia por producto de la oferta, desde la hora de inicio y separadas por el
+                                intervalo: así la cuenta vuelve a aparecer primero en las historias varias veces en el
+                                día. También se pueden programar a mano desde la pestaña Métricas.
+                            </span>
+                        </span>
+                    </label>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:max-w-md">
+                        <div>
+                            <label className={labelClass} htmlFor="ig-stories-start">
+                                Hora de la primera historia
+                            </label>
+                            <input
+                                id="ig-stories-start"
+                                type="time"
+                                value={storiesStartTime}
+                                onChange={(e) => setStoriesStartTime(e.target.value)}
+                                className={inputClass}
+                            />
+                        </div>
+                        <div>
+                            <label className={labelClass} htmlFor="ig-stories-interval">
+                                Minutos entre historias
+                            </label>
+                            <input
+                                id="ig-stories-interval"
+                                type="number"
+                                min={MIN_STORIES_INTERVAL_MINUTES}
+                                max={MAX_STORIES_INTERVAL_MINUTES}
+                                step={5}
+                                value={storiesInterval}
+                                onChange={(e) => setStoriesInterval(e.target.value)}
+                                className={inputClass}
+                            />
+                        </div>
+                    </div>
+                    <p className={hintClass}>
+                        Hora de Argentina. Las que caerían después de que termine la oferta no se publican.
+                    </p>
+                </div>
             </FormSection>
 
             <FormSection
