@@ -9,10 +9,13 @@ const InstagramPostSchema = new Schema(
         mediaId: { type: String, required: true, unique: true },
         permalink: { type: String, default: null },
         kind: { type: String, enum: ["product", "daily_deal"], required: true },
+        // "story": historia de un solo producto (dura 24 h; se responde por DM, no se comenta)
+        format: { type: String, enum: ["post", "story"], default: "post" },
         productIds: [{ type: Schema.Types.ObjectId, ref: "Product" }],
         // Ofertas del día: fecha de la tanda (YYYY-MM-DD)
         dealDate: { type: String, default: null, index: true },
-        caption: { type: String, required: true },
+        // Las historias no tienen descripción
+        caption: { type: String, default: "" },
         // Palabra que había que comentar al publicar
         keyword: { type: String, required: true },
         imageUrls: [{ type: String }],

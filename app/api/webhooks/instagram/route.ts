@@ -1,6 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
-import { isValidMetaSignature, parseCommentEvents } from "@/lib/instagram/commentReply";
-import { handleInstagramComment } from "@/services/instagram/handleInstagramComment";
+import { isValidMetaSignature, parseCommentEvents, parseStoryReplyEvents } from "@/lib/instagram/commentReply";
+import { handleInstagramComment, handleInstagramStoryReply } from "@/services/instagram/handleInstagramComment";
 
 // Responder un comentario son unas pocas llamadas a Meta; el procesamiento sigue después de contestar
 export const maxDuration = 60;
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * Avisos de Meta (comentarios nuevos). Se valida la firma con el App Secret
+ * Avisos de Meta (comentarios nuevos y mensajes: respuestas a historias). Se valida la firma con el App Secret
  * (INSTAGRAM_APP_SECRET), se contesta 200 enseguida y los comentarios se procesan después.
  */
 export async function POST(req: NextRequest) {
@@ -45,16 +45,17 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
     }
 
-    const events = parseCommentEvents(payload);
-    if (events.length > 0) {
+    const comments = parseCommentEvents(payload);
+    const storyReplies = parseStoryReplyEvents(payload);
+    if (comments.length > 0 || storyReplies.length > 0) {
+        const logError = (what: string) => (error: unknown) =>
+            console.error(`Error respondiendo ${what} de Instagram:`, error instanceof Error ? error.message : error);
         after(async () => {
-            for (const event of events) {
-                await handleInstagramComment(event).catch((error) => {
-                    console.error(
-                        `Error respondiendo el comentario ${event.commentId} de Instagram:`,
-                        error instanceof Error ? error.message : error,
-                    );
-                });
+            for (const event of comments) {
+                await handleInstagramComment(event).catch(logError(`el comentario ${event.commentId}`));
+            }
+            for (const event of storyReplies) {
+                await handleInstagramStoryReply(event).catch(logError(`la respuesta a la historia ${event.storyId}`));
             }
         });
     }

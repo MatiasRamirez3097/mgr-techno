@@ -1,12 +1,14 @@
 import { Schema, model, models } from "mongoose";
 
 /**
- * Comentario recibido por el webhook de Instagram y qué se hizo con él. El id del comentario es
+ * Comentario (o respuesta a una historia) recibido por el webhook de Instagram y qué se hizo con él. El id del comentario es
  * único: Meta reintenta los avisos hasta 36 h y así no se responde dos veces.
  */
 const InstagramCommentReplySchema = new Schema(
     {
+        // Id del comentario, o del mensaje si es una respuesta a una historia
         commentId: { type: String, required: true, unique: true },
+        source: { type: String, enum: ["comment", "story_reply"], default: "comment" },
         mediaId: { type: String, default: null, index: true },
         fromId: { type: String, default: null },
         username: { type: String, default: "" },
