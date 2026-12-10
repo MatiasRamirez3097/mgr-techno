@@ -8,6 +8,7 @@ import {
     containsKeyword,
     isValidMetaSignature,
     parseCommentEvents,
+    parseStoryReplyEvents,
 } from "@/lib/instagram/commentReply";
 import {
     DAILY_DEALS_PATH,
@@ -175,5 +176,34 @@ describe("links cortos", () => {
         expect(linkDestination(`${DAILY_DEALS_PATH}?x=1`)).toBe(
             "/ofertas-del-dia?x=1&utm_source=instagram&utm_medium=dm&utm_campaign=comentario",
         );
+    });
+});
+
+describe("respuestas a historias", () => {
+    it("lee reply_to.story e ignora ecos y mensajes sueltos", () => {
+        const events = parseStoryReplyEvents({
+            object: "instagram",
+            entry: [
+                {
+                    id: "178400",
+                    time: 1,
+                    messaging: [
+                        {
+                            sender: { id: "IGSID1" },
+                            recipient: { id: "178400" },
+                            message: { mid: "m1", text: "COMPRAR", reply_to: { story: { id: "S1", url: "x" } } },
+                        },
+                        { sender: { id: "178400" }, message: { mid: "m2", text: "hola", is_echo: true } },
+                        { sender: { id: "IGSID2" }, message: { mid: "m3", text: "COMPRAR" } },
+                    ],
+                },
+            ],
+        });
+        expect(events).toEqual([{ accountId: "178400", messageId: "m1", fromId: "IGSID1", text: "COMPRAR", storyId: "S1" }]);
+    });
+
+    it("sin usuario, el saludo no queda con una @ suelta", () => {
+        const text = buildProductDm("¡Hola @{usuario}! 👋 Acá tenés {nombre}: {link}", { name: "RTX", link: "L" }, "");
+        expect(text).toBe("¡Hola! 👋 Acá tenés RTX: L");
     });
 });

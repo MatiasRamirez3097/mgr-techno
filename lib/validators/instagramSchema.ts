@@ -57,3 +57,11 @@ export const instagramPublishSchema = z.discriminatedUnion("kind", [
 ]);
 
 export type InstagramPublishInput = z.infer<typeof instagramPublishSchema>;
+
+// Historia de un producto: "daily_deal" usa el diseño de la oferta del día (y la tanda de hoy)
+export const instagramStorySchema = z.object({
+    productId: objectId,
+    kind: z.enum(["product", "daily_deal"]).default("product"),
+});
+
+export type InstagramStoryInput = z.infer<typeof instagramStorySchema>;

@@ -24,13 +24,17 @@ export function InstagramConnectionPanel({ status }: { status: InstagramConnecti
             const res = await fetch(`/api/admin/instagram/${action}`, { method: "POST" });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Error");
-            setMessage({
-                type: "success",
-                text:
-                    action === "verify"
-                        ? `Conectado como @${data.status.username}.`
-                        : "Listo: la cuenta va a recibir los avisos de comentarios.",
-            });
+            setMessage(
+                data.warning
+                    ? { type: "error", text: data.warning }
+                    : {
+                          type: "success",
+                          text:
+                              action === "verify"
+                                  ? `Conectado como @${data.status.username}.`
+                                  : "Listo: la cuenta va a recibir los avisos de comentarios y respuestas a historias.",
+                      },
+            );
             router.refresh();
         } catch (e) {
             setMessage({ type: "error", text: e instanceof Error ? e.message : "Error" });
@@ -79,7 +83,7 @@ export function InstagramConnectionPanel({ status }: { status: InstagramConnecti
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-800 pt-4 text-sm">
                         <div className="min-w-0">
-                            <p className="text-gray-200">Avisos de comentarios (respuesta por DM)</p>
+                            <p className="text-gray-200">Avisos de comentarios y respuestas a historias (respuesta por DM)</p>
                             <p className="text-gray-400">
                                 {!status.webhookConfigured
                                     ? "Faltan las variables INSTAGRAM_APP_SECRET e INSTAGRAM_WEBHOOK_VERIFY_TOKEN."

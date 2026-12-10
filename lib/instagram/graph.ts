@@ -81,6 +81,15 @@ export async function createImageContainer(
     return id;
 }
 
+/** Contenedor de una historia (JPEG 9:16 con URL pública). La API no permite stickers ni texto aparte. */
+export async function createStoryContainer(token: string, userId: string, imageUrl: string): Promise<string> {
+    const { id } = await request<{ id: string }>(`${userId}/media`, token, {
+        method: "POST",
+        params: { image_url: imageUrl, media_type: "STORIES" },
+    });
+    return id;
+}
+
 /** Contenedor de un carrusel (2 a 10 ítems) */
 export async function createCarouselContainer(
     token: string,
@@ -138,6 +147,24 @@ export async function sendPrivateReply(token: string, userId: string, commentId:
         json: { recipient: { comment_id: commentId }, message: { text } },
     });
     return message_id ?? null;
+}
+
+/**
+ * Mensaje directo a quien le escribió a la cuenta (por ejemplo, respondiendo una historia). Sólo
+ * dentro de las 24 h de su mensaje; texto hasta 1000 bytes.
+ */
+export async function sendDirectMessage(token: string, userId: string, recipientId: string, text: string) {
+    const { message_id } = await request<{ message_id?: string }>(`${userId}/messages`, token, {
+        method: "POST",
+        json: { recipient: { id: recipientId }, message: { text } },
+    });
+    return message_id ?? null;
+}
+
+/** Usuario de Instagram de quien escribió (el aviso de mensajes trae sólo su id) */
+export async function getMessagingUsername(token: string, igsid: string): Promise<string> {
+    const { username } = await request<{ username?: string }>(igsid, token, { params: { fields: "username" } });
+    return username ?? "";
 }
 
 /** Respuesta pública a un comentario (queda colgada del comentario de primer nivel). */

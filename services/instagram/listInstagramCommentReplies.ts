@@ -5,6 +5,7 @@ import type { InstagramCommentReplyDTO } from "@/types/shared/instagram";
 interface ReplyLean {
     _id: { toString(): string };
     username?: string;
+    source?: InstagramCommentReplyDTO["source"];
     text?: string;
     status: InstagramCommentReplyDTO["status"];
     reason?: string | null;
@@ -20,7 +21,7 @@ export async function listInstagramCommentReplies(limit = 30): Promise<Instagram
     await connectDB();
     const rows = await InstagramCommentReplyModel.find(
         { reason: { $nin: ["No tiene la palabra"] } },
-        { username: 1, text: 1, status: 1, reason: 1, publicReplyError: 1, createdAt: 1 },
+        { username: 1, source: 1, text: 1, status: 1, reason: 1, publicReplyError: 1, createdAt: 1 },
     )
         .sort({ createdAt: -1 })
         .limit(limit)
@@ -28,6 +29,7 @@ export async function listInstagramCommentReplies(limit = 30): Promise<Instagram
     return rows.map((r) => ({
         id: r._id.toString(),
         username: r.username ?? "",
+        source: r.source ?? "comment",
         text: r.text ?? "",
         status: r.status,
         reason: r.reason ?? null,

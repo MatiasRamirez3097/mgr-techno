@@ -37,7 +37,9 @@ export function containsKeyword(text: string | null | undefined, keyword: string
 const byteLength = (text: string) => Buffer.byteLength(text, "utf8");
 
 function render(template: string, values: Record<string, string>): string {
-    return template
+    // Sin usuario (por ejemplo, si Meta no lo informó) se saca la mención: "¡Hola @{usuario}!" → "¡Hola!"
+    const base = values.usuario ? template : template.replace(/\s*@?\{usuario\}/g, "");
+    return base
         .replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match))
         .replace(/\n{3,}/g, "\n\n")
         .trim();
@@ -138,6 +140,43 @@ export function parseCommentEvents(payload: unknown): CommentEvent[] {
                 mediaId: str(media.id) || null,
                 parentId: str(value.parent_id) || null,
             });
+        }
+    }
+    return events;
+}
+
+/** Respuesta a una historia, por DM (aviso del campo "messages" con reply_to.story) */
+export interface StoryReplyEvent {
+    accountId: string;
+    // Id del mensaje (único: sirve para no responder dos veces)
+    messageId: string;
+    fromId: string;
+    text: string;
+    storyId: string;
+}
+
+/**
+ * Respuestas a historias de un aviso del webhook (campo "messages"). Se ignoran los mensajes que
+ * manda la propia cuenta (is_echo) y los que no responden una historia.
+ */
+export function parseStoryReplyEvents(payload: unknown): StoryReplyEvent[] {
+    const body = payload as { object?: string; entry?: unknown } | null;
+    if (body?.object !== "instagram" || !Array.isArray(body.entry)) return [];
+
+    const events: StoryReplyEvent[] = [];
+    for (const entry of body.entry as { id?: unknown; messaging?: unknown }[]) {
+        if (!entry || !Array.isArray(entry.messaging)) continue;
+        for (const item of entry.messaging as {
+            sender?: { id?: unknown };
+            message?: { mid?: unknown; text?: unknown; is_echo?: unknown; reply_to?: { story?: { id?: unknown } } };
+        }[]) {
+            const message = item?.message;
+            if (!message || message.is_echo) continue;
+            const storyId = str(message.reply_to?.story?.id);
+            const messageId = str(message.mid);
+            const fromId = str(item.sender?.id);
+            if (!storyId || !messageId || !fromId) continue;
+            events.push({ accountId: str(entry.id), messageId, fromId, text: str(message.text), storyId });
         }
     }
     return events;

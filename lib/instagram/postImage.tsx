@@ -5,6 +5,14 @@ import { formatArs } from "./caption";
 
 /** Tamaño de los posts: 4:5 vertical, el que más ocupa en el feed */
 export const POST_IMAGE_SIZE = { width: 1080, height: 1350 };
+/** Historias: 9:16. Arriba y abajo Instagram tapa ~250 px (barra de progreso, usuario y "Enviar mensaje") */
+export const STORY_IMAGE_SIZE = { width: 1080, height: 1920 };
+
+// Medidas que cambian entre post y historia
+const LAYOUT = {
+    post: { size: POST_IMAGE_SIZE, padding: "56px 56px 56px 56px", photoHeight: 700, photoSize: 660 },
+    story: { size: STORY_IMAGE_SIZE, padding: "230px 64px 300px 64px", photoHeight: 860, photoSize: 800 },
+} as const;
 
 const BRAND = "#d06823";
 
@@ -41,6 +49,8 @@ export interface PostImageInput {
     imageUrl: string | null;
     variant: "product" | "daily_deal";
     keyword: string;
+    // "story": 9:16 y el llamado a la acción es responder la historia (la API no permite stickers)
+    format?: "post" | "story";
 }
 
 /**
@@ -62,6 +72,8 @@ function PostImage({ input, withPhoto }: { input: PostImageInput; withPhoto: boo
             : 0;
     const name = input.name.length > 90 ? `${input.name.slice(0, 87)}…` : input.name;
     const photo = withPhoto ? productPhotoUrl(input.imageUrl) : null;
+    const format = input.format ?? "post";
+    const layout = LAYOUT[format];
 
     return (
         <div
@@ -72,7 +84,7 @@ function PostImage({ input, withPhoto }: { input: PostImageInput; withPhoto: boo
                 flexDirection: "column",
                 backgroundColor: "#0b0f17",
                 color: "white",
-                padding: 56,
+                padding: layout.padding,
                 fontFamily: "Inter",
             }}
         >
@@ -115,7 +127,7 @@ function PostImage({ input, withPhoto }: { input: PostImageInput; withPhoto: boo
             <div
                 style={{
                     marginTop: 40,
-                    height: 700,
+                    height: layout.photoHeight,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -127,7 +139,7 @@ function PostImage({ input, withPhoto }: { input: PostImageInput; withPhoto: boo
             >
                 {photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={photo} width={660} height={660} style={{ objectFit: "contain" }} alt="" />
+                    <img src={photo} width={layout.photoSize} height={layout.photoSize} style={{ objectFit: "contain" }} alt="" />
                 ) : (
                     <div style={{ display: "flex", fontSize: 40, color: "#9ca3af" }}>MGR TECHNO</div>
                 )}
@@ -196,7 +208,15 @@ function PostImage({ input, withPhoto }: { input: PostImageInput; withPhoto: boo
                     fontWeight: 700,
                 }}
             >
-                💬 Comentá&nbsp;<span style={{ color: BRAND }}>{input.keyword}</span>&nbsp;y te mandamos el link
+                {format === "story" ? (
+                    <>
+                        💬 Respondé&nbsp;<span style={{ color: BRAND }}>{input.keyword}</span>&nbsp;y te mandamos el link
+                    </>
+                ) : (
+                    <>
+                        💬 Comentá&nbsp;<span style={{ color: BRAND }}>{input.keyword}</span>&nbsp;y te mandamos el link
+                    </>
+                )}
             </div>
         </div>
     );
@@ -210,7 +230,7 @@ export async function renderPostImage(input: PostImageInput): Promise<Buffer> {
     const fonts = await loadFonts();
     const render = async (withPhoto: boolean) => {
         const response = new ImageResponse(<PostImage input={input} withPhoto={withPhoto} />, {
-            ...POST_IMAGE_SIZE,
+            ...LAYOUT[input.format ?? "post"].size,
             ...(fonts.length > 0 ? { fonts } : {}),
         });
         return Buffer.from(await response.arrayBuffer());

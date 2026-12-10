@@ -104,16 +104,27 @@ export async function verifyInstagramConnection(): Promise<void> {
 }
 
 /**
- * Suscribe la cuenta a los avisos de comentarios del webhook de la app. Meta lo pide una vez por
- * cuenta, además de configurar la URL del webhook en la app.
+ * Suscribe la cuenta a los avisos del webhook de la app: comentarios y mensajes (respuestas a
+ * historias). Meta lo pide una vez por cuenta, además de configurar la URL del webhook en la app.
+ * Si Meta no acepta los mensajes (falta el permiso), se suscribe sólo a los comentarios y devuelve
+ * el aviso.
  */
-export async function subscribeInstagramWebhook(): Promise<void> {
+export async function subscribeInstagramWebhook(): Promise<{ warning: string | null }> {
     const { token, userId } = await getInstagramAccess();
-    await subscribeAccountToWebhook(token, userId, ["comments"]);
+    let warning: string | null = null;
+    try {
+        await subscribeAccountToWebhook(token, userId, ["comments", "messages"]);
+    } catch (error) {
+        await subscribeAccountToWebhook(token, userId, ["comments"]);
+        warning = `Quedó suscripta sólo a los comentarios: Meta no aceptó los mensajes (${
+            error instanceof Error ? error.message : String(error)
+        }). Para responder historias, agregale al token el permiso instagram_manage_messages.`;
+    }
     await InstagramAccountModel.updateOne(
         { _id: ACCOUNT_ID },
         { $set: { webhookSubscribedAt: new Date(), lastError: null, lastErrorAt: null } },
     );
+    return { warning };
 }
 
 /** Guarda el último error de la API (se muestra en el admin) */

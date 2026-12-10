@@ -34,10 +34,18 @@ export async function refreshInstagramInsights(): Promise<InsightsRefreshResult>
     await connectDB();
     const { token } = await getInstagramAccess();
     const since = new Date(Date.now() - REFRESH_DAYS * 24 * 60 * 60 * 1000);
-    const posts = await InstagramPostModel.find({ publishedAt: { $gte: since } }, { mediaId: 1 })
+    // Las historias sólo tienen métricas mientras están publicadas (24 h)
+    const storySince = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const posts = await InstagramPostModel.find(
+        {
+            publishedAt: { $gte: since },
+            $or: [{ format: { $ne: "story" } }, { publishedAt: { $gte: storySince } }],
+        },
+        { mediaId: 1, format: 1 },
+    )
         .sort({ publishedAt: -1 })
         .limit(MAX_POSTS)
-        .lean<{ _id: Types.ObjectId; mediaId: string }[]>();
+        .lean<{ _id: Types.ObjectId; mediaId: string; format?: "post" | "story" }[]>();
 
     const result: InsightsRefreshResult = { updated: 0, failed: 0, permissionError: null };
 
@@ -65,7 +73,11 @@ export async function refreshInstagramInsights(): Promise<InsightsRefreshResult>
 
     for (const post of posts) {
         try {
-            const counts = await getMediaCounts(token, post.mediaId);
+            // Las historias no tienen me gusta ni comentarios
+            const counts =
+                post.format === "story"
+                    ? { likes: null, comments: null }
+                    : await getMediaCounts(token, post.mediaId);
             const metrics = await fetchInsights(post.mediaId);
             const insights: PostInsights = {
                 reach: metrics.reach ?? null,

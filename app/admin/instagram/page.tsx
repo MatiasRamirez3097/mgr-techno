@@ -62,7 +62,8 @@ const postColumns: Column<InstagramPostMetricsDTO>[] = [
                 <span className="text-white font-medium">{formatDateTime(post.publishedAt)}</span>
                 <span className="text-gray-500">
                     {" "}
-                    · {post.kind === "daily_deal" ? "ofertas del día" : "producto"}
+                    · {post.format === "story" ? "historia" : "post"}
+                    {post.kind === "daily_deal" ? " · ofertas del día" : ""}
                     {post.publishedBy === "auto" ? " · automática" : ""}
                 </span>
                 {post.permalink && (
@@ -232,7 +233,10 @@ export default async function InstagramPage({ searchParams }: Props) {
     );
 
     const commentsTab = (
-        <FormSection title="Comentarios con la palabra" description="Los últimos comentarios que pidieron el link y qué se hizo con cada uno.">
+        <FormSection
+            title="Pedidos de link"
+            description="Los últimos comentarios y respuestas a historias con la palabra, y qué se hizo con cada uno."
+        >
             {replies.length === 0 ? (
                 <p className="text-sm text-gray-400">Todavía no llegó ninguno.</p>
             ) : (
@@ -242,7 +246,11 @@ export default async function InstagramPage({ searchParams }: Props) {
                         return (
                             <li key={reply.id} className="border-b border-gray-800/60 pb-2">
                                 <span className="text-white font-medium">{formatDateTime(reply.createdAt)}</span>
-                                <span className="text-gray-500"> · @{reply.username || "?"}</span>
+                                <span className="text-gray-500">
+                                    {" "}
+                                    · @{reply.username || "?"}
+                                    {reply.source === "story_reply" ? " · respuesta a historia" : ""}
+                                </span>
                                 <span className={`ml-2 ${meta.className}`}>{meta.label}</span>
                                 <span className="block text-gray-400 break-words">«{reply.text}»</span>
                                 {reply.reason && <span className="block text-gray-500">{reply.reason}</span>}
@@ -276,7 +284,7 @@ export default async function InstagramPage({ searchParams }: Props) {
         <div className="max-w-6xl">
             <AdminPageHeader
                 title="Instagram"
-                description="Posts con imagen y descripción armadas desde la tienda. Quien comente la palabra recibe el link por DM."
+                description="Posts e historias armados desde la tienda. Quien comente o responda la historia con la palabra recibe el link por DM."
                 actions={
                     status.configured && (
                         <InstagramPublishButton kind="daily_deal" label="Publicar las ofertas del día" className={buttonClass.primary} />

@@ -26,6 +26,7 @@ export interface InstagramSettingsDTO {
 export interface InstagramCommentReplyDTO {
     id: string;
     username: string;
+    source: "comment" | "story_reply";
     text: string;
     status: "processing" | "sent" | "skipped" | "failed";
     reason: string | null;
@@ -65,6 +66,8 @@ export interface InstagramPostDTO {
     mediaId: string;
     permalink: string | null;
     kind: InstagramPostKind;
+    // "story": historia de un producto (24 h, se responde por DM)
+    format: "post" | "story";
     productNames: string[];
     dealDate: string | null;
     caption: string;
