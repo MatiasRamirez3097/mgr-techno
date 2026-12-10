@@ -162,3 +162,16 @@ export async function getMediaPermalink(token: string, mediaId: string): Promise
     const { permalink } = await request<{ permalink?: string }>(mediaId, token, { params: { fields: "permalink" } });
     return permalink ?? null;
 }
+
+/** Me gusta y comentarios de un post (sólo necesita el permiso básico) */
+export async function getMediaCounts(token: string, mediaId: string) {
+    const body = await request<{ like_count?: number; comments_count?: number }>(mediaId, token, {
+        params: { fields: "like_count,comments_count" },
+    });
+    return { likes: body.like_count ?? null, comments: body.comments_count ?? null };
+}
+
+/** Insights de un post (alcance, vistas, guardados...): necesita el permiso instagram_manage_insights */
+export async function getMediaInsights(token: string, mediaId: string, metrics: readonly string[]): Promise<unknown> {
+    return request<unknown>(`${mediaId}/insights`, token, { params: { metric: metrics.join(",") } });
+}
