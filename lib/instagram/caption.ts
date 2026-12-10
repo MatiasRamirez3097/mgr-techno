@@ -69,8 +69,8 @@ export interface CategoryHashtagNode {
 /**
  * Hashtags de un post: primero los de las categorías del producto (cada una con las de sus
  * categorías superiores, de la más específica a la más general) y después los generales; sin
- * repetidos y como mucho MAX_HASHTAGS. Con hashtags de marca, el orden es generales (fijos), marcas
- * y categorías (sólo si falta completar).
+ * repetidos y como mucho MAX_HASHTAGS. Con hashtags del día (los que carga la tarea programada) o
+ * de marca, el orden es generales (fijos), del día, marcas y categorías (sólo si falta completar).
  */
 export function collectHashtags({
     defaultHashtags,
@@ -78,8 +78,10 @@ export function collectHashtags({
     productCategoryIds,
     tree,
     brandHashtags,
+    dailyHashtags,
 }: {
     brandHashtags?: string[];
+    dailyHashtags?: string[];
     defaultHashtags: string[];
     categoryHashtags: Map<string, string[]>;
     productCategoryIds: string[];
@@ -96,9 +98,10 @@ export function collectHashtags({
             current = parents.get(current) ?? null;
         }
     }
-    const ordered = brandHashtags
-        ? [...defaultHashtags, ...brandHashtags, ...fromCategories]
-        : [...fromCategories, ...defaultHashtags];
+    const ordered =
+        brandHashtags || dailyHashtags
+            ? [...defaultHashtags, ...(dailyHashtags ?? []), ...(brandHashtags ?? []), ...fromCategories]
+            : [...fromCategories, ...defaultHashtags];
     return dedupeHashtags(ordered.map(normalizeHashtag)).slice(0, MAX_HASHTAGS);
 }
 
