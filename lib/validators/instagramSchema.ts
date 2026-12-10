@@ -42,7 +42,7 @@ export const instagramSettingsSchema = z
             .array(z.object({ categoryId: objectId, hashtags: hashtagList }))
             .max(200)
             .transform((rows) => rows.filter((r) => r.hashtags.length > 0)),
-        aiHashtags: z.boolean(),
+        brandHashtags: z.boolean(),
         autoPublishDailyDeals: z.boolean(),
         autoPublishDailyDealStories: z.boolean(),
         storiesStartTime: z.string().regex(TIME_PATTERN, "La hora de inicio tiene que ser HH:mm (ej: 10:00)"),

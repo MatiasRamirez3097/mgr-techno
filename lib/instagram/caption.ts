@@ -69,17 +69,17 @@ export interface CategoryHashtagNode {
 /**
  * Hashtags de un post: primero los de las categorías del producto (cada una con las de sus
  * categorías superiores, de la más específica a la más general) y después los generales; sin
- * repetidos y como mucho MAX_HASHTAGS. Con hashtags de la IA, el orden es generales (fijos), IA y
- * categorías (sólo si falta completar).
+ * repetidos y como mucho MAX_HASHTAGS. Con hashtags de marca, el orden es generales (fijos), marcas
+ * y categorías (sólo si falta completar).
  */
 export function collectHashtags({
     defaultHashtags,
     categoryHashtags,
     productCategoryIds,
     tree,
-    aiHashtags,
+    brandHashtags,
 }: {
-    aiHashtags?: string[];
+    brandHashtags?: string[];
     defaultHashtags: string[];
     categoryHashtags: Map<string, string[]>;
     productCategoryIds: string[];
@@ -96,8 +96,8 @@ export function collectHashtags({
             current = parents.get(current) ?? null;
         }
     }
-    const ordered = aiHashtags
-        ? [...defaultHashtags, ...aiHashtags, ...fromCategories]
+    const ordered = brandHashtags
+        ? [...defaultHashtags, ...brandHashtags, ...fromCategories]
         : [...fromCategories, ...defaultHashtags];
     return dedupeHashtags(ordered.map(normalizeHashtag)).slice(0, MAX_HASHTAGS);
 }
@@ -177,4 +177,9 @@ export function dailyDealCaptionValues(products: CaptionProduct[], keyword: stri
         palabra: keyword,
         hashtags: hashtags.join(" "),
     };
+}
+
+/** Hashtag de cada marca (una vez cada una), en el orden de los productos */
+export function brandHashtagsFor(brands: (string | null)[]): string[] {
+    return dedupeHashtags(brands.map((b) => (b ? normalizeHashtag(b.toLowerCase()) : null)));
 }

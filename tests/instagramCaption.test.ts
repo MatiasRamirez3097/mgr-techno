@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     DEFAULT_DAILY_DEAL_CAPTION_TEMPLATE,
     DEFAULT_PRODUCT_CAPTION_TEMPLATE,
+    brandHashtagsFor,
     collectHashtags,
     countHashtags,
     dailyDealCaptionValues,
@@ -42,18 +43,18 @@ describe("hashtags", () => {
         expect(collectHashtags({ defaultHashtags: many, categoryHashtags, productCategoryIds: [], tree })).toHaveLength(5);
     });
 
-    it("con IA: generales, después los de la IA y las categorías sólo para completar", () => {
+    it("con marca: generales, después las marcas y las categorías sólo para completar", () => {
         const tree = [{ id: "gpu", parentId: null }];
         const categoryHashtags = new Map([["gpu", ["#placadevideo", "#gpu"]]]);
         expect(
             collectHashtags({
                 defaultHashtags: ["#mgrtechno"],
-                aiHashtags: ["#rtx4060", "#GPU", "#pcgamerargentina"],
+                brandHashtags: brandHashtagsFor(["ASUS", null, "Asus", "Cooler Master"]),
                 categoryHashtags,
                 productCategoryIds: ["gpu"],
                 tree,
             }),
-        ).toEqual(["#mgrtechno", "#rtx4060", "#GPU", "#pcgamerargentina", "#placadevideo"]);
+        ).toEqual(["#mgrtechno", "#asus", "#coolermaster", "#placadevideo", "#gpu"]);
     });
 });
 

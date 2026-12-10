@@ -89,7 +89,7 @@ export function InstagramSettingsForm({
     );
     const [autoPublish, setAutoPublish] = useState(initialSettings.autoPublishDailyDeals);
     const [autoStories, setAutoStories] = useState(initialSettings.autoPublishDailyDealStories);
-    const [aiHashtags, setAiHashtags] = useState(initialSettings.aiHashtags);
+    const [brandHashtags, setBrandHashtags] = useState(initialSettings.brandHashtags);
     const [storiesStartTime, setStoriesStartTime] = useState(initialSettings.storiesStartTime);
     const [storiesInterval, setStoriesInterval] = useState(String(initialSettings.storiesIntervalMinutes));
     const [autoReply, setAutoReply] = useState(initialSettings.autoReplyEnabled);
@@ -119,7 +119,7 @@ export function InstagramSettingsForm({
                         .map((r) => ({ categoryId: r.categoryId, hashtags: parseHashtags(r.text) })),
                     autoPublishDailyDeals: autoPublish,
                     autoPublishDailyDealStories: autoStories,
-                    aiHashtags,
+                    brandHashtags,
                     storiesStartTime,
                     storiesIntervalMinutes: Number(storiesInterval),
                     autoReplyEnabled: autoReply,
@@ -209,8 +209,8 @@ export function InstagramSettingsForm({
             <FormSection
                 title="Hashtags"
                 description={`Hasta ${MAX_HASHTAGS} por post o historia, sin repetir. ${
-                    aiHashtags && initialSettings.aiHashtagsAvailable
-                        ? "Van primero los generales, después los que sugiere la IA y, si falta completar, los de la categoría."
+                    brandHashtags
+                        ? "Van primero los generales, después el de la marca y, si falta completar, los de la categoría."
                         : "Van primero los de la categoría del producto (y sus categorías superiores) y después los generales."
                 }`}
             >
@@ -218,16 +218,15 @@ export function InstagramSettingsForm({
                     <label className="flex items-start gap-3 cursor-pointer">
                         <input
                             type="checkbox"
-                            checked={aiHashtags}
-                            onChange={(e) => setAiHashtags(e.target.checked)}
+                            checked={brandHashtags}
+                            onChange={(e) => setBrandHashtags(e.target.checked)}
                             className="mt-1 h-5 w-5 accent-brand"
                         />
                         <span>
-                            <span className="block text-sm text-gray-200">Completar con hashtags sugeridos por IA</span>
+                            <span className="block text-sm text-gray-200">Agregar el hashtag de la marca</span>
                             <span className={hintClass}>
-                                {initialSettings.aiHashtagsAvailable
-                                    ? "Según el producto, la marca y la categoría. Se guardan por producto, así que el mismo post repite los mismos; en la vista previa los podés cambiar antes de publicar."
-                                    : "Falta la variable ANTHROPIC_API_KEY en el servidor: mientras tanto se usan los generales y los de la categoría."}
+                                Por ejemplo #asus o #corsair, sacado de la marca del producto. En el carrusel, uno por
+                                marca.
                             </span>
                         </span>
                     </label>
@@ -245,9 +244,7 @@ export function InstagramSettingsForm({
                         />
                         <p className={hintClass}>
                             {parsedDefault.length} hashtags
-                            {aiHashtags && initialSettings.aiHashtagsAvailable
-                                ? ` (van siempre; la IA completa ${Math.max(0, MAX_HASHTAGS - parsedDefault.length)}).`
-                                : "."}
+                            {brandHashtags ? " (van siempre primero)." : "."}
                         </p>
                     </div>
                     <div>
