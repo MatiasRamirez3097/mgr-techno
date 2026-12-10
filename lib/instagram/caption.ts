@@ -5,7 +5,8 @@
 
 // Límites de Instagram para la descripción de un post
 export const MAX_CAPTION_LENGTH = 2200;
-export const MAX_HASHTAGS = 30;
+// Instagram admite hasta 30, pero la tienda usa 5: con más, rinden menos y parecen spam
+export const MAX_HASHTAGS = 5;
 
 export const DEFAULT_PRODUCT_CAPTION_TEMPLATE = [
     "{nombre}",
@@ -68,14 +69,17 @@ export interface CategoryHashtagNode {
 /**
  * Hashtags de un post: primero los de las categorías del producto (cada una con las de sus
  * categorías superiores, de la más específica a la más general) y después los generales; sin
- * repetidos y como mucho MAX_HASHTAGS.
+ * repetidos y como mucho MAX_HASHTAGS. Con hashtags de marca, el orden es generales (fijos), marcas
+ * y categorías (sólo si falta completar).
  */
 export function collectHashtags({
     defaultHashtags,
     categoryHashtags,
     productCategoryIds,
     tree,
+    brandHashtags,
 }: {
+    brandHashtags?: string[];
     defaultHashtags: string[];
     categoryHashtags: Map<string, string[]>;
     productCategoryIds: string[];
@@ -92,7 +96,10 @@ export function collectHashtags({
             current = parents.get(current) ?? null;
         }
     }
-    return dedupeHashtags([...fromCategories, ...defaultHashtags].map(normalizeHashtag)).slice(0, MAX_HASHTAGS);
+    const ordered = brandHashtags
+        ? [...defaultHashtags, ...brandHashtags, ...fromCategories]
+        : [...fromCategories, ...defaultHashtags];
+    return dedupeHashtags(ordered.map(normalizeHashtag)).slice(0, MAX_HASHTAGS);
 }
 
 export const formatArs = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
@@ -113,7 +120,7 @@ export function renderCaption(template: string, values: Record<string, string>):
         .trim();
 }
 
-/** Cantidad de hashtags de una descripción (Instagram rechaza más de 30) */
+/** Cantidad de hashtags de una descripción */
 export function countHashtags(caption: string): number {
     return (caption.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
 }
@@ -126,7 +133,7 @@ export function validateCaption(caption: string): string | null {
     }
     const hashtags = countHashtags(caption);
     if (hashtags > MAX_HASHTAGS) {
-        return `La descripción tiene ${hashtags} hashtags; Instagram permite hasta ${MAX_HASHTAGS}.`;
+        return `La descripción tiene ${hashtags} hashtags; usá como mucho ${MAX_HASHTAGS}.`;
     }
     return null;
 }
@@ -170,4 +177,9 @@ export function dailyDealCaptionValues(products: CaptionProduct[], keyword: stri
         palabra: keyword,
         hashtags: hashtags.join(" "),
     };
+}
+
+/** Hashtag de cada marca (una vez cada una), en el orden de los productos */
+export function brandHashtagsFor(brands: (string | null)[]): string[] {
+    return dedupeHashtags(brands.map((b) => (b ? normalizeHashtag(b.toLowerCase()) : null)));
 }

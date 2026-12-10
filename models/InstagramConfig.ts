@@ -18,6 +18,8 @@ const InstagramConfigSchema = new Schema(
         dailyDealCaptionTemplate: { type: String, default: null },
         defaultHashtags: [{ type: String }],
         categoryHashtags: { type: [CategoryHashtagsSchema], default: [] },
+        // Agregar el hashtag de la marca del producto
+        brandHashtags: { type: Boolean, default: true },
         // Publicar solo el carrusel de las ofertas del día apenas se generan
         autoPublishDailyDeals: { type: Boolean, default: false },
         // Historias de las ofertas del día: una por producto, desde la hora de inicio y separadas

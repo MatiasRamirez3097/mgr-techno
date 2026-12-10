@@ -82,10 +82,15 @@ export async function createImageContainer(
 }
 
 /** Contenedor de una historia (JPEG 9:16 con URL pública). La API no permite stickers ni texto aparte. */
-export async function createStoryContainer(token: string, userId: string, imageUrl: string): Promise<string> {
+export async function createStoryContainer(
+    token: string,
+    userId: string,
+    imageUrl: string,
+    caption?: string,
+): Promise<string> {
     const { id } = await request<{ id: string }>(`${userId}/media`, token, {
         method: "POST",
-        params: { image_url: imageUrl, media_type: "STORIES" },
+        params: { image_url: imageUrl, media_type: "STORIES", ...(caption ? { caption } : {}) },
     });
     return id;
 }

@@ -4,7 +4,12 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormSection } from "@/components/admin/ui/FormSection";
 import { buttonClass, hintClass, inputClass, labelClass, selectClass, textareaClass } from "@/components/admin/ui/styles";
-import { DEFAULT_DAILY_DEAL_CAPTION_TEMPLATE, DEFAULT_PRODUCT_CAPTION_TEMPLATE, parseHashtags } from "@/lib/instagram/caption";
+import {
+    DEFAULT_DAILY_DEAL_CAPTION_TEMPLATE,
+    DEFAULT_PRODUCT_CAPTION_TEMPLATE,
+    MAX_HASHTAGS,
+    parseHashtags,
+} from "@/lib/instagram/caption";
 import {
     DEFAULT_DM_DAILY_DEAL_TEMPLATE,
     DEFAULT_DM_PRODUCT_TEMPLATE,
@@ -84,6 +89,7 @@ export function InstagramSettingsForm({
     );
     const [autoPublish, setAutoPublish] = useState(initialSettings.autoPublishDailyDeals);
     const [autoStories, setAutoStories] = useState(initialSettings.autoPublishDailyDealStories);
+    const [brandHashtags, setBrandHashtags] = useState(initialSettings.brandHashtags);
     const [storiesStartTime, setStoriesStartTime] = useState(initialSettings.storiesStartTime);
     const [storiesInterval, setStoriesInterval] = useState(String(initialSettings.storiesIntervalMinutes));
     const [autoReply, setAutoReply] = useState(initialSettings.autoReplyEnabled);
@@ -113,6 +119,7 @@ export function InstagramSettingsForm({
                         .map((r) => ({ categoryId: r.categoryId, hashtags: parseHashtags(r.text) })),
                     autoPublishDailyDeals: autoPublish,
                     autoPublishDailyDealStories: autoStories,
+                    brandHashtags,
                     storiesStartTime,
                     storiesIntervalMinutes: Number(storiesInterval),
                     autoReplyEnabled: autoReply,
@@ -201,9 +208,28 @@ export function InstagramSettingsForm({
 
             <FormSection
                 title="Hashtags"
-                description="Primero van los de la categoría del producto (y sus categorías superiores) y después los generales, sin repetir y hasta 30."
+                description={`Hasta ${MAX_HASHTAGS} por post o historia, sin repetir. ${
+                    brandHashtags
+                        ? "Van primero los generales, después el de la marca y, si falta completar, los de la categoría."
+                        : "Van primero los de la categoría del producto (y sus categorías superiores) y después los generales."
+                }`}
             >
                 <div className="flex flex-col gap-4">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={brandHashtags}
+                            onChange={(e) => setBrandHashtags(e.target.checked)}
+                            className="mt-1 h-5 w-5 accent-brand"
+                        />
+                        <span>
+                            <span className="block text-sm text-gray-200">Agregar el hashtag de la marca</span>
+                            <span className={hintClass}>
+                                Por ejemplo #asus o #corsair, sacado de la marca del producto. En el carrusel, uno por
+                                marca.
+                            </span>
+                        </span>
+                    </label>
                     <div>
                         <label className={labelClass} htmlFor="ig-hashtags">
                             Generales
@@ -216,7 +242,10 @@ export function InstagramSettingsForm({
                             placeholder="#mgrtechno #hardware #rosario"
                             className={textareaClass}
                         />
-                        <p className={hintClass}>{parsedDefault.length} hashtags.</p>
+                        <p className={hintClass}>
+                            {parsedDefault.length} hashtags
+                            {brandHashtags ? " (van siempre primero)." : "."}
+                        </p>
                     </div>
                     <div>
                         <span className={labelClass}>Por categoría</span>

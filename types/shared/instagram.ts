@@ -13,6 +13,8 @@ export interface InstagramSettingsDTO {
     defaultHashtags: string[];
     // Hashtags propios de una categoría (también valen para sus subcategorías)
     categoryHashtags: InstagramCategoryHashtags[];
+    // Agregar el hashtag de la marca del producto (después de los generales)
+    brandHashtags: boolean;
     autoPublishDailyDeals: boolean;
     // Historias de las ofertas del día programadas: hora de inicio (HH:mm, Argentina) e intervalo
     autoPublishDailyDealStories: boolean;
