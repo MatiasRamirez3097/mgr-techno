@@ -63,7 +63,10 @@ export async function buildInstagramDraft(
 
     const dealDate = todayInStoreTimeZone();
     await connectDB();
-    const alreadyPublished = Boolean(await InstagramPostModel.exists({ kind: "daily_deal", dealDate }));
+    // Sólo el carrusel: las historias de la oferta también son kind "daily_deal" (format "story")
+    const alreadyPublished = Boolean(
+        await InstagramPostModel.exists({ kind: "daily_deal", dealDate, format: { $ne: "story" } }),
+    );
     const hashtags = await resolveHashtags(settings, products);
     return {
         kind,
