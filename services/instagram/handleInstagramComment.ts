@@ -13,6 +13,8 @@ import {
 import { getInstagramSettings } from "./getInstagramSettings";
 import { getInstagramAccess, recordInstagramError } from "./instagramAccess";
 import { loadPostProducts } from "./loadPostProducts";
+import { createInstagramLinks } from "./createInstagramLinks";
+import { DAILY_DEALS_PATH, productPath } from "@/lib/instagram/shortLinks";
 
 export type CommentOutcome = "duplicate" | "sent" | "skipped" | "failed";
 
@@ -88,10 +90,27 @@ async function respond(event: CommentEvent, finish: Finish): Promise<CommentOutc
     if (products.length === 0) return skip("Los productos del post ya no están visibles en la tienda");
 
     const username = event.username || "";
-    const text =
-        post.kind === "daily_deal"
-            ? buildDailyDealDm(settings.dmDailyDealTemplate, products, username)
-            : buildProductDm(settings.dmProductTemplate, products[0], username);
+    // Un link corto por destino (cuenta los clics y atribuye la venta a este post)
+    const linkOwner = { postId: post._id, commentId: event.commentId, fromId: event.fromId, username };
+    let text: string;
+    if (post.kind === "daily_deal") {
+        const links = await createInstagramLinks(linkOwner, [
+            ...products.map((p) => ({ targetPath: productPath(p.slug), productId: p.id })),
+            { targetPath: DAILY_DEALS_PATH, productId: null },
+        ]);
+        const dealsLink = links.pop()!;
+        text = buildDailyDealDm(
+            settings.dmDailyDealTemplate,
+            products.map((p, i) => ({ name: p.name, link: links[i] })),
+            dealsLink,
+            username,
+        );
+    } else {
+        const [link] = await createInstagramLinks(linkOwner, [
+            { targetPath: productPath(products[0].slug), productId: products[0].id },
+        ]);
+        text = buildProductDm(settings.dmProductTemplate, { name: products[0].name, link }, username);
+    }
 
     const messageId = await sendPrivateReply(token, userId, event.commentId, text);
 

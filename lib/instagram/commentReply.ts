@@ -6,7 +6,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { normalizeSearch } from "@/lib/search/normalize";
 
-export const SITE_URL = "https://mgrtechno.com.ar";
 // Límite de Meta para el texto de un mensaje directo
 export const MAX_DM_BYTES = 1000;
 // Una respuesta pública a un comentario, como cualquier comentario
@@ -27,11 +26,6 @@ export const DEFAULT_DM_DAILY_DEAL_TEMPLATE = [
 ].join("\n");
 
 export const DEFAULT_PUBLIC_REPLY = "¡Listo @{usuario}! Te mandamos el link por mensaje directo 📩";
-
-const UTM = "utm_source=instagram&utm_medium=dm&utm_campaign=comentario";
-
-export const productLink = (slug: string) => `${SITE_URL}/productos/${encodeURIComponent(slug)}?${UTM}`;
-export const dailyDealsLink = () => `${SITE_URL}/ofertas-del-dia?${UTM}`;
 
 /** ¿El comentario tiene la palabra? Sin importar mayúsculas, tildes ni signos ("¡Comprar!" sí, "comprarlo" no). */
 export function containsKeyword(text: string | null | undefined, keyword: string): boolean {
@@ -60,14 +54,15 @@ function clampBytes(text: string, max: number): string {
     return `${out}…`;
 }
 
+/** Producto del DM con su link (corto: lib/instagram/shortLinks.ts) */
 export interface DmProduct {
     name: string;
-    slug: string;
+    link: string;
 }
 
 /** Texto del DM para un post de un producto. */
 export function buildProductDm(template: string, product: DmProduct, username: string): string {
-    const text = render(template, { usuario: username, nombre: product.name, link: productLink(product.slug) });
+    const text = render(template, { usuario: username, nombre: product.name, link: product.link });
     return clampBytes(text, MAX_DM_BYTES);
 }
 
@@ -75,14 +70,19 @@ export function buildProductDm(template: string, product: DmProduct, username: s
  * Texto del DM para el carrusel de las ofertas del día: un renglón con link por producto. Si no
  * entra en el límite de Meta, se sacan productos del final (el link a todas las ofertas queda).
  */
-export function buildDailyDealDm(template: string, products: DmProduct[], username: string): string {
-    const lines = products.map((p) => `• ${p.name}: ${productLink(p.slug)}`);
+export function buildDailyDealDm(
+    template: string,
+    products: DmProduct[],
+    dealsLink: string,
+    username: string,
+): string {
+    const lines = products.map((p) => `• ${p.name}: ${p.link}`);
     const build = (rows: string[]) =>
         render(template, {
             usuario: username,
             productos: rows.join("\n"),
             cantidad: String(products.length),
-            link_ofertas: dailyDealsLink(),
+            link_ofertas: dealsLink,
         });
     let text = build(lines);
     while (byteLength(text) > MAX_DM_BYTES && lines.length > 0) {

@@ -10,6 +10,8 @@ import { CustomerModel, UserModel } from "@/models";
 import { connectDB } from "@/lib/mongodb";
 import { isBusinessError } from "@/lib/errors/BusinessError";
 import { getAndreaniBranches } from "@/services/shipping/andreani/getAndreaniBranches";
+import { attributeOrderToInstagram } from "@/services/instagram/attributeOrderToInstagram";
+import { ATTRIBUTION_COOKIE } from "@/lib/instagram/shortLinks";
 
 // IMPORTAMOS MERCADOPAGO
 import { MercadoPagoConfig, Preference } from "mercadopago";
@@ -209,6 +211,20 @@ export async function POST(req: NextRequest) {
         // 🔥 SERVICE
         const orderResult = await createOrder(result.data);
 
+        // Si llegó por un link del DM de Instagram, el pedido queda asociado a ese post
+        const instagramCode = req.cookies.get(ATTRIBUTION_COOKIE)?.value;
+        if (instagramCode) {
+            await attributeOrderToInstagram(orderResult.order, instagramCode).catch((error) =>
+                console.error("Error asociando el pedido a Instagram:", error instanceof Error ? error.message : error),
+            );
+        }
+        // Una venta por clic: la cookie se borra al comprar
+        const respond = (data: unknown) => {
+            const res = NextResponse.json(data);
+            if (instagramCode) res.cookies.delete(ATTRIBUTION_COOKIE);
+            return res;
+        };
+
         // ==========================================
         // 🔥 LÓGICA DE MERCADOPAGO
         // ==========================================
@@ -252,14 +268,14 @@ export async function POST(req: NextRequest) {
             });
 
             // Devolvemos el init_point al Frontend para que haga la redirección
-            return NextResponse.json({
+            return respond({
                 success: true,
                 order: orderResult.order,
                 init_point: preferenceData.init_point,
             });
         }
 
-        return NextResponse.json(orderResult);
+        return respond(orderResult);
     } catch (error: any) {
         if (error.name === "ZodError") {
             return NextResponse.json({ error: error.errors }, { status: 400 });
