@@ -14,6 +14,7 @@ import {
     type ResolvedDealGroup,
 } from "@/lib/dailyDeals/selection";
 import { dailyDealSettingsSchema } from "@/lib/validators/dailyDealsSchema";
+import { isSoldOut, sortDealProducts } from "@/lib/dailyDeals/soldOut";
 
 // Random determinístico para los sorteos
 function seeded(seed = 1) {
@@ -396,5 +397,27 @@ describe("discountPercentOf", () => {
         expect(discountPercentOf(129_990, 116_900)).toBe(10);
         expect(discountPercentOf(100_000, null)).toBe(0);
         expect(discountPercentOf(100_000, 120_000)).toBe(0);
+    });
+});
+
+describe("productos agotados de la oferta del día", () => {
+    it("isSoldOut: sin stock disponible (o sin dato) es agotado", () => {
+        expect(isSoldOut(0)).toBe(true);
+        expect(isSoldOut(-1)).toBe(true);
+        expect(isSoldOut(null)).toBe(true);
+        expect(isSoldOut(undefined)).toBe(true);
+        expect(isSoldOut(1)).toBe(false);
+    });
+
+    it("sortDealProducts deja los agotados al final respetando el orden del sorteo", () => {
+        const products = [
+            { id: "a", availableStock: 0 },
+            { id: "b", availableStock: 3 },
+            { id: "c", availableStock: null },
+            { id: "d", availableStock: 1 },
+        ];
+        expect(sortDealProducts(products).map((p) => p.id)).toEqual(["b", "d", "a", "c"]);
+        // No modifica el arreglo original
+        expect(products.map((p) => p.id)).toEqual(["a", "b", "c", "d"]);
     });
 });

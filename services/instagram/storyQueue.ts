@@ -137,6 +137,7 @@ export async function runStorySchedule(now = new Date()): Promise<StoryRunResult
 
     const deal = await getActiveDailyDeal(now);
     const inDeal = new Set((deal?.productIds ?? []).map(String));
+    const soldOut = new Set(deal?.soldOutIds ?? []);
     for (let i = 0; i < MAX_PER_RUN; i++) {
         const item = await InstagramStoryQueueModel.findOneAndUpdate(
             { status: "pending", dealDate, scheduledAt: { $lte: now } },
@@ -150,6 +151,14 @@ export async function runStorySchedule(now = new Date()): Promise<StoryRunResult
             await InstagramStoryQueueModel.updateOne(
                 { _id: item._id },
                 { $set: { status: "cancelled", error: "El producto ya no está en la oferta del día" } },
+            );
+            continue;
+        }
+        // Si se agotó, la historia no sale: llevaría a una oferta que ya no se puede comprar
+        if (soldOut.has(String(item.product))) {
+            await InstagramStoryQueueModel.updateOne(
+                { _id: item._id },
+                { $set: { status: "cancelled", error: "El producto se agotó antes de publicar la historia" } },
             );
             continue;
         }
