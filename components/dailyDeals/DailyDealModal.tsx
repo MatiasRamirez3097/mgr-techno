@@ -28,13 +28,15 @@ function markShown() {
     }
 }
 
-/** Avisa que hay ofertas del día, como mucho una vez cada 3 h por navegador. */
+/** Avisa que hay ofertas del día con stock, como mucho una vez cada 3 h por navegador. */
 export function DailyDealModal() {
-    const { endsAt, productIds } = useDailyDeal();
+    const { endsAt, productIds, soldOutIds } = useDailyDeal();
     const pathname = usePathname();
     const [open, setOpen] = useState(false);
     const hidden = HIDDEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-    const active = Boolean(endsAt) && productIds.size > 0;
+    // Sólo cuentan los que todavía tienen stock: si se agotaron todos, no se avisa
+    const available = productIds.size - soldOutIds.size;
+    const active = Boolean(endsAt) && available > 0;
 
     useEffect(() => {
         if (!active || hidden || Date.now() - lastShownAt() < SHOW_EVERY_MS) return;
@@ -79,7 +81,7 @@ export function DailyDealModal() {
                     Ofertas del día
                 </h2>
                 <p className="mt-2 text-sm text-gray-400">
-                    {productIds.size === 1 ? "Un producto" : `${productIds.size} productos`} con descuento hasta la
+                    {available === 1 ? "Un producto" : `${available} productos`} con descuento hasta la
                     medianoche.
                 </p>
                 <DealCountdown endsAt={endsAt} variant="large" className="justify-center my-5" />
