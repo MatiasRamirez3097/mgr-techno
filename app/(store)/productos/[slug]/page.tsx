@@ -125,6 +125,7 @@ export default async function ProductPage({ params }: Props) {
                         productId={product.id}
                         regularPrice={product.regularPrice}
                         salePrice={product.salePrice}
+                        availableStock={product.availableStock}
                     />
 
                     {/* ================= SECCIÓN DE PRECIOS UNIFICADA ================= */}

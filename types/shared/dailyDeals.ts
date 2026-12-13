@@ -142,4 +142,6 @@ export interface DailyDealsOverview {
 export interface ActiveDailyDeal {
     endsAt: string;
     productIds: string[];
+    // De productIds, los que ya se agotaron (siguen en la oferta y se muestran como agotados)
+    soldOutIds: string[];
 }

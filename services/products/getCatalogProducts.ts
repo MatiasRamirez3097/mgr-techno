@@ -9,6 +9,7 @@ import { getCategoriesDescendants } from "@/services/categories/getCategoriesDes
 import { getCategoriesBase } from "@/services/categories/getCategoriesBase";
 import { mapProductToDTO } from "@/lib/mappers/productMapper";
 import { getProductHealth } from "@/services/products/getProductHealth";
+import { getActiveDailyDeal } from "@/services/dailyDeals/getActiveDailyDeal";
 import type {
     AvailableAttributeFacet,
     ProductFilters,
@@ -178,6 +179,17 @@ function formatAttributeFacets(rawFacets: any[]): AvailableAttributeFacet[] {
         );
 }
 
+/** IDs de los productos de la oferta del día vigente; si falla la consulta, ninguno. */
+async function getDailyDealObjectIds(): Promise<Types.ObjectId[]> {
+    try {
+        const deal = await getActiveDailyDeal();
+        return (deal?.productIds ?? []).map((id) => new Types.ObjectId(id));
+    } catch (error) {
+        console.error("No se pudo leer la oferta del día para el catálogo:", error);
+        return [];
+    }
+}
+
 async function fetchCatalogProducts(
     filters: ProductFilters & {
         brand?: string;
@@ -269,8 +281,20 @@ async function fetchCatalogProducts(
         baseMatchStage.isOutlet = true;
     }
 
-    // En la tienda pública siempre mostramos únicamente productos con stock disponible
-    if (!filters.adminView || filters.inStockOnly) {
+    // En la tienda pública sólo mostramos productos con stock disponible, salvo los de la oferta
+    // del día: los agotados siguen apareciendo (marcados como agotados) hasta que termina.
+    // El orden por isAvailable los deja al final.
+    if (!filters.adminView) {
+        const dailyDealIds = await getDailyDealObjectIds();
+        if (dailyDealIds.length > 0) {
+            baseMatchStage.$and = [
+                ...(baseMatchStage.$and ?? []),
+                { $or: [{ isAvailable: true }, { _id: { $in: dailyDealIds } }] },
+            ];
+        } else {
+            baseMatchStage.isAvailable = true;
+        }
+    } else if (filters.inStockOnly) {
         baseMatchStage.isAvailable = true;
     }
 

@@ -16,6 +16,7 @@ import { BundleImageCollage } from "@/components/products/BundleImageCollage";
 import { useDailyDealEndsAt } from "@/components/providers/DailyDealProvider";
 import { DealCountdown } from "@/components/dailyDeals/DealCountdown";
 import { discountPercentOf } from "@/lib/dailyDeals/discount";
+import { isSoldOut } from "@/lib/dailyDeals/soldOut";
 
 export function ProductCard({
     product,
@@ -33,11 +34,13 @@ export function ProductCard({
     const itemInCart = items.find((i) => i.id === product.id);
     const maxStock = product.availableStock ?? Infinity;
     const reachedMax = itemInCart ? itemInCart.quantity >= maxStock : false;
-    const disabled = product.availableStock === 0 || reachedMax;
     const { mercadoPagoSurchargePercent } = useStoreSettings();
     const pricing = getPricing(product, mercadoPagoSurchargePercent);
     const dailyDealEndsAt = useDailyDealEndsAt(product.id);
     const dailyDealDiscount = dailyDealEndsAt ? discountPercentOf(product.regularPrice, product.salePrice) : 0;
+    // Se agotó durante la oferta del día: sigue visible, marcado como agotado
+    const dailyDealSoldOut = Boolean(dailyDealEndsAt) && isSoldOut(product.availableStock);
+    const disabled = product.availableStock === 0 || dailyDealSoldOut || reachedMax;
 
     const hasMainImage = hasOwnProductImage(product.image);
     const hasBundleCollage =
@@ -71,7 +74,7 @@ export function ProductCard({
                             alt={product.name}
                             fill
                             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                            className="object-cover group-hover:scale-105 transition-transform duration-300"
+                            className={`object-cover group-hover:scale-105 transition-transform duration-300 ${dailyDealSoldOut ? "grayscale opacity-60" : ""}`}
                             priority={priority}
                         />
                     ) : hasBundleCollage ? (
@@ -130,12 +133,24 @@ export function ProductCard({
                             </span>
                         )}
                     </div>
-                    {dailyDealEndsAt && (
-                        <div className="absolute bottom-0 inset-x-0 z-20 flex items-center justify-center gap-1.5 bg-black/75 backdrop-blur-sm py-1 text-[11px] font-semibold text-white">
-                            <span className="text-brand">Termina en</span>
-                            <DealCountdown endsAt={dailyDealEndsAt} />
+                    {dailyDealSoldOut && (
+                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/30 pointer-events-none">
+                            <span className="-rotate-12 rounded-lg border-4 border-red-500 bg-black/70 px-4 py-1.5 text-xl sm:text-2xl font-black uppercase tracking-wider text-red-500 shadow-lg shadow-red-500/20">
+                                ¡Agotado!
+                            </span>
                         </div>
                     )}
+                    {dailyDealEndsAt &&
+                        (dailyDealSoldOut ? (
+                            <div className="absolute bottom-0 inset-x-0 z-20 bg-black/75 backdrop-blur-sm py-1 text-center text-[11px] font-semibold text-gray-300">
+                                Se agotó · mañana hay nuevas ofertas
+                            </div>
+                        ) : (
+                            <div className="absolute bottom-0 inset-x-0 z-20 flex items-center justify-center gap-1.5 bg-black/75 backdrop-blur-sm py-1 text-[11px] font-semibold text-white">
+                                <span className="text-brand">Termina en</span>
+                                <DealCountdown endsAt={dailyDealEndsAt} />
+                            </div>
+                        ))}
                 </div>
 
                 <div className="p-3 flex-1 flex flex-col justify-between">
@@ -166,13 +181,15 @@ export function ProductCard({
                     disabled={disabled && !product.isOutlet}
                     className="w-full py-2 rounded-lg text-sm font-medium text-white bg-brand hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-400 disabled:cursor-not-allowed transition-all"
                 >
-                    {product.availableStock === 0
-                        ? "Sin stock"
-                        : product.isOutlet
-                          ? "Ver detalles del Outlet"
-                          : reachedMax
-                            ? "Máximo disponible"
-                            : "Agregar al carrito"}
+                    {dailyDealSoldOut
+                        ? "Agotado"
+                        : product.availableStock === 0
+                          ? "Sin stock"
+                          : product.isOutlet
+                            ? "Ver detalles del Outlet"
+                            : reachedMax
+                              ? "Máximo disponible"
+                              : "Agregar al carrito"}
                 </button>
             </div>
         </div>

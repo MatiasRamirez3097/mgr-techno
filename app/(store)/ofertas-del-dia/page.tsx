@@ -4,6 +4,7 @@ import { ProductCard } from "@/components/productCard/ProductCard";
 import { DealCountdown } from "@/components/dailyDeals/DealCountdown";
 import { getActiveDailyDeal } from "@/services/dailyDeals/getActiveDailyDeal";
 import { getDailyDealProducts } from "@/services/dailyDeals/getDailyDealProducts";
+import { isSoldOut } from "@/lib/dailyDeals/soldOut";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
 export default async function DailyDealsPage() {
     const deal = await getActiveDailyDeal();
     const products = deal ? await getDailyDealProducts(deal.productIds) : [];
+    const remaining = products.filter((p) => !isSoldOut(p.availableStock)).length;
+    const allSoldOut = products.length > 0 && remaining === 0;
 
     return (
         <div className="max-w-6xl mx-auto px-4 py-8">
@@ -35,10 +38,26 @@ export default async function DailyDealsPage() {
                         <div>
                             <p className="text-xs uppercase tracking-wider text-gray-400 mb-2">Terminan en</p>
                             <DealCountdown endsAt={deal.endsAt} variant="large" />
+                            <p
+                                className={`mt-3 text-sm font-semibold ${allSoldOut ? "text-red-400" : remaining < products.length ? "text-amber-400" : "text-gray-300"}`}
+                            >
+                                {allSoldOut
+                                    ? "¡Se agotaron todas!"
+                                    : remaining === products.length
+                                      ? `${products.length} ${products.length === 1 ? "producto" : "productos"} en oferta`
+                                      : `Quedan ${remaining} de ${products.length} con stock`}
+                            </p>
                         </div>
                     )}
                 </div>
             </section>
+
+            {allSoldOut && (
+                <div className="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-gray-200">
+                    Se agotaron todas las ofertas de hoy. Mañana a las 00:00 elegimos productos nuevos: volvé
+                    temprano.
+                </div>
+            )}
 
             {products.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
