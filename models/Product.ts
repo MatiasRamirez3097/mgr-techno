@@ -37,6 +37,8 @@ export const ProductSchema = new Schema(
         image: { type: String },
         images: [{ type: String }],
         hasSerialNumber: { type: Boolean, required: true, default: false },
+        // Garantía al cliente en meses; null = la de la configuración (StoreSettings.defaultWarrantyMonths)
+        warrantyMonths: { type: Number, default: null, min: 0, max: 120 },
         manageStock: {
             type: Boolean,
             default: true,

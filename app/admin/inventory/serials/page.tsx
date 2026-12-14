@@ -9,6 +9,8 @@ import { ProductModel } from "@/models/Product";
 import { getSerialTrace } from "@/services/serials/getSerialTrace";
 import { getSerialMigrationStatus } from "@/services/serials/migrateSerialHistory";
 import { getProductSerials, searchSerials } from "@/services/serials/searchSerials";
+import { countUnserializedUnits } from "@/services/serials/updateSerial";
+import { RegisterSerialsForm } from "@/components/admin/serials/RegisterSerialsForm";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Seriales" };
@@ -17,10 +19,13 @@ interface Props {
     searchParams: Promise<{ q?: string; id?: string; productId?: string }>;
 }
 
-async function productName(productId: string) {
+async function productInfo(productId: string) {
     await connectDB();
-    const product = await ProductModel.findById(productId).select("name").lean<{ name?: string } | null>().catch(() => null);
-    return product?.name ?? "Producto";
+    const product = await ProductModel.findById(productId)
+        .select("name hasSerialNumber")
+        .lean<{ name?: string; hasSerialNumber?: boolean } | null>()
+        .catch(() => null);
+    return { name: product?.name ?? "Producto", hasSerialNumber: Boolean(product?.hasSerialNumber) };
 }
 
 export default async function SerialsPage({ searchParams }: Props) {
@@ -48,10 +53,17 @@ export default async function SerialsPage({ searchParams }: Props) {
             <SerialList serials={results} empty={`No hay seriales que coincidan con "${query}".`} />
         );
     } else if (productId) {
-        const [name, serials] = await Promise.all([productName(productId), getProductSerials(productId)]);
+        const [product, serials, unserialized] = await Promise.all([
+            productInfo(productId),
+            getProductSerials(productId),
+            countUnserializedUnits(productId).catch(() => 0),
+        ]);
         content = (
             <div className="space-y-3">
-                <h2 className="text-base font-bold text-white">Seriales de {name}</h2>
+                <h2 className="text-base font-bold text-white">Seriales de {product.name}</h2>
+                {product.hasSerialNumber && unserialized > 0 && (
+                    <RegisterSerialsForm productId={productId} pending={unserialized} />
+                )}
                 <SerialList serials={serials} empty="Este producto no tiene seriales cargados." />
             </div>
         );

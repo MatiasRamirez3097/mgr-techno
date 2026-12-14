@@ -6,6 +6,8 @@ import { PurchaseModel } from "@/models/Purchase";
 import { SerialEventModel } from "@/models/SerialEvent";
 import type { SerialEventType } from "@/lib/inventory/serial";
 import type { SerialStatus, SerialTraceDTO } from "@/types/shared/serial";
+import { computeWarranty } from "@/lib/inventory/warranty";
+import { getWarrantySettings } from "@/services/settings/getWarrantySettings";
 
 type LeanItem = {
     _id: unknown;
@@ -16,7 +18,7 @@ type LeanItem = {
     createdAt: Date;
     purchaseId?: unknown;
     saleId?: unknown;
-    productId: { _id: unknown; name?: string; sku?: string; images?: string[] } | null;
+    productId: { _id: unknown; name?: string; sku?: string; images?: string[]; warrantyMonths?: number | null } | null;
 };
 
 type LeanPurchase = {
@@ -30,6 +32,7 @@ type LeanPurchase = {
 type LeanOrder = {
     _id: unknown;
     createdAt: Date;
+    datePaid?: Date | null;
     status: string;
     source: string;
     total: number;
@@ -80,11 +83,11 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
 
     const item = await InventoryItemModel.findById(inventoryItemId)
         .select("serialNumber status defectDescription unitCost createdAt purchaseId saleId productId")
-        .populate("productId", "name sku images")
+        .populate("productId", "name sku images warrantyMonths")
         .lean<LeanItem | null>();
     if (!item || !item.serialNumber) return null;
 
-    const [purchase, order, events] = await Promise.all([
+    const [purchase, order, events, warrantySettings] = await Promise.all([
         item.purchaseId
             ? PurchaseModel.findById(item.purchaseId)
                   .select("supplierName receivedAt currency document")
@@ -92,11 +95,22 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
             : null,
         item.saleId
             ? OrderModel.findById(item.saleId)
-                  .select("createdAt status source total customerId customerEmail billing vouchers")
+                  .select("createdAt datePaid status source total customerId customerEmail billing vouchers")
                   .lean<LeanOrder | null>()
             : null,
         SerialEventModel.find({ inventoryItemId: item._id }).sort({ at: 1, _id: 1 }).lean<LeanEvent[]>(),
+        getWarrantySettings(),
     ]);
+
+    // La garantía corre desde el pago (o el alta del pedido); sólo si sigue vendido
+    const warranty =
+        order && item.status === "sold"
+            ? computeWarranty(
+                  order.datePaid ?? order.createdAt,
+                  item.productId?.warrantyMonths,
+                  warrantySettings.defaultWarrantyMonths,
+              )
+            : null;
 
     const billing = order?.billing;
     const customerName = [billing?.firstName, billing?.lastName].filter(Boolean).join(" ") || order?.customerEmail || "Cliente";
@@ -142,6 +156,13 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
                   invoices: (order.vouchers ?? [])
                       .filter((v) => v.status !== "cancelled")
                       .map((v) => ({ type: v.type, number: voucherLabel(v), url: v.url ?? null })),
+              }
+            : null,
+        warranty: warranty
+            ? {
+                  ...warranty,
+                  startsAt: warranty.startsAt.toISOString(),
+                  expiresAt: warranty.expiresAt.toISOString(),
               }
             : null,
         events: events.map((e) => ({
