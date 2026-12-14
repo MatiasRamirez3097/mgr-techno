@@ -12,7 +12,9 @@ export async function GET() {
         isAvailable: true,
         // Los Outlet (usados o con falla) no se publican en Google Merchant
         isOutlet: { $ne: true },
-    }).populate("brand");
+    })
+        .populate("brand")
+        .populate("categories", "name");
 
     const items = products
         .map((product) => {
@@ -23,16 +25,34 @@ export async function GET() {
                 title,
             );
             const imageUrl = getOptimizedImageUrl(product.image, 1000);
-            const brandName = product.brand?.name || "MGR Techno";
+            const additionalImages = (product.images || [])
+                .filter(Boolean)
+                .slice(0, 10)
+                .map((img: string) => `<g:additional_image_link>${getOptimizedImageUrl(img, 1000)}</g:additional_image_link>`)
+                .join("");
+            // Sin marca cargada no se informa: poner la de la tienda hace que Google rechace o confunda el producto
+            const brandName = (product.brand as unknown as { name?: string } | null)?.name?.trim() || undefined;
+            const gtin = product.gtin?.trim();
+            const mpn = product.mpn?.trim();
+            // Google pide GTIN, o marca + MPN; si no hay ninguno, hay que avisarlo explícitamente
+            const hasIdentifiers = Boolean(gtin || (brandName && mpn));
+            const productType = ((product.categories || []) as unknown as ({ name?: string } | null)[])
+                .map((c) => c?.name)
+                .filter(Boolean)
+                .join(" > ");
+            // Peso y medidas cargados son los de la caja (los usa la cotización de envíos)
+            const { length, width, height } = product.dimensions ?? {};
+            const hasDimensions = Boolean(length && width && height);
 
             return `
 <item>
     <g:id>${product._id}</g:id>
-    <g:gtin>${product.gtin || ""}</g:gtin>
+    ${gtin ? `<g:gtin>${gtin}</g:gtin>` : ""}
     <title><![CDATA[${title}]]></title>
     <description><![CDATA[${desc}]]></description>
     <link>https://mgrtechno.com.ar/productos/${product.slug}?utm_source=google&amp;utm_medium=shopping</link>
     <g:image_link>${imageUrl}</g:image_link>
+    ${additionalImages}
     <g:condition>new</g:condition>
     <g:availability>${product.availableStock && product.availableStock > 0 ? "in_stock" : "out_of_stock"}</g:availability>
     <g:quantity_to_sell_on_facebook>${product.availableStock || 0}</g:quantity_to_sell_on_facebook>
@@ -42,8 +62,16 @@ export async function GET() {
             ? `<g:sale_price>${Number(product.salePrice).toFixed(2)} ARS</g:sale_price>`
             : ""
     }
-    <g:brand><![CDATA[${brandName}]]></g:brand>
-    ${product.sku ? `<g:mpn>${product.sku}</g:mpn>` : ""}
+    ${brandName ? `<g:brand><![CDATA[${brandName}]]></g:brand>` : ""}
+    ${mpn ? `<g:mpn><![CDATA[${mpn}]]></g:mpn>` : ""}
+    ${hasIdentifiers ? "" : "<g:identifier_exists>no</g:identifier_exists>"}
+    ${productType ? `<g:product_type><![CDATA[${productType}]]></g:product_type>` : ""}
+    ${product.weight ? `<g:shipping_weight>${product.weight} kg</g:shipping_weight>` : ""}
+    ${
+        hasDimensions
+            ? `<g:shipping_length>${length} cm</g:shipping_length><g:shipping_width>${width} cm</g:shipping_width><g:shipping_height>${height} cm</g:shipping_height>`
+            : ""
+    }
 </item>`;
         })
         .join("");
