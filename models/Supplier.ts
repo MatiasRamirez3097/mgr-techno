@@ -34,6 +34,10 @@ export const SupplierSchema = new Schema(
 
         notes: { type: String, required: false },
 
+        // Garantía que da el proveedor, en meses desde que se recibe la compra (null = no cargada).
+        // Es del proveedor, no del producto: el mismo producto puede tener otro plazo con otro proveedor.
+        warrantyMonths: { type: Number, default: null, min: 0, max: 120 },
+
         isActive: {
             type: Boolean,
             default: true,

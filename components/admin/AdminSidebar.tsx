@@ -158,6 +158,12 @@ const LINKS = [
     {
         href: "/admin/purchases",
         label: "Compras",
+        children: [
+            {
+                href: "/admin/suppliers",
+                label: "Proveedores",
+            },
+        ],
         icon: (
             <svg
                 xmlns="http://www.w3.org/2000/svg"

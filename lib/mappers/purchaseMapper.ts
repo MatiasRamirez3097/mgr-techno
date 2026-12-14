@@ -19,6 +19,7 @@ interface RawPurchaseItem {
     receivedQuantity?: number;
     taxRate?: number;
     unitCost?: number;
+    warrantyMonths?: number | null;
 }
 
 interface RawPurchase {
@@ -66,6 +67,7 @@ export function mapPurchaseToDTO(
             receivedQuantity: item.receivedQuantity || 0,
             taxRate: item.taxRate ?? 10.5,
             unitCost: item.unitCost || 0,
+            warrantyMonths: item.warrantyMonths ?? null,
             total: (item.quantity || 0) * (item.unitCost || 0),
         })) || [];
 

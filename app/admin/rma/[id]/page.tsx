@@ -6,6 +6,9 @@ import { buttonClass, cardClass } from "@/components/admin/ui/styles";
 import { RmaActions } from "@/components/admin/rma/RmaActions";
 import { RmaStatusBadge } from "@/components/admin/rma/RmaStatusBadge";
 import { RmaReplacement } from "@/components/admin/rma/RmaReplacement";
+import { RmaSupplierPanel } from "@/components/admin/rma/RmaSupplierPanel";
+import { getSupplierClaimInfo } from "@/services/rma/supplierRma";
+import { getSuppliers } from "@/services/suppliers/getSuppliers";
 
 // Estados en los que se puede generar el pedido de reemplazo (ver createRmaReplacement)
 const REPLACEABLE = ["open", "received", "diagnosing", "with_supplier", "resolved"];
@@ -34,6 +37,7 @@ export default async function RmaCasePage({ params }: { params: Promise<{ id: st
     const { id } = await params;
     const rma = await getRmaCase(id);
     if (!rma) notFound();
+    const [claim, suppliers] = await Promise.all([getSupplierClaimInfo(rma), getSuppliers()]);
 
     const warranty =
         rma.inWarranty === null ? (
@@ -149,6 +153,19 @@ export default async function RmaCasePage({ params }: { params: Promise<{ id: st
 
                 <div className="flex flex-col gap-4">
                     <RmaActions id={rma.id} status={rma.status} hasUnit={Boolean(rma.inventoryItemId)} />
+                    <RmaSupplierPanel
+                        rmaId={rma.id}
+                        status={rma.status}
+                        shipments={rma.supplierShipments}
+                        suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))}
+                        claim={{
+                            supplierId: claim.supplierId,
+                            supplierName: claim.supplierName,
+                            warranty: claim.warranty
+                                ? { ...claim.warranty, expiresAt: claim.warranty.expiresAt.toISOString() }
+                                : null,
+                        }}
+                    />
                     {(rma.replacementOrderId || REPLACEABLE.includes(rma.status)) && (
                         <RmaReplacement
                             rmaId={rma.id}

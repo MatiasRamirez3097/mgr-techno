@@ -43,6 +43,7 @@ export function SupplierForm({
         },
         contactName: supplier?.contactName || "",
         notes: supplier?.notes || "",
+        warrantyMonths: supplier?.warrantyMonths != null ? String(supplier.warrantyMonths) : "",
         isActive: supplier?.isActive,
     });
 
@@ -133,6 +134,7 @@ export function SupplierForm({
         contactName: form.contactName != "" ? form.contactName : null,
         phone: form.phone != "" ? form.phone : null,
         notes: form.notes != "" ? form.notes : null,
+        warrantyMonths: form.warrantyMonths === "" ? null : Number(form.warrantyMonths),
         email: form.email != "" ? form.email : null,
         website: form.website != "" ? form.website : null,
         address: {
@@ -281,6 +283,22 @@ export function SupplierForm({
                 </Field>
                 <Field label="Código postal">
                     <input name="address.zip" className={inputClass} placeholder="Ej: 2000" value={form.address.zip} onChange={handleChange} />
+                </Field>
+            </fieldset>
+
+            <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <legend className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Garantía</legend>
+                <Field label="Garantía que da el proveedor (meses)" hint="Desde que se recibe la compra. Se usa para saber si una falla se le puede reclamar.">
+                    <input
+                        name="warrantyMonths"
+                        className={inputClass}
+                        value={form.warrantyMonths}
+                        onChange={handleChange}
+                        type="number"
+                        min={0}
+                        max={120}
+                        placeholder="Ej: 12"
+                    />
                 </Field>
             </fieldset>
 

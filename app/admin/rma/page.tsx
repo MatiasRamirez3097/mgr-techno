@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "Garantías (RMA)" };
 const EMPTY: Record<RmaTab, string> = {
     requested: "No hay solicitudes nuevas desde la tienda.",
     active: "No hay casos en curso.",
+    supplier: "No hay equipos en ningún proveedor.",
     resolved: "No hay equipos resueltos esperando entrega.",
     done: "Todavía no hay casos terminados.",
 };

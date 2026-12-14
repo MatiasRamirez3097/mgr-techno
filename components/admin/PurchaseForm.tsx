@@ -35,6 +35,8 @@ type PurchaseItem = {
     unitCost: number;
     taxRate: number;
     image?: string;
+    // Garantía del proveedor para este ítem ("" = la del proveedor)
+    warrantyMonths?: string;
 };
 
 type PurchaseFormState = {
@@ -53,6 +55,7 @@ interface SupplierOption {
     taxId?: string;
     contactName?: string;
     email?: string;
+    warrantyMonths?: number | null;
 }
 
 const PURCHASE_STATUS_META: Record<string, { label: string; color: string }> = {
@@ -131,6 +134,7 @@ export function PurchaseForm({ purchase, mode }: Props) {
                 quantity: item.quantity,
                 unitCost: item.unitCost,
                 taxRate: item.taxRate ?? 10.5,
+                warrantyMonths: item.warrantyMonths != null ? String(item.warrantyMonths) : "",
             })) || [],
 
         document: {
@@ -167,6 +171,10 @@ export function PurchaseForm({ purchase, mode }: Props) {
             ],
         }));
     };
+
+    // Garantía del proveedor elegido, para mostrarla como opción por defecto de cada ítem
+    const selectedSupplierWarranty =
+        suppliers.find((s) => s.id === form.supplierId)?.warrantyMonths ?? null;
 
     const updateItem = (index: number, field: string, value: any) => {
         if (isReadOnly) return;
@@ -279,6 +287,7 @@ export function PurchaseForm({ purchase, mode }: Props) {
             taxRate: Number(item.taxRate ?? 10.5),
             quantity: Number(item.quantity),
             unitCost: getNetUnitCost(item),
+            warrantyMonths: item.warrantyMonths ? Number(item.warrantyMonths) : null,
         })),
 
         document: form.document,
@@ -782,6 +791,28 @@ export function PurchaseForm({ purchase, mode }: Props) {
                                                 );
                                             }}
                                         />
+                                    )}
+                                    {item.productId && (
+                                        <label className="mt-1 flex items-center gap-2 text-[11px] text-gray-500">
+                                            Garantía del proveedor
+                                            <select
+                                                value={item.warrantyMonths ?? ""}
+                                                disabled={isReadOnly}
+                                                onChange={(e) => updateItem(i, "warrantyMonths", e.target.value)}
+                                                className="rounded-md border border-gray-700 bg-gray-900 px-1.5 py-0.5 text-[11px] text-gray-300"
+                                            >
+                                                <option value="">
+                                                    {selectedSupplierWarranty != null
+                                                        ? `La del proveedor (${selectedSupplierWarranty} meses)`
+                                                        : "La del proveedor"}
+                                                </option>
+                                                {[3, 6, 12, 18, 24, 36].map((m) => (
+                                                    <option key={m} value={m}>
+                                                        {m} meses
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
                                     )}
                                 </div>
 

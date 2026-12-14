@@ -56,7 +56,8 @@ const TRANSITIONS: Record<RmaStatus, RmaStatus[]> = {
     open: ["received", "cancelled"],
     received: ["diagnosing", "resolved", "cancelled"],
     diagnosing: ["resolved", "cancelled"],
-    with_supplier: ["diagnosing", "resolved"],
+    // Se entra y se sale con el envío y la devolución del proveedor (services/rma/supplierRma.ts)
+    with_supplier: [],
     resolved: ["closed"],
     closed: [],
     cancelled: [],
@@ -104,6 +105,19 @@ export function suggestedUnitDestination(resolution: RmaResolution): RmaUnitDest
     if (resolution === "replaced" || resolution === "refunded" || resolution === "credit_note") return "defective";
     return "customer";
 }
+
+/** Estados desde los que se puede mandar la unidad al proveedor. */
+export const SENDABLE_TO_SUPPLIER: RmaStatus[] = ["received", "diagnosing"];
+
+export const SUPPLIER_OUTCOMES = ["repaired", "replaced", "credit", "rejected"] as const;
+export type SupplierOutcome = (typeof SUPPLIER_OUTCOMES)[number];
+
+export const SUPPLIER_OUTCOME_LABELS: Record<SupplierOutcome, string> = {
+    repaired: "Devolvió la misma unidad reparada",
+    replaced: "La cambió por otra unidad (serial nuevo)",
+    credit: "Dio nota de crédito (se quedó con la unidad)",
+    rejected: "Rechazó la garantía (devolvió la unidad)",
+};
 
 export function formatRmaNumber(seq: number): string {
     return `RMA-${String(seq).padStart(4, "0")}`;

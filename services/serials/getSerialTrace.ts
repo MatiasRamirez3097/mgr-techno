@@ -6,7 +6,8 @@ import { PurchaseModel } from "@/models/Purchase";
 import { SerialEventModel } from "@/models/SerialEvent";
 import type { SerialEventType } from "@/lib/inventory/serial";
 import type { SerialStatus, SerialTraceDTO } from "@/types/shared/serial";
-import { computeWarranty } from "@/lib/inventory/warranty";
+import { computeSupplierWarranty, computeWarranty, resolveSupplierWarrantyMonths } from "@/lib/inventory/warranty";
+import { SupplierModel } from "@/models/Supplier";
 import { getWarrantySettings } from "@/services/settings/getWarrantySettings";
 
 type LeanItem = {
@@ -23,10 +24,12 @@ type LeanItem = {
 
 type LeanPurchase = {
     _id: unknown;
+    supplierId?: unknown;
     supplierName?: string;
     receivedAt?: Date | null;
     currency?: string;
     document?: { type?: string; number?: string };
+    items?: { productId?: unknown; warrantyMonths?: number | null }[];
 };
 
 type LeanOrder = {
@@ -91,7 +94,7 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
     const [purchase, order, events, warrantySettings] = await Promise.all([
         item.purchaseId
             ? PurchaseModel.findById(item.purchaseId)
-                  .select("supplierName receivedAt currency document")
+                  .select("supplierId supplierName receivedAt currency document items.productId items.warrantyMonths")
                   .lean<LeanPurchase | null>()
             : null,
         item.saleId
@@ -102,6 +105,17 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
         SerialEventModel.find({ inventoryItemId: item._id }).sort({ at: 1, _id: 1 }).lean<LeanEvent[]>(),
         getWarrantySettings(),
     ]);
+
+    const supplier = purchase?.supplierId
+        ? await SupplierModel.findById(purchase.supplierId)
+              .select("warrantyMonths")
+              .lean<{ warrantyMonths?: number | null } | null>()
+        : null;
+    const supplierMonths = resolveSupplierWarrantyMonths(purchase?.items, item.productId, supplier?.warrantyMonths);
+    const supplierWarranty =
+        purchase?.receivedAt && supplierMonths
+            ? { ...computeSupplierWarranty(purchase.receivedAt, supplierMonths.months), source: supplierMonths.source }
+            : null;
 
     // La garantía corre desde el pago (o el alta del pedido); sólo si sigue vendido
     const warranty =
@@ -138,6 +152,10 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
                   documentNumber: purchase.document?.number ?? null,
                   currency: purchase.currency ?? "ARS",
                   unitCost: item.unitCost ?? null,
+                  supplierId: purchase.supplierId ? String(purchase.supplierId) : null,
+                  supplierWarranty: supplierWarranty
+                      ? { ...supplierWarranty, expiresAt: supplierWarranty.expiresAt.toISOString() }
+                      : null,
               }
             : null,
         order: order

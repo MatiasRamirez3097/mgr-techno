@@ -17,6 +17,8 @@ export type PurchaseDTO = {
         unitCost: number;
         total: number;
         taxRate: number;
+        // Garantía del proveedor para este ítem (null = la del proveedor)
+        warrantyMonths?: number | null;
     }[];
 
     document: {

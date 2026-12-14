@@ -1,5 +1,13 @@
 import type { Types } from "mongoose";
-import { RMA_RESOLUTION_LABELS, RMA_STATUS_META, rmaAgeDays, type RmaResolution, type RmaStatus, type RmaUnitDestination } from "@/lib/rma/rma";
+import {
+    RMA_RESOLUTION_LABELS,
+    RMA_STATUS_META,
+    rmaAgeDays,
+    type RmaResolution,
+    type RmaStatus,
+    type RmaUnitDestination,
+    type SupplierOutcome,
+} from "@/lib/rma/rma";
 import type { PublicRmaStatusDTO, RmaCaseDTO } from "@/types/shared/rma";
 
 export interface RmaCaseDoc {
@@ -40,6 +48,22 @@ export interface RmaCaseDoc {
         actor?: string;
         public?: boolean;
         at: Date;
+    }[];
+    supplierShipments?: {
+        _id: Types.ObjectId;
+        supplierId?: Types.ObjectId | null;
+        supplierName: string;
+        sentAt: Date;
+        reference?: string;
+        inWarranty?: boolean | null;
+        warrantyExpiresAt?: Date | null;
+        inventoryItemId?: Types.ObjectId | null;
+        returnedAt?: Date | null;
+        outcome?: SupplierOutcome | null;
+        creditAmount?: number | null;
+        newInventoryItemId?: Types.ObjectId | null;
+        newSerialNumber?: string;
+        note?: string;
     }[];
 }
 
@@ -86,6 +110,20 @@ export function mapRmaCaseToDTO(doc: RmaCaseDoc, now: Date = new Date()): RmaCas
             actor: e.actor ?? "",
             public: Boolean(e.public),
             at: new Date(e.at).toISOString(),
+        })),
+        supplierShipments: (doc.supplierShipments ?? []).map((s) => ({
+            id: String(s._id),
+            supplierId: id(s.supplierId),
+            supplierName: s.supplierName,
+            sentAt: new Date(s.sentAt).toISOString(),
+            reference: s.reference ?? "",
+            inWarranty: s.inWarranty ?? null,
+            warrantyExpiresAt: iso(s.warrantyExpiresAt),
+            returnedAt: iso(s.returnedAt),
+            outcome: s.outcome ?? null,
+            creditAmount: s.creditAmount ?? null,
+            newSerialNumber: s.newSerialNumber ?? "",
+            note: s.note ?? "",
         })),
     };
 }

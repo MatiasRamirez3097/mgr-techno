@@ -5,7 +5,8 @@ import { RmaCaseModel } from "@/models/RmaCase";
 
 export const RMA_TABS = {
     requested: { label: "Solicitudes", statuses: ["requested"] },
-    active: { label: "En curso", statuses: ["open", "received", "diagnosing", "with_supplier"] },
+    active: { label: "En curso", statuses: ["open", "received", "diagnosing"] },
+    supplier: { label: "En el proveedor", statuses: ["with_supplier"] },
     resolved: { label: "Para entregar", statuses: ["resolved"] },
     done: { label: "Terminados", statuses: ["closed", "cancelled"] },
 } as const satisfies Record<string, { label: string; statuses: RmaStatus[] }>;

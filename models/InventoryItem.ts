@@ -52,7 +52,8 @@ export const InventoryItemSchema = new Schema(
         status: {
             type: String,
             // rma: unidad vendida que está en el local por un caso de garantía (RmaCase)
-            enum: ["available", "reserved", "sold", "defective", "rma"],
+            // returned_to_supplier: el proveedor se la quedó (la cambió por otra o dio nota de crédito)
+            enum: ["available", "reserved", "sold", "defective", "rma", "returned_to_supplier"],
             default: "available",
             index: true,
         },

@@ -1,0 +1,223 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { buttonClass, cardClass, inputClass, selectClass } from "@/components/admin/ui/styles";
+import {
+    SENDABLE_TO_SUPPLIER,
+    SUPPLIER_OUTCOMES,
+    SUPPLIER_OUTCOME_LABELS,
+    type RmaStatus,
+    type SupplierOutcome,
+} from "@/lib/rma/rma";
+import type { RmaSupplierShipmentDTO } from "@/types/shared/rma";
+
+interface Props {
+    rmaId: string;
+    status: RmaStatus;
+    shipments: RmaSupplierShipmentDTO[];
+    suppliers: { id: string; name: string }[];
+    // Proveedor de la compra de la unidad y su garantía
+    claim: {
+        supplierId: string | null;
+        supplierName: string | null;
+        warranty: { months: number; expiresAt: string; active: boolean } | null;
+    };
+}
+
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("es-AR") : "—");
+
+async function post(url: string, body: unknown) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "No se pudo guardar");
+}
+
+/** Envío de la unidad al proveedor y registro de lo que devolvió. */
+export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim }: Props) {
+    const router = useRouter();
+    const [open, setOpen] = useState(false);
+    const [supplierId, setSupplierId] = useState(claim.supplierId ?? "");
+    const [reference, setReference] = useState("");
+    const [note, setNote] = useState("");
+    const [outcome, setOutcome] = useState<SupplierOutcome>("repaired");
+    const [newSerial, setNewSerial] = useState("");
+    const [credit, setCredit] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+
+    const canSend = SENDABLE_TO_SUPPLIER.includes(status);
+    const atSupplier = status === "with_supplier";
+    if (!canSend && !atSupplier && shipments.length === 0) return null;
+
+    const isClaimSupplier = supplierId && supplierId === claim.supplierId;
+
+    async function run(action: () => Promise<void>) {
+        setBusy(true);
+        setError("");
+        try {
+            await action();
+            setOpen(false);
+            setNote("");
+            setReference("");
+            setNewSerial("");
+            setCredit("");
+            router.refresh();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "No se pudo guardar");
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <section className={`${cardClass} flex flex-col gap-3 p-4 sm:p-6`}>
+            <h2 className="text-base font-bold text-white">Proveedor</h2>
+
+            {shipments.length > 0 && (
+                <ul className="flex flex-col gap-2 text-sm">
+                    {shipments.map((s) => (
+                        <li key={s.id} className="rounded-xl bg-gray-800/60 p-3">
+                            <p className="text-white">
+                                {s.supplierName} · enviado el {date(s.sentAt)}
+                                {s.reference && <span className="text-gray-400"> · {s.reference}</span>}
+                            </p>
+                            {s.inWarranty !== null && (
+                                <p className={`text-xs ${s.inWarranty ? "text-emerald-300" : "text-red-300"}`}>
+                                    {s.inWarranty ? "En garantía" : "Garantía vencida"} al enviar (vence {date(s.warrantyExpiresAt)})
+                                </p>
+                            )}
+                            {s.returnedAt ? (
+                                <p className="mt-1 text-xs text-gray-300">
+                                    Volvió el {date(s.returnedAt)}: {s.outcome ? SUPPLIER_OUTCOME_LABELS[s.outcome] : ""}
+                                    {s.newSerialNumber && <span className="font-mono"> · S/N {s.newSerialNumber}</span>}
+                                    {s.creditAmount != null && ` · $${s.creditAmount.toLocaleString("es-AR")}`}
+                                </p>
+                            ) : (
+                                <p className="mt-1 text-xs text-amber-300">Pendiente de devolución</p>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {canSend && !open && (
+                <div>
+                    <button type="button" className={buttonClass.secondary} onClick={() => setOpen(true)}>
+                        Enviar al proveedor
+                    </button>
+                </div>
+            )}
+            {atSupplier && !open && (
+                <div>
+                    <button type="button" className={buttonClass.primary} onClick={() => setOpen(true)}>
+                        Registrar devolución del proveedor
+                    </button>
+                </div>
+            )}
+
+            {open && canSend && (
+                <form
+                    className="flex flex-col gap-3 border-t border-gray-800 pt-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        run(() => post(`/api/admin/rma/${rmaId}/supplier`, { supplierId, reference, note }));
+                    }}
+                >
+                    <select className={selectClass} value={supplierId} onChange={(e) => setSupplierId(e.target.value)} required>
+                        <option value="">Elegí el proveedor</option>
+                        {suppliers.map((s) => (
+                            <option key={s.id} value={s.id}>
+                                {s.name}
+                                {s.id === claim.supplierId ? " (el de la compra)" : ""}
+                            </option>
+                        ))}
+                    </select>
+                    {isClaimSupplier && claim.warranty && (
+                        <p className={`text-sm ${claim.warranty.active ? "text-emerald-300" : "text-red-300"}`}>
+                            {claim.warranty.active
+                                ? `En garantía con el proveedor hasta el ${date(claim.warranty.expiresAt)}.`
+                                : `Ojo: la garantía del proveedor venció el ${date(claim.warranty.expiresAt)}.`}
+                        </p>
+                    )}
+                    {isClaimSupplier && !claim.warranty && (
+                        <p className="text-xs text-gray-400">El proveedor no tiene cargada su garantía: no se puede saber si está cubierto.</p>
+                    )}
+                    {supplierId && claim.supplierId && !isClaimSupplier && (
+                        <p className="text-xs text-amber-300">La unidad se compró a {claim.supplierName}.</p>
+                    )}
+                    <input className={inputClass} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Guía, remito o número de RMA del proveedor" />
+                    <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nota (opcional)" />
+                    <div className="flex gap-2">
+                        <button type="submit" disabled={busy || !supplierId} className={buttonClass.primary}>
+                            {busy ? "Guardando..." : "Confirmar envío"}
+                        </button>
+                        <button type="button" className={buttonClass.ghost} onClick={() => setOpen(false)}>
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            )}
+
+            {open && atSupplier && (
+                <form
+                    className="flex flex-col gap-3 border-t border-gray-800 pt-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        run(() =>
+                            post(`/api/admin/rma/${rmaId}/supplier/return`, {
+                                outcome,
+                                newSerialNumber: newSerial,
+                                creditAmount: credit === "" ? null : Number(credit),
+                                note,
+                            }),
+                        );
+                    }}
+                >
+                    <select className={selectClass} value={outcome} onChange={(e) => setOutcome(e.target.value as SupplierOutcome)}>
+                        {SUPPLIER_OUTCOMES.map((o) => (
+                            <option key={o} value={o}>
+                                {SUPPLIER_OUTCOME_LABELS[o]}
+                            </option>
+                        ))}
+                    </select>
+                    {outcome === "replaced" && (
+                        <input
+                            className={`${inputClass} font-mono`}
+                            value={newSerial}
+                            onChange={(e) => setNewSerial(e.target.value)}
+                            placeholder="Serial de la unidad nueva"
+                            required
+                        />
+                    )}
+                    {outcome === "credit" && (
+                        <input
+                            className={inputClass}
+                            value={credit}
+                            onChange={(e) => setCredit(e.target.value)}
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            placeholder="Monto de la nota de crédito (opcional)"
+                        />
+                    )}
+                    <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nota (opcional)" />
+                    <p className="text-xs text-gray-400">
+                        El caso vuelve a &quot;En revisión&quot; para resolverlo con el cliente.
+                        {outcome === "replaced" && " La unidad nueva pasa a ser la del caso; al resolver elegís si va al cliente o a stock."}
+                    </p>
+                    <div className="flex gap-2">
+                        <button type="submit" disabled={busy} className={buttonClass.primary}>
+                            {busy ? "Guardando..." : "Registrar"}
+                        </button>
+                        <button type="button" className={buttonClass.ghost} onClick={() => setOpen(false)}>
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            )}
+
+            {error && <p className="text-sm text-red-400">{error}</p>}
+        </section>
+    );
+}

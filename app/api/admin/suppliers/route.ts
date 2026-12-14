@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/mongodb";
 import { SupplierModel } from "@/models/Supplier";
 import { mapSupplierToDTO } from "@/lib/mappers/supplierMapper";
 import { getSuppliers } from "@/services/suppliers/getSuppliers";
+import { parseWarrantyMonths } from "@/lib/suppliers/supplierWarranty";
 
 // 🧼 helpers
 function normalizeCUIT(cuit?: string) {
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
 
             contactName: cleanString(body.contactName),
             notes: cleanString(body.notes),
+            warrantyMonths: parseWarrantyMonths(body.warrantyMonths),
 
             isActive: body.isActive ?? true,
         };

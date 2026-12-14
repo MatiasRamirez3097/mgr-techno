@@ -1,5 +1,5 @@
 import { Schema, model, models } from "mongoose";
-import { RMA_RESOLUTIONS, RMA_STATUSES, RMA_UNIT_DESTINATIONS } from "@/lib/rma/rma";
+import { RMA_RESOLUTIONS, RMA_STATUSES, RMA_UNIT_DESTINATIONS, SUPPLIER_OUTCOMES } from "@/lib/rma/rma";
 
 /**
  * Caso de garantía (RMA) de un cliente. Puede venir de la tienda (estado "requested") o
@@ -16,6 +16,27 @@ const RmaEventSchema = new Schema(
         // Visible para el cliente en la consulta de estado
         public: { type: Boolean, default: false },
         at: { type: Date, default: () => new Date() },
+    },
+    { _id: true },
+);
+
+/** Un envío de la unidad al proveedor y lo que volvió. */
+const SupplierShipmentSchema = new Schema(
+    {
+        supplierId: { type: Schema.Types.ObjectId, ref: "Supplier", default: null },
+        supplierName: { type: String, required: true },
+        sentAt: { type: Date, required: true },
+        reference: { type: String, default: "" },
+        // Garantía del proveedor al enviar (null = el proveedor no tiene cargados los meses)
+        inWarranty: { type: Boolean, default: null },
+        warrantyExpiresAt: { type: Date, default: null },
+        inventoryItemId: { type: Schema.Types.ObjectId, ref: "InventoryItem", default: null },
+        returnedAt: { type: Date, default: null },
+        outcome: { type: String, enum: [...SUPPLIER_OUTCOMES, null], default: null },
+        creditAmount: { type: Number, default: null },
+        newInventoryItemId: { type: Schema.Types.ObjectId, ref: "InventoryItem", default: null },
+        newSerialNumber: { type: String, default: "" },
+        note: { type: String, default: "" },
     },
     { _id: true },
 );
@@ -60,6 +81,7 @@ const RmaCaseSchema = new Schema(
         closedAt: { type: Date, default: null },
 
         events: { type: [RmaEventSchema], default: [] },
+        supplierShipments: { type: [SupplierShipmentSchema], default: [] },
     },
     { timestamps: true, collection: "rma_cases" },
 );
