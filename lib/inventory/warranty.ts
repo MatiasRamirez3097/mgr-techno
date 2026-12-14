@@ -45,3 +45,34 @@ export function computeWarranty(
         daysLeft: Math.ceil((expiresAt.getTime() - now.getTime()) / DAY_MS),
     };
 }
+
+export type SupplierWarrantyStatus = { months: number; expiresAt: Date; active: boolean; daysLeft: number };
+
+/** Garantía del proveedor de una unidad: sus meses desde la recepción de la compra. */
+export function computeSupplierWarranty(
+    receivedAt: Date,
+    months: number,
+    now: Date = new Date(),
+): SupplierWarrantyStatus {
+    const expiresAt = addMonths(receivedAt, months);
+    return {
+        months,
+        expiresAt,
+        active: now.getTime() < expiresAt.getTime(),
+        daysLeft: Math.ceil((expiresAt.getTime() - now.getTime()) / DAY_MS),
+    };
+}
+
+/**
+ * Meses de garantía del proveedor para una unidad: los del ítem de la compra si se cargaron,
+ * si no los del proveedor (null = no se sabe).
+ */
+export function resolveSupplierWarrantyMonths(
+    items: { productId?: unknown; warrantyMonths?: number | null }[] | undefined,
+    productId: unknown,
+    supplierMonths: number | null | undefined,
+): { months: number; source: "item" | "supplier" } | null {
+    const item = items?.find((i) => String(i.productId) === String(productId) && i.warrantyMonths != null);
+    if (item?.warrantyMonths != null) return { months: item.warrantyMonths, source: "item" };
+    return supplierMonths != null ? { months: supplierMonths, source: "supplier" } : null;
+}

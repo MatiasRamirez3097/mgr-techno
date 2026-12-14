@@ -93,6 +93,25 @@ export function SerialTrace({ trace, rmaCases = [] }: { trace: SerialTraceDTO; r
                             {purchase.unitCost != null && (
                                 <Row label="Costo unitario">{money(purchase.unitCost, purchase.currency)}</Row>
                             )}
+                            <Row label="Garantía del proveedor">
+                                {purchase.supplierWarranty ? (
+                                    <span className={purchase.supplierWarranty.active ? "text-emerald-300" : "text-red-300"}>
+                                        {purchase.supplierWarranty.active
+                                            ? `Vigente hasta el ${date(purchase.supplierWarranty.expiresAt)}`
+                                            : `Vencida el ${date(purchase.supplierWarranty.expiresAt)}`}
+                                        <span className="block text-xs text-gray-500">
+                                            {purchase.supplierWarranty.months} meses
+                                            {purchase.supplierWarranty.source === "item" ? " (de la compra)" : " (del proveedor)"}
+                                        </span>
+                                    </span>
+                                ) : purchase.supplierId ? (
+                                    <Link href={`/admin/suppliers/${purchase.supplierId}`} className="text-xs text-amber-300 hover:underline">
+                                        Cargar la garantía del proveedor
+                                    </Link>
+                                ) : (
+                                    "—"
+                                )}
+                            </Row>
                         </dl>
                     ) : (
                         <p className="text-sm text-gray-400">

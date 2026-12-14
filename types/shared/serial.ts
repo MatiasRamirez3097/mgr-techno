@@ -1,6 +1,6 @@
 import type { SerialEventType } from "@/lib/inventory/serial";
 
-export type SerialStatus = "available" | "reserved" | "sold" | "defective" | "rma";
+export type SerialStatus = "available" | "reserved" | "sold" | "defective" | "rma" | "returned_to_supplier";
 
 export interface SerialSummaryDTO {
     id: string;
@@ -40,6 +40,16 @@ export interface SerialTraceDTO {
         documentNumber: string | null;
         currency: string;
         unitCost: number | null;
+        supplierId: string | null;
+        // Garantía del proveedor (null = el proveedor no tiene cargados los meses)
+        supplierWarranty: {
+            months: number;
+            expiresAt: string;
+            active: boolean;
+            daysLeft: number;
+            // item: cargada en el ítem de la compra; supplier: la del proveedor
+            source: "item" | "supplier";
+        } | null;
     } | null;
     order: {
         id: string;

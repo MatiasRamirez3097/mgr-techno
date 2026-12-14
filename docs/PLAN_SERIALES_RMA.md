@@ -98,7 +98,7 @@ Se divide en tres partes:
   - alta desde la ficha del serial o del pedido, con cliente y producto precargados.
 - **Comprobante de ingreso en PDF** para el cliente, con número de RMA, falla y accesorios recibidos.
 
-### PR 5: RMA con el proveedor
+### PR 5: RMA con el proveedor (hecho)
 
 - **Garantía del proveedor**: es un dato del proveedor, no del producto. El mismo producto puede tener distinta garantía según a quién se compró.
   - `Supplier.warrantyMonths`: plazo general de cada proveedor, editable desde una pantalla de proveedores (hoy no existe).

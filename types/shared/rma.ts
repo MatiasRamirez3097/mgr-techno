@@ -1,4 +1,19 @@
-import type { RmaResolution, RmaStatus, RmaUnitDestination } from "@/lib/rma/rma";
+import type { RmaResolution, RmaStatus, RmaUnitDestination, SupplierOutcome } from "@/lib/rma/rma";
+
+export interface RmaSupplierShipmentDTO {
+    id: string;
+    supplierId: string | null;
+    supplierName: string;
+    sentAt: string;
+    reference: string;
+    inWarranty: boolean | null;
+    warrantyExpiresAt: string | null;
+    returnedAt: string | null;
+    outcome: SupplierOutcome | null;
+    creditAmount: number | null;
+    newSerialNumber: string;
+    note: string;
+}
 
 export interface RmaEventDTO {
     id: string;
@@ -42,6 +57,7 @@ export interface RmaCaseDTO {
     createdAt: string;
     ageDays: number;
     events: RmaEventDTO[];
+    supplierShipments: RmaSupplierShipmentDTO[];
 }
 
 /** Lo que ve el cliente en la consulta pública: sin notas internas ni datos de contacto. */

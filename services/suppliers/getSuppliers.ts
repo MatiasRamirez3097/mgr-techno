@@ -14,7 +14,7 @@ export async function getSuppliers() {
     const suppliers = await SupplierModel.find({
         isActive: true,
     })
-        .select("_id name taxId contactName phone email")
+        .select("_id name taxId contactName phone email warrantyMonths")
         .sort({ name: 1 })
         .lean();
 

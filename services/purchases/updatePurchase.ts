@@ -76,6 +76,7 @@ export async function updatePurchase(id: string, data: unknown) {
                 receivedQuantity: 0,
                 unitCost: item.unitCost,
                 taxRate,
+                warrantyMonths: item.warrantyMonths ?? null,
             };
         });
 

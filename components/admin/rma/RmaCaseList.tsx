@@ -31,6 +31,12 @@ export function RmaCaseList({ cases, empty }: { cases: RmaCaseDTO[]; empty: stri
                                     {c.serialNumber && <span className="font-mono"> · S/N {c.serialNumber}</span>}
                                     {c.origin === "store" && " · desde la tienda"}
                                 </p>
+                                {c.status === "with_supplier" && c.supplierShipments.length > 0 && (
+                                    <p className="text-xs text-fuchsia-300">
+                                        En {c.supplierShipments[c.supplierShipments.length - 1].supplierName} desde el{" "}
+                                        {new Date(c.supplierShipments[c.supplierShipments.length - 1].sentAt).toLocaleDateString("es-AR")}
+                                    </p>
+                                )}
                             </div>
                             <div className="flex items-center gap-3">
                                 {c.inWarranty === false && (
