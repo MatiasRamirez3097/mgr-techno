@@ -78,6 +78,11 @@
 
 ### PR 4: casos de RMA con el cliente
 
+Se divide en tres partes:
+- **4a**: casos en el panel, efectos en el inventario y comprobante de ingreso.
+- **4b**: páginas de la tienda (instructivo, solicitud y consulta de estado).
+- **4c**: reemplazo como pedido en $0 (`source: "rma"`), fuera de reportes.
+
 - **Modelo `RmaCase`**:
   - número correlativo `RMA-0001` con `getNextSequence`;
   - datos del caso: cliente, pedido, `inventoryItemId`, serial, producto, falla informada, accesorios recibidos, fotos (Cloudinary), en garantía sí/no (calculado, con override);

@@ -5,6 +5,8 @@ import { SERIAL_EVENT_LABELS } from "@/lib/inventory/serial";
 import { SerialStatusBadge } from "./SerialStatusBadge";
 import { SerialActions } from "./SerialActions";
 import type { SerialTraceDTO } from "@/types/shared/serial";
+import type { RmaCaseDTO } from "@/types/shared/rma";
+import { RmaStatusBadge } from "@/components/admin/rma/RmaStatusBadge";
 
 const date = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
@@ -34,7 +36,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 const link = "text-brand hover:underline";
 
 /** Ficha de un serial: producto, compra, venta y línea de tiempo. */
-export function SerialTrace({ trace }: { trace: SerialTraceDTO }) {
+export function SerialTrace({ trace, rmaCases = [] }: { trace: SerialTraceDTO; rmaCases?: RmaCaseDTO[] }) {
+    const openRma = rmaCases.find((c) => c.status !== "closed" && c.status !== "cancelled");
     const { product, purchase, order } = trace;
 
     return (
@@ -59,8 +62,13 @@ export function SerialTrace({ trace }: { trace: SerialTraceDTO }) {
                     {trace.defectDescription && (
                         <p className="text-xs text-red-300">Falla: {trace.defectDescription}</p>
                     )}
-                    <div className="pt-2">
+                    <div className="flex flex-wrap items-start gap-2 pt-2">
                         <SerialActions id={trace.id} serialNumber={trace.serialNumber} status={trace.status} />
+                        {trace.status === "sold" && !openRma && (
+                            <Link href={`/admin/rma/new?inventoryItemId=${trace.id}`} className="inline-flex min-h-10 items-center rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 text-sm font-semibold text-amber-200 hover:bg-amber-500/20">
+                                Abrir RMA
+                            </Link>
+                        )}
                     </div>
                 </div>
             </section>
@@ -154,6 +162,23 @@ export function SerialTrace({ trace }: { trace: SerialTraceDTO }) {
                 </section>
             </div>
 
+            {rmaCases.length > 0 && (
+                <section className={`${cardClass} p-4 sm:p-6`}>
+                    <h2 className="mb-2 text-base font-bold text-white">Garantías</h2>
+                    <ul className="divide-y divide-gray-800">
+                        {rmaCases.map((c) => (
+                            <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                                <Link href={`/admin/rma/${c.id}`} className={link}>
+                                    <span className="font-mono">{c.number}</span>
+                                </Link>
+                                <span className="truncate text-gray-400">{date(c.createdAt)}</span>
+                                <RmaStatusBadge status={c.status} />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+
             <section className={`${cardClass} p-4 sm:p-6`}>
                 <h2 className="mb-3 text-base font-bold text-white">Historial</h2>
                 {trace.events.length === 0 ? (
@@ -173,6 +198,14 @@ export function SerialTrace({ trace }: { trace: SerialTraceDTO }) {
                                             {" "}
                                             <Link href={`/admin/orders/${e.orderId}`} className={link}>
                                                 {shortId(e.orderId)}
+                                            </Link>
+                                        </>
+                                    )}
+                                    {e.rmaId && (
+                                        <>
+                                            {" "}
+                                            <Link href={`/admin/rma/${e.rmaId}`} className={link}>
+                                                ver caso
                                             </Link>
                                         </>
                                     )}

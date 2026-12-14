@@ -82,6 +82,10 @@ const LINKS = [
                 href: "/admin/orders/irregularities",
                 label: "Irregularidades",
             },
+            {
+                href: "/admin/rma",
+                label: "Garantías (RMA)",
+            },
         ],
     },
     {

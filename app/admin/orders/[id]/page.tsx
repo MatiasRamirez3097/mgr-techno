@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 
 import { connectDB } from "@/lib/mongodb";
 import { SerialLinks } from "@/components/admin/serials/SerialLinks";
+import Link from "next/link";
+import { buttonClass } from "@/components/admin/ui/styles";
 import { ORDER_PAYMENT_STATUSES } from "@/constants/status";
 import { OrderStatusControl } from "@/components/admin/orders/OrderStatusControl";
 import { getOrderStatusMeta } from "@/components/admin/orders/orderStatusMeta";
@@ -121,6 +123,11 @@ export default async function AdminOrderDetailPage({
                     </span>
                 }
                 description={`Creada el ${formatOrderDate(order.createdAt, { withTime: true })} h`}
+                actions={
+                    <Link href={`/admin/rma/new?orderId=${order.id}`} className={buttonClass.secondary}>
+                        Abrir RMA
+                    </Link>
+                }
             />
 
             {/* Resumen rápido: lo que más se mira al abrir una venta */}
