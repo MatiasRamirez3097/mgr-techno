@@ -125,6 +125,10 @@ const LINKS = [
                 href: "/admin/inventory/counts",
                 label: "Conteo de stock",
             },
+            {
+                href: "/admin/inventory/serials",
+                label: "Seriales",
+            },
         ],
     },
     {

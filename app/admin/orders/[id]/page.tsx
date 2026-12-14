@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { connectDB } from "@/lib/mongodb";
+import { SerialLinks } from "@/components/admin/serials/SerialLinks";
 import { ORDER_PAYMENT_STATUSES } from "@/constants/status";
 import { OrderStatusControl } from "@/components/admin/orders/OrderStatusControl";
 import { getOrderStatusMeta } from "@/components/admin/orders/orderStatusMeta";
@@ -211,15 +212,10 @@ export default async function AdminOrderDetailPage({
                                                         <span className="text-gray-200 font-medium">
                                                             {item.name} x{item.quantity}
                                                         </span>
-                                                        {simpleSerials.length > 0 && (
-                                                            <span className="text-xs font-mono text-gray-400">
-                                                                (S/N:{" "}
-                                                                {simpleSerials.join(
-                                                                    ", ",
-                                                                )}
-                                                                )
-                                                            </span>
-                                                        )}
+                                                        <SerialLinks
+                                                            serials={simpleSerials}
+                                                            className="text-xs text-gray-400"
+                                                        />
                                                     </div>
 
                                                     {hasBundleComponents && (
@@ -277,16 +273,10 @@ export default async function AdminOrderDetailPage({
                                                                                 x
                                                                             </span>{" "}
                                                                             {comp.name}
-                                                                            {compSerials.length >
-                                                                                0 && (
-                                                                                <span className="text-gray-500 font-mono ml-1.5">
-                                                                                    (S/N:{" "}
-                                                                                    {compSerials.join(
-                                                                                        ", ",
-                                                                                    )}
-                                                                                    )
-                                                                                </span>
-                                                                            )}
+                                                                            <SerialLinks
+                                                                                serials={compSerials}
+                                                                                className="text-gray-500 ml-1.5"
+                                                                            />
                                                                         </li>
                                                                     );
                                                                 },
