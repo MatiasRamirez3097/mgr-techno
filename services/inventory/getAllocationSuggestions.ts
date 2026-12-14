@@ -1,4 +1,13 @@
 import { OrderModel, ProductModel, InventoryItemModel } from "@/models";
+import { PendingSaleModel } from "@/models/PendingSale";
+
+/** Seriales que se escanearon al vender (ventas pendientes convertidas en este pedido). */
+async function getScannedSerialIds(orderId: unknown): Promise<Set<string>> {
+    const sales = await PendingSaleModel.find({ orderId, status: "converted", "serials.0": { $exists: true } })
+        .select("serials.inventoryItemId")
+        .lean<{ serials?: { inventoryItemId: unknown }[] }[]>();
+    return new Set(sales.flatMap((s) => (s.serials ?? []).map((x) => String(x.inventoryItemId))));
+}
 
 async function buildProductSuggestion(
     targetProduct: any,
@@ -7,6 +16,7 @@ async function buildProductSuggestion(
     orderItemIndex: number,
     usedSerialIds: Set<string>,
     usedLotQuantities: Map<string, number>,
+    scannedSerialIds: Set<string>,
     bundleMeta?: {
         componentProductId: string;
         parentBundleName: string;
@@ -27,12 +37,18 @@ async function buildProductSuggestion(
             .sort({ createdAt: 1 })
             .lean();
 
-        const suggestions = inventoryItems.map((inv: any) => ({
-            inventoryItemId: inv._id.toString(),
-            serialNumber: inv.serialNumber,
-            quantity: 1,
-            createdAt: inv.createdAt,
-        }));
+        // Primero los seriales escaneados al vender; después FIFO
+        const suggestions = inventoryItems
+            .map((inv: any) => ({
+                inventoryItemId: inv._id.toString(),
+                serialNumber: inv.serialNumber,
+                quantity: 1,
+                createdAt: inv.createdAt,
+            }))
+            .sort(
+                (a, b) =>
+                    Number(scannedSerialIds.has(b.inventoryItemId)) - Number(scannedSerialIds.has(a.inventoryItemId)),
+            );
 
         // Sugerir inicialmente seriales que no hayan sido pre-sugeridos en otro ítem de la misma orden
         const initialSelectedIds: string[] = [];
@@ -113,6 +129,7 @@ export async function getAllocationSuggestions(orderId: string) {
     }
 
     const usedSerialIds = new Set<string>();
+    const scannedSerialIds = await getScannedSerialIds(order._id);
     const usedLotQuantities = new Map<string, number>();
     const results: any[] = [];
 
@@ -165,6 +182,7 @@ export async function getAllocationSuggestions(orderId: string) {
                     idx,
                     usedSerialIds,
                     usedLotQuantities,
+                    scannedSerialIds,
                     {
                         componentProductId: compProduct._id.toString(),
                         parentBundleName: item.name,
@@ -180,6 +198,7 @@ export async function getAllocationSuggestions(orderId: string) {
                 idx,
                 usedSerialIds,
                 usedLotQuantities,
+                scannedSerialIds,
             );
             results.push(sug);
         }

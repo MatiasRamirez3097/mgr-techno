@@ -69,7 +69,7 @@
   - la garantía del proveedor (`Supplier.warrantyMonths`) pasa al PR 5: hoy los proveedores no tienen pantalla de edición y es ahí donde se usa.
 - **Editar un serial mal cargado**: guarda un evento `edited` con el valor anterior. Sólo se permite si no queda duplicado.
 - **Marcar defectuoso o volver a disponible**, con motivo. Esto ajusta `availableStock` y `totalStock` igual que hoy.
-- **PR 3b**: escanear el serial en ventas pendientes (opcional). Queda guardado en la venta y se preselecciona al asignar inventario al pedido.
+- **PR 3b** (hecho): escanear el serial en ventas pendientes (opcional). Queda guardado en la venta y se preselecciona al asignar inventario al pedido.
 - **Regularizar stock sin serial**: para un producto que pasa a serializado y tiene lotes, cargar los seriales de las unidades que hay en el local. Convierte el lote en N `InventoryItem`, sin cambiar el stock total.
 
 ---

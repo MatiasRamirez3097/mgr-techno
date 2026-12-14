@@ -7,6 +7,11 @@ export const createPendingSaleSchema = z.object({
     quantity: z.number().int().min(1).max(100),
     scannedCode: z.string().trim().max(64).optional().default(""),
     notes: z.string().trim().max(500).optional().default(""),
+    // Opcional: seriales escaneados (no más que la cantidad)
+    serialNumbers: z.array(z.string().trim().min(1).max(100)).max(100).optional().default([]),
+}).refine((d) => d.serialNumbers.length <= d.quantity, {
+    message: "Hay más seriales que unidades",
+    path: ["serialNumbers"],
 });
 
 export const assignProductCodeSchema = z.object({

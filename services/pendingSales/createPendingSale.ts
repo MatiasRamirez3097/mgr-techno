@@ -9,6 +9,34 @@ import { ProductModel } from "@/models";
 import { PendingSaleModel } from "@/models/PendingSale";
 import type { PendingSaleDoc } from "@/types/backend/pendingSale";
 import { updateProductStock } from "@/services/products/updateProductStock";
+import { findDuplicateSerials, normalizeSerial } from "@/lib/inventory/serial";
+import { InventoryItemModel } from "@/models/InventoryItem";
+
+/**
+ * Busca las unidades de los seriales escaneados: tienen que ser del producto, estar en stock
+ * y no estar ya en otra venta pendiente. Devuelve el serial tal como está cargado.
+ */
+async function resolveScannedSerials(productId: string, serialNumbers: string[], session: mongoose.ClientSession) {
+    if (serialNumbers.length === 0) return [];
+    const [duplicate] = findDuplicateSerials(serialNumbers);
+    if (duplicate) throw new BusinessError(`El serial "${duplicate}" está repetido`, 400);
+
+    const serials = [];
+    for (const raw of serialNumbers) {
+        const item = await InventoryItemModel.findOne({ productId, serialNormalized: normalizeSerial(raw) })
+            .select("serialNumber status")
+            .session(session)
+            .lean<{ _id: mongoose.Types.ObjectId; serialNumber: string; status: string } | null>();
+        if (!item) throw new BusinessError(`El serial "${raw}" no está cargado en este producto`, 400);
+        if (item.status !== "available") throw new BusinessError(`El serial "${item.serialNumber}" no está en stock`, 409);
+
+        const taken = await PendingSaleModel.exists({ status: "pending", "serials.inventoryItemId": item._id }).session(session);
+        if (taken) throw new BusinessError(`El serial "${item.serialNumber}" ya está en otra venta pendiente`, 409);
+
+        serials.push({ inventoryItemId: item._id, serialNumber: item.serialNumber });
+    }
+    return serials;
+}
 
 /**
  * Registra una venta escaneada pendiente de formalizar y reserva su stock
@@ -17,9 +45,10 @@ import { updateProductStock } from "@/services/products/updateProductStock";
 export async function createPendingSale(data: unknown, createdBy: string) {
     const parsed = createPendingSaleSchema.safeParse(data);
     if (!parsed.success) {
-        throw new BusinessError("Datos inválidos para registrar la venta", 400);
+        const serialIssue = parsed.error.issues.find((i) => i.path[0] === "serialNumbers");
+        throw new BusinessError(serialIssue?.message ?? "Datos inválidos para registrar la venta", 400);
     }
-    const { productId, quantity, scannedCode, notes } = parsed.data;
+    const { productId, quantity, scannedCode, notes, serialNumbers } = parsed.data;
 
     await connectDB();
     const session = await mongoose.startSession();
@@ -28,9 +57,9 @@ export async function createPendingSale(data: unknown, createdBy: string) {
         let created: PendingSaleDoc | undefined;
         await session.withTransaction(async () => {
             const product = await ProductModel.findById(productId)
-                .select("name type")
+                .select("name type hasSerialNumber")
                 .session(session)
-                .lean<{ name: string; type?: string }>();
+                .lean<{ name: string; type?: string; hasSerialNumber?: boolean }>();
 
             if (!product) throw new BusinessError("Producto no encontrado", 404);
             // Los combos reservan según sus componentes actuales; si cambian antes de
@@ -42,6 +71,11 @@ export async function createPendingSale(data: unknown, createdBy: string) {
                 );
             }
 
+            if (serialNumbers.length > 0 && !product.hasSerialNumber) {
+                throw new BusinessError("Este producto no lleva número de serie", 400);
+            }
+            const serials = await resolveScannedSerials(productId, serialNumbers, session);
+
             await updateProductStock(productId, -quantity, quantity, session);
 
             const [doc] = await PendingSaleModel.create(
@@ -52,6 +86,7 @@ export async function createPendingSale(data: unknown, createdBy: string) {
                         quantity,
                         scannedCode: normalizeScanCode(scannedCode),
                         notes,
+                        serials,
                         createdBy,
                     },
                 ],
