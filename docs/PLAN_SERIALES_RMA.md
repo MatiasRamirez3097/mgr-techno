@@ -95,6 +95,10 @@
 
 ### PR 5: RMA con el proveedor
 
+- **Garantía del proveedor**: es un dato del proveedor, no del producto. El mismo producto puede tener distinta garantía según a quién se compró.
+  - `Supplier.warrantyMonths`: plazo general de cada proveedor, editable desde una pantalla de proveedores (hoy no existe).
+  - Override opcional en cada ítem de la compra, para cuando un proveedor da otro plazo en ciertas marcas o productos.
+  - La garantía de cada serial corre desde la recepción de su compra, con el plazo del ítem si lo tiene, o si no el del proveedor.
 - **Envío al proveedor**: el proveedor se toma de la compra del serial. Se registra la fecha y la guía o remito.
 - **Resultados posibles**:
   - **reparado**: vuelve el mismo serial;
