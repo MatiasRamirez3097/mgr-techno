@@ -34,6 +34,8 @@ export interface RmaCaseDTO {
     resolution: RmaResolution | null;
     resolutionNote: string;
     unitDestination: RmaUnitDestination | null;
+    // Pedido sin cargo con el reemplazo
+    replacementOrderId: string | null;
     receivedAt: string | null;
     resolvedAt: string | null;
     closedAt: string | null;

@@ -19,6 +19,11 @@ export async function validateVoucherGeneration({
     |------------------------------------------------------------------
     */
 
+    // Reemplazo sin cargo por garantía: la venta original ya está facturada
+    if (order.source === "rma" && (type === "fiscal_invoice" || type === "credit_note" || type === "debit_note")) {
+        throw new Error("Los reemplazos por garantía no se facturan: la venta original ya tiene su factura");
+    }
+
     if (type === "fiscal_invoice") {
         if (order.paymentStatus !== "paid") {
             throw new Error("Cannot generate fiscal invoice for unpaid order");

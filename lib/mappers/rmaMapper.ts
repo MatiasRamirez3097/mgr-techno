@@ -27,6 +27,7 @@ export interface RmaCaseDoc {
     resolution?: RmaResolution | null;
     resolutionNote?: string;
     unitDestination?: RmaUnitDestination | null;
+    replacementOrderId?: Types.ObjectId | null;
     receivedAt?: Date | null;
     resolvedAt?: Date | null;
     closedAt?: Date | null;
@@ -71,6 +72,7 @@ export function mapRmaCaseToDTO(doc: RmaCaseDoc, now: Date = new Date()): RmaCas
         resolution: doc.resolution ?? null,
         resolutionNote: doc.resolutionNote ?? "",
         unitDestination: doc.unitDestination ?? null,
+        replacementOrderId: id(doc.replacementOrderId),
         receivedAt: iso(doc.receivedAt),
         resolvedAt: iso(doc.resolvedAt),
         closedAt: iso(doc.closedAt),

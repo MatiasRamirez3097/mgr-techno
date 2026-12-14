@@ -52,6 +52,8 @@ const RmaCaseSchema = new Schema(
         resolution: { type: String, enum: [...RMA_RESOLUTIONS, null], default: null },
         resolutionNote: { type: String, default: "" },
         unitDestination: { type: String, enum: [...RMA_UNIT_DESTINATIONS, null], default: null },
+        // Pedido sin cargo con el producto de reemplazo (source "rma")
+        replacementOrderId: { type: Schema.Types.ObjectId, ref: "Order", default: null },
 
         receivedAt: { type: Date, default: null },
         resolvedAt: { type: Date, default: null },

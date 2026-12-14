@@ -130,6 +130,20 @@ export default async function AdminOrderDetailPage({
                 }
             />
 
+            {order.source === "rma" && (
+                <p className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+                    Reemplazo sin cargo por garantía: no se factura y no cuenta en los reportes de ventas.
+                    {order.rmaCaseId && (
+                        <>
+                            {" "}
+                            <Link href={`/admin/rma/${order.rmaCaseId}`} className="font-semibold underline">
+                                Ver el caso
+                            </Link>
+                        </>
+                    )}
+                </p>
+            )}
+
             {/* Resumen rápido: lo que más se mira al abrir una venta */}
             <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
