@@ -19,6 +19,17 @@ const PendingSaleSchema = new Schema(
             index: true,
         },
         notes: { type: String, default: "" },
+        // Seriales escaneados al vender (opcional): se preseleccionan al asignar inventario al pedido
+        serials: {
+            type: [
+                {
+                    _id: false,
+                    inventoryItemId: { type: Schema.Types.ObjectId, ref: "InventoryItem", required: true },
+                    serialNumber: { type: String, required: true },
+                },
+            ],
+            default: [],
+        },
         createdBy: { type: String, default: "" },
         resolvedBy: { type: String, default: "" },
         resolvedAt: { type: Date, default: null },

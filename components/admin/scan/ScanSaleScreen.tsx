@@ -207,10 +207,23 @@ function ConfirmSale({
 }) {
     const [quantity, setQuantity] = useState(1);
     const [notes, setNotes] = useState("");
+    // Seriales opcionales, uno por unidad (sólo productos serializados)
+    const [serials, setSerials] = useState<string[]>([""]);
+    const [scanningSerial, setScanningSerial] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const isBundle = product.type === "bundle";
+
+    const changeQuantity = (next: number) => {
+        const value = Math.min(100, Math.max(1, next));
+        setQuantity(value);
+        setSerials((prev) => (prev.length >= value ? prev : [...prev, ...Array(value - prev.length).fill("")]));
+        if (scanningSerial !== null && scanningSerial >= value) setScanningSerial(null);
+    };
+
+    const setSerialAt = (index: number, value: string) =>
+        setSerials((prev) => prev.map((s, i) => (i === index ? value.trim() : s)));
     const notEnoughStock = quantity > product.availableStock;
 
     const submit = async () => {
@@ -221,7 +234,15 @@ function ConfirmSale({
                 await fetch("/api/admin/pending-sales", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ productId: product.id, quantity, scannedCode: code, notes }),
+                    body: JSON.stringify({
+                        productId: product.id,
+                        quantity,
+                        scannedCode: code,
+                        notes,
+                        serialNumbers: product.hasSerialNumber
+                            ? serials.slice(0, quantity).map((s) => s.trim()).filter(Boolean)
+                            : [],
+                    }),
                 }),
             );
             onRegistered(data);
@@ -253,7 +274,7 @@ function ConfirmSale({
                         <button
                             type="button"
                             className={`${buttonClass.secondary} h-12 w-12 text-xl`}
-                            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                            onClick={() => changeQuantity(quantity - 1)}
                             disabled={quantity <= 1}
                             aria-label="Restar uno"
                         >
@@ -263,12 +284,54 @@ function ConfirmSale({
                         <button
                             type="button"
                             className={`${buttonClass.secondary} h-12 w-12 text-xl`}
-                            onClick={() => setQuantity((q) => Math.min(100, q + 1))}
+                            onClick={() => changeQuantity(quantity + 1)}
                             aria-label="Sumar uno"
                         >
                             +
                         </button>
                     </div>
+
+                    {product.hasSerialNumber && (
+                        <div className="mt-4">
+                            <p className={labelClass}>Seriales (opcional)</p>
+                            <p className="mb-2 text-xs text-gray-500">
+                                Si los cargás ahora, quedan elegidos al asignar el inventario del pedido.
+                            </p>
+                            {scanningSerial !== null && (
+                                <div className="mb-2">
+                                    <CameraScanner
+                                        active
+                                        onDetected={(value) => {
+                                            setSerialAt(scanningSerial, value);
+                                            setScanningSerial(null);
+                                        }}
+                                    />
+                                </div>
+                            )}
+                            <div className="flex flex-col gap-2">
+                                {serials.slice(0, quantity).map((serial, i) => (
+                                    <div key={i} className="flex gap-2">
+                                        <input
+                                            className={`${inputClass} font-mono`}
+                                            value={serial}
+                                            onChange={(e) => setSerialAt(i, e.target.value)}
+                                            placeholder={`Serial ${quantity > 1 ? i + 1 : ""}`.trim()}
+                                            autoCapitalize="characters"
+                                            autoCorrect="off"
+                                            aria-label={`Serial ${i + 1}`}
+                                        />
+                                        <button
+                                            type="button"
+                                            className={buttonClass.secondary}
+                                            onClick={() => setScanningSerial(scanningSerial === i ? null : i)}
+                                        >
+                                            {scanningSerial === i ? "Cerrar" : "Escanear"}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     <input
                         className={`${inputClass} mt-4`}
@@ -420,6 +483,9 @@ function RecentList({ sales, onDiscard }: { sales: PendingSaleDTO[]; onDiscard: 
                                 {sale.createdBy ? ` · ${sale.createdBy}` : ""}
                                 {sale.notes ? ` · ${sale.notes}` : ""}
                             </p>
+                            {sale.serialNumbers.length > 0 && (
+                                <p className="truncate font-mono text-xs text-gray-400">S/N: {sale.serialNumbers.join(", ")}</p>
+                            )}
                         </div>
                         <button type="button" className={buttonClass.ghost} onClick={() => onDiscard(sale)}>
                             Descartar

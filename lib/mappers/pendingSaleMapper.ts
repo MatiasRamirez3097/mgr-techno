@@ -13,6 +13,7 @@ export function mapPendingSaleToDTO(doc: PendingSaleDoc): PendingSaleDTO {
         scannedCode: doc.scannedCode ?? "",
         status: doc.status ?? "pending",
         notes: doc.notes ?? "",
+        serialNumbers: (doc.serials ?? []).map((s) => s.serialNumber),
         createdBy: doc.createdBy ?? "",
         resolvedBy: doc.resolvedBy ?? "",
         resolvedAt: toIso(doc.resolvedAt),

@@ -220,6 +220,11 @@ function PendingTab({ pending }: { pending: PendingSaleInboxItemDTO[] }) {
                                             {sale.createdBy ? ` · ${sale.createdBy}` : ""}
                                             {sale.notes ? ` · ${sale.notes}` : ""}
                                         </span>
+                                        {sale.serialNumbers.length > 0 && (
+                                            <span className="block font-mono text-xs text-gray-400">
+                                                S/N: {sale.serialNumbers.join(", ")}
+                                            </span>
+                                        )}
                                     </span>
                                 </label>
                                 {isSelected && (

@@ -9,6 +9,7 @@ export interface PendingSaleDoc {
     scannedCode?: string;
     status: "pending" | "converted" | "discarded";
     notes?: string;
+    serials?: { inventoryItemId: Types.ObjectId; serialNumber: string }[];
     createdBy?: string;
     resolvedBy?: string;
     resolvedAt?: Date | null;
@@ -29,4 +30,5 @@ export interface ProductCodeLookupDoc {
     availableStock?: number;
     effectivePrice?: number;
     type?: string;
+    hasSerialNumber?: boolean;
 }

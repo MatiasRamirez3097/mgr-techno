@@ -10,6 +10,8 @@ export interface PendingSaleDTO {
     scannedCode: string;
     status: PendingSaleStatus;
     notes: string;
+    // Seriales escaneados al vender (opcional)
+    serialNumbers: string[];
     createdBy: string;
     resolvedBy: string;
     resolvedAt: string | null;
@@ -28,6 +30,7 @@ export interface ScannedProductDTO {
     availableStock: number;
     effectivePrice: number;
     type: "simple" | "bundle";
+    hasSerialNumber: boolean;
     // Campos en los que coincidió el código
     matchedFields: ProductCodeField[];
 }
