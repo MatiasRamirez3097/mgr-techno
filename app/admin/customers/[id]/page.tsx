@@ -7,6 +7,8 @@ import {
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 import { ResponsiveTable } from "@/components/admin/ui/ResponsiveTable";
 import { Tabs } from "@/components/admin/ui/Tabs";
+import { SerialList } from "@/components/admin/serials/SerialList";
+import { getCustomerSerials } from "@/services/serials/searchSerials";
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
     pending: {
@@ -52,6 +54,7 @@ export default async function AdminCustomerDetailPage({
     if (!customer) notFound();
 
     const orders = customer.orders as CustomerOrder[];
+    const serials = await getCustomerSerials(id);
     // Sin contar canceladas, fallidas ni devueltas
     const totalSpent = orders
         .filter((o) => !["cancelled", "failed", "refunded"].includes(o.status))
@@ -248,6 +251,14 @@ export default async function AdminCustomerDetailPage({
                                 />
                             )}
                         </section>
+                        ),
+                    },
+                    {
+                        id: "seriales",
+                        label: "Seriales",
+                        badge: serials.length,
+                        content: (
+                            <SerialList serials={serials} empty="No se le vendieron productos con número de serie." />
                         ),
                     },
                 ]}
