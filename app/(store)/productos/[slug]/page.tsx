@@ -23,6 +23,7 @@ import { getProductBySlug as getProductBySlugService } from "@/services/products
 
 import { connectDB } from "@/lib/mongodb";
 import { InventoryItemModel } from "@/models/InventoryItem";
+import { BrandModel, CategoryModel } from "@/models";
 import {
     getOptimizedImageUrl,
     hasOwnProductImage,
@@ -46,7 +47,18 @@ export default async function ProductPage({ params }: Props) {
         notFound();
     }
 
-    const { mercadoPagoSurchargePercent } = await getStoreSettings();
+    const [{ mercadoPagoSurchargePercent }, brandDoc, categoryDoc] =
+        await Promise.all([
+            getStoreSettings(),
+            product.brand
+                ? BrandModel.findById(product.brand).select("name").lean()
+                : null,
+            product.categories?.[0]
+                ? CategoryModel.findById(product.categories[0])
+                      .select("name slug")
+                      .lean()
+                : null,
+        ]);
     const pricing = getPricing(
         {
             regularPrice: product.regularPrice,
@@ -490,13 +502,25 @@ export default async function ProductPage({ params }: Props) {
                 items={[
                     { name: "Inicio", url: "https://mgrtechno.com.ar" },
                     { name: "Productos", url: "https://mgrtechno.com.ar/productos" },
+                    ...(categoryDoc
+                        ? [
+                              {
+                                  name: smartTitleCase(categoryDoc.name),
+                                  url: `https://mgrtechno.com.ar/productos/categoria/${categoryDoc.slug}`,
+                              },
+                          ]
+                        : []),
                     {
                         name: smartTitleCase(product.name),
                         url: `https://mgrtechno.com.ar/productos/${product.slug}`,
                     },
                 ]}
             />
-            <ProductSchema product={product} />
+            <ProductSchema
+                product={product}
+                brandName={brandDoc?.name}
+                categoryName={categoryDoc?.name}
+            />
         </main>
     );
 }

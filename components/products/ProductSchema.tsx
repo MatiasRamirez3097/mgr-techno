@@ -4,11 +4,15 @@ import { getOptimizedImageUrl } from "@/lib/utils/imageUtils";
 
 interface Props {
     product: ProductDTO;
+    /** Nombre de la marca (el DTO trae sólo su id). Sin marca no se informa: inventarla confunde a Google. */
+    brandName?: string;
     categoryName?: string;
-    categorySlug?: string;
 }
 
-export function ProductSchema({ product, categoryName, categorySlug }: Props) {
+/** Plazo de devolución de los Términos y condiciones ("30 días corridos desde la recepción"). */
+const RETURN_DAYS = 30;
+
+export function ProductSchema({ product, brandName, categoryName }: Props) {
     const formattedTitle = smartTitleCase(product.name);
     const cleanDesc = cleanMetaDescription(
         product.shortDescription || product.description,
@@ -28,11 +32,6 @@ export function ProductSchema({ product, categoryName, categorySlug }: Props) {
         (typeof product.availableStock === "number" ? product.availableStock > 0 : true),
     );
 
-    // Determinar marca real
-    const brandName = typeof product.brand === "object" && product.brand !== null
-        ? (product.brand as any).name || "MGR Techno"
-        : (typeof product.brand === "string" && product.brand.trim() ? product.brand : "MGR Techno");
-
     const productUrl = `https://mgrtechno.com.ar/productos/${product.slug}`;
 
     const schema: Record<string, any> = {
@@ -42,13 +41,10 @@ export function ProductSchema({ product, categoryName, categorySlug }: Props) {
         description: cleanDesc,
         image: validImages.length > 0 ? validImages : undefined,
         sku: product.sku || product.id,
-        mpn: product.sku || product.id,
+        mpn: product.mpn || undefined,
         gtin: product.gtin || undefined,
         category: categoryName || undefined,
-        brand: {
-            "@type": "Brand",
-            name: brandName,
-        },
+        brand: brandName ? { "@type": "Brand", name: brandName } : undefined,
         offers: {
             "@type": "Offer",
             url: productUrl,
@@ -67,6 +63,14 @@ export function ProductSchema({ product, categoryName, categorySlug }: Props) {
                 "@type": "Organization",
                 name: "MGR Techno",
                 url: "https://mgrtechno.com.ar",
+            },
+            hasMerchantReturnPolicy: {
+                "@type": "MerchantReturnPolicy",
+                applicableCountry: "AR",
+                returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+                merchantReturnDays: RETURN_DAYS,
+                returnMethod: "https://schema.org/ReturnByMail",
+                merchantReturnLink: "https://mgrtechno.com.ar/cambios-y-devoluciones",
             },
         },
     };
