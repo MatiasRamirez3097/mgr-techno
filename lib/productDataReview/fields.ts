@@ -1,4 +1,4 @@
-// Campos que revisa la tarea programada de datos de productos (tools/product-data-review) y
+// Campos que revisa la tarea programada de datos de productos (en la nube de Claude) y
 // lógica pura para compararlos y aplicarlos. Peso en kg y medidas en cm: son los de la caja con la
 // que se despacha (los usa la cotización de Andreani), no los del producto.
 

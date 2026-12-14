@@ -4,7 +4,7 @@ import { ZodError } from "zod";
 import { getProductsToReview } from "@/services/productDataReview/getProductsToReview";
 import { submitProductDataReviews } from "@/services/productDataReview/submitProductDataReviews";
 
-// Lo usa la tarea programada de la PC (tools/product-data-review): GET da los próximos productos a
+// Lo usa la tarea programada en la nube de Claude ("Revisión de datos MGR Techno"): GET da los próximos productos a
 // investigar y POST recibe lo encontrado. Está bajo /api/cron para quedar fuera del matcher de
 // proxy.ts; se autentica con `Authorization: Bearer <PRODUCT_DATA_REVIEW_TOKEN>`.
 export const maxDuration = 60;

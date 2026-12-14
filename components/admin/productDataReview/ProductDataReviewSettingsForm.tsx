@@ -44,7 +44,7 @@ export function ProductDataReviewSettingsForm({ initialSettings }: { initialSett
             <div>
                 <h2 className="text-lg font-semibold text-white">Revisión de datos de productos</h2>
                 <p className="text-sm text-gray-400 mt-1">
-                    Peso, medidas, GTIN, MPN y marca que investiga la tarea programada de la PC.
+                    Peso, medidas, GTIN, MPN y marca que investiga la tarea programada en la nube de Claude.
                 </p>
             </div>
 

@@ -58,7 +58,7 @@ export const StoreSettingsSchema = new Schema(
         },
         // Visitas: resumen diario de ayer en Discord
         analyticsDigestEnabled: { type: Boolean, default: true },
-        // Revisión de datos de productos (tools/product-data-review): si lo que propone la tarea
+        // Revisión de datos de productos (tarea en la nube de Claude): si lo que propone la tarea
         // espera aprobación en el panel. Apagado se aplica solo, salvo lo de confianza baja.
         productDataReviewRequiresApproval: { type: Boolean, default: true },
     },

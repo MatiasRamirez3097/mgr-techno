@@ -45,7 +45,7 @@ export default async function ProductDataReviewPage({ searchParams }: Props) {
         <div className="max-w-5xl">
             <AdminPageHeader
                 title="Revisión de datos"
-                description="Peso, medidas de la caja, GTIN, MPN y marca que investiga la tarea programada de la PC (tools/product-data-review)."
+                description="Peso, medidas de la caja, GTIN, MPN y marca que investiga la tarea programada en la nube de Claude."
             />
 
             <div className={`${cardClass} mb-6 flex flex-col gap-1 p-4 text-sm text-gray-300`}>

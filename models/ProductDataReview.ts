@@ -20,7 +20,7 @@ const ValuesSchema = new Schema(
 );
 
 /**
- * Propuesta de la tarea programada que investiga datos de productos (tools/product-data-review).
+ * Propuesta de la tarea programada en la nube de Claude que investiga datos de productos.
  * Si la configuración exige aprobación queda `pending` hasta que se elige, campo por campo, si se
  * usa el valor nuevo o se conserva el anterior; si no, se aplica al recibirla (salvo confianza baja).
  */

@@ -129,7 +129,7 @@ export const ProductSchema = new Schema(
             index: true, // Clave para excluir rápido en las consultas del Feed XML
         },
 
-        // Última vez que la tarea de revisión de datos (tools/product-data-review) lo investigó;
+        // Última vez que la tarea de revisión de datos (en la nube de Claude) lo investigó;
         // sin valor, está en la cola. "Revisar de nuevo" lo borra.
         dataReviewedAt: { type: Date, default: null, index: true },
 

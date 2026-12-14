@@ -6,7 +6,7 @@ const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Id de producto inválido")
 // Topes generosos: un gabinete grande ronda 60 cm y 15 kg; más que esto es un error de unidad
 const centimeters = z.number().positive().max(300);
 
-/** Lo que manda la tarea programada (tools/product-data-review) por cada producto investigado. */
+/** Lo que manda la tarea programada (en la nube de Claude) por cada producto investigado. */
 export const productDataProposalSchema = z.object({
     productId: objectId,
     weight: z.number().positive().max(100).optional(),
