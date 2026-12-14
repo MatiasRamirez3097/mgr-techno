@@ -40,13 +40,17 @@ Si funciona, imprime algo como `Importada: 3025 artículos, 0 con cambio de prec
 
 ## Crear la tarea programada (Windows)
 
-En una terminal, desde la raíz del repo (ajustá la ruta si el repo está en otra carpeta):
+En PowerShell **como administrador** (ajustá la ruta si el repo está en otra carpeta):
 
 ```
-schtasks /Create /SC HOURLY /TN "MGR Techno - Lista AIR" /TR "C:\Proyectos\mgr-techno\tools\air-upload\run.cmd" /F
+powershell -ExecutionPolicy Bypass -File C:\Proyectos\mgr-techno\tools\air-upload\install-task.ps1
 ```
+
+`install-task.ps1` crea la tarea, o la corrige si ya existe:
 
 - Corre cada hora mientras tu usuario tiene la sesión iniciada. Para que corra aunque no hayas iniciado sesión, abrí la tarea en el Programador de tareas y elegí "Ejecutar tanto si el usuario inició sesión como si no".
+- Si la PC estaba apagada a la hora programada, corre apenas se prende. Sin esto, una tarea diaria que no encuentra la PC prendida a su hora pierde el día entero.
+- Si una ejecución se cuelga, se corta a los 15 minutos. Mientras una ejecución sigue abierta, Windows rechaza las siguientes con el código `0x800710E0`.
 - El resultado de cada ejecución se agrega a `tools/air-upload/air-upload.log`.
 - Para probarla ya: `schtasks /Run /TN "MGR Techno - Lista AIR"`.
 - Para borrarla: `schtasks /Delete /TN "MGR Techno - Lista AIR" /F`.
