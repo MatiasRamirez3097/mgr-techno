@@ -46,3 +46,27 @@ export const addRmaNoteSchema = z.object({
 });
 
 export type CreateRmaCaseInput = z.infer<typeof createRmaCaseSchema>;
+
+/** Solicitud desde la tienda: el cliente se identifica con su documento. */
+export const storeRmaRequestSchema = z
+    .object({
+        name: z.string().trim().min(3, "Ingresá tu nombre").max(200),
+        document: z.string().trim().min(6, "Ingresá tu DNI o CUIT").max(20),
+        email: z.email("Email inválido").max(200),
+        phone: z.string().trim().min(6, "Ingresá un teléfono").max(50),
+        orderRef: z.string().trim().max(30).optional().default(""),
+        serialNumber: z.string().trim().max(100).optional().default(""),
+        productName: z.string().trim().max(200).optional().default(""),
+        issue: z.string().trim().min(20, "Contanos un poco más de la falla (al menos 20 caracteres)").max(3000),
+        // Trampa para bots: tiene que venir vacío
+        website: z.string().max(0).optional().default(""),
+    })
+    .refine((d) => d.orderRef || d.serialNumber || d.productName, {
+        message: "Indicá el número de pedido, el número de serie o el producto",
+        path: ["orderRef"],
+    });
+
+export const publicRmaStatusSchema = z.object({
+    number: z.string().trim().max(20),
+    document: z.string().trim().min(6).max(20),
+});
