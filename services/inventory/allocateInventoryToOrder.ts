@@ -3,6 +3,7 @@
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { OrderModel, ProductModel, InventoryItemModel } from "@/models";
+import { recordSerialEventsByIds } from "@/services/serials/recordSerialEvents";
 
 type AllocationInput = {
     orderItemIndex?: number;
@@ -18,6 +19,7 @@ type AllocationInput = {
 export async function allocateInventoryToOrder(
     orderId: string,
     items: AllocationInput[],
+    actor = "",
 ) {
     await connectDB();
 
@@ -25,6 +27,9 @@ export async function allocateInventoryToOrder(
 
     try {
         await session.withTransaction(async () => {
+            // Unidades con serial que quedan vendidas en este pedido (para el historial)
+            const soldSerialIds: unknown[] = [];
+
             const order = await OrderModel.findById(orderId).session(session);
 
             if (!order) {
@@ -135,6 +140,7 @@ export async function allocateInventoryToOrder(
                             );
                         }
 
+                        soldSerialIds.push(...inventoryIds);
                         await InventoryItemModel.updateMany(
                             { _id: { $in: inventoryIds } },
                             {
@@ -254,6 +260,7 @@ export async function allocateInventoryToOrder(
                             );
                         }
 
+                        soldSerialIds.push(...inventoryIds);
                         await InventoryItemModel.updateMany(
                             { _id: { $in: inventoryIds } },
                             {
@@ -309,6 +316,7 @@ export async function allocateInventoryToOrder(
                         const preAllocatedIds = orderItem.allocations.map(
                             (a: any) => a.inventoryItemId,
                         );
+                        soldSerialIds.push(...preAllocatedIds);
                         await InventoryItemModel.updateMany(
                             { _id: { $in: preAllocatedIds } },
                             {
@@ -346,6 +354,12 @@ export async function allocateInventoryToOrder(
             order.markModified("items");
 
             await order.save({ session });
+
+            await recordSerialEventsByIds(
+                soldSerialIds as string[],
+                { type: "allocated", orderId: order._id, actor, at: order.inventoryAllocatedAt },
+                session,
+            );
         });
     } finally {
         session.endSession();

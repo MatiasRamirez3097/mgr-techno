@@ -11,6 +11,7 @@ import {
 } from "@/lib/email";
 
 import { reverseInventoryAllocation } from "@/services/inventory/reverseInventoryAllocation";
+import { getAdminActor } from "@/app/api/admin/pending-sales/adminSession";
 import { updateProductStock } from "@/services/products/updateProductStock";
 import { getShippingSettings } from "@/services/settings/getShippingSettings";
 import {
@@ -116,7 +117,7 @@ export async function PUT(
 
             if (!wasCancelled && willBeCancelled) {
                 if (order.inventoryAllocatedAt) {
-                    await reverseInventoryAllocation(order.id, session);
+                    await reverseInventoryAllocation(order.id, session, (await getAdminActor()) ?? "");
                 } else {
                     for (const item of order.items) {
                         await updateProductStock(

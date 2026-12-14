@@ -6,6 +6,7 @@ import Link from "next/link";
 import { StickyActionBar } from "@/components/admin/ui/StickyActionBar";
 import { buttonClass } from "@/components/admin/ui/styles";
 import type { PurchaseDTO } from "@/types/shared/purchase";
+import { normalizeSerial } from "@/lib/inventory/serial";
 
 interface Props {
     purchase: PurchaseDTO;
@@ -29,6 +30,8 @@ export function ReceivePurchaseForm({ purchase }: Props) {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+    // Seriales que ya estaban cargados en otro producto: se recibe igual, pero se avisa
+    const [warnings, setWarnings] = useState<string[]>([]);
 
     const initialItems: ReceiveItemState[] = purchase.items.map((item) => {
         const prodObj =
@@ -122,6 +125,7 @@ export function ReceivePurchaseForm({ purchase }: Props) {
     const handleSubmit = async () => {
         setError("");
         setSuccess("");
+        setWarnings([]);
 
         if (totalToReceive <= 0) {
             setError("Debe ingresar al menos una unidad para recepcionar.");
@@ -129,9 +133,10 @@ export function ReceivePurchaseForm({ purchase }: Props) {
         }
 
         // Validaciones en cliente
-        const seenSerials = new Set<string>();
-
         for (const item of items) {
+            // El serial es único por producto
+            const seenSerials = new Set<string>();
+
             if (item.receiveQuantity < 0) {
                 setError(`Cantidad inválida en "${item.name}"`);
                 return;
@@ -154,11 +159,12 @@ export function ReceivePurchaseForm({ purchase }: Props) {
                 }
 
                 for (const s of filled) {
-                    if (seenSerials.has(s.toLowerCase())) {
-                        setError(`El número de serie "${s}" está repetido en el formulario.`);
+                    const key = normalizeSerial(s);
+                    if (seenSerials.has(key)) {
+                        setError(`El número de serie "${s}" está repetido en "${item.name}".`);
                         return;
                     }
-                    seenSerials.add(s.toLowerCase());
+                    seenSerials.add(key);
                 }
             }
 
@@ -208,6 +214,13 @@ export function ReceivePurchaseForm({ purchase }: Props) {
             }
 
             setSuccess("Recepción registrada con éxito.");
+            const receivedWarnings: string[] = data.data?.warnings ?? [];
+            if (receivedWarnings.length > 0) {
+                // Quedarse en la pantalla para que se lean los avisos
+                setWarnings(receivedWarnings);
+                router.refresh();
+                return;
+            }
             router.push(`/admin/purchases/${purchase.id}`);
             router.refresh();
         } catch (err: unknown) {
@@ -418,6 +431,17 @@ export function ReceivePurchaseForm({ purchase }: Props) {
                 </div>
             )}
 
+            {warnings.length > 0 && (
+                <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-sm space-y-1">
+                    <p className="font-semibold">Revisá estos seriales:</p>
+                    <ul className="list-disc pl-5">
+                        {warnings.map((w) => (
+                            <li key={w}>{w}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
             {/* Confirmar siempre a mano, aunque la compra tenga muchos productos */}
             <StickyActionBar
                 info={
@@ -433,7 +457,7 @@ export function ReceivePurchaseForm({ purchase }: Props) {
                 <button
                     type="button"
                     onClick={handleSubmit}
-                    disabled={submitting || totalToReceive <= 0}
+                    disabled={submitting || totalToReceive <= 0 || Boolean(success)}
                     className={`${buttonClass.primary} bg-emerald-600 hover:bg-emerald-500`}
                 >
                     {submitting ? "Procesando ingreso..." : `Confirmar recepción (${totalToReceive} u.)`}
