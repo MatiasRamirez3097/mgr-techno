@@ -17,9 +17,12 @@ async function buildProductSuggestion(
         : `${orderItemIndex}::${orderProductId}`;
 
     if (targetProduct.hasSerialNumber) {
+        // Sólo unidades con serial: el stock por lote que quedó de antes de serializar el
+        // producto se convierte desde la ficha de seriales ("Cargar seriales")
         const inventoryItems = await InventoryItemModel.find({
             productId: targetProduct._id,
             status: "available",
+            serialNumber: { $type: "string", $ne: "" },
         })
             .sort({ createdAt: 1 })
             .lean();

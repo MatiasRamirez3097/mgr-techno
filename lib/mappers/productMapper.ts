@@ -30,6 +30,7 @@ export function mapProductToDTO(product: ProductDB): ProductDTO {
                 : "draft",
         taxRate: product.taxRate || null,
         weight: product.weight || 0,
+        warrantyMonths: product.warrantyMonths ?? null,
         dimensions: {
             height: product.dimensions?.height || 0,
             length: product.dimensions?.length || 0,

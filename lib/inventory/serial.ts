@@ -38,6 +38,7 @@ export const SERIAL_EVENT_TYPES = [
     "edited",
     "marked_defective",
     "marked_available",
+    "registered",
 ] as const;
 
 export type SerialEventType = (typeof SERIAL_EVENT_TYPES)[number];
@@ -49,6 +50,7 @@ export const SERIAL_EVENT_LABELS: Record<SerialEventType, string> = {
     edited: "Serial corregido",
     marked_defective: "Marcado defectuoso",
     marked_available: "Vuelto a disponible",
+    registered: "Serial cargado sobre stock existente",
 };
 
 export const SERIAL_STATUS_META: Record<string, { label: string; color: string }> = {

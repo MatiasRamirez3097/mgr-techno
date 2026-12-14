@@ -54,4 +54,13 @@ export interface SerialTraceDTO {
         invoices: { type: string; number: string; url: string | null }[];
     } | null;
     events: SerialEventDTO[];
+    // Garantía al cliente (sólo si se vendió)
+    warranty: {
+        months: number;
+        source: "product" | "default";
+        startsAt: string;
+        expiresAt: string;
+        active: boolean;
+        daysLeft: number;
+    } | null;
 }

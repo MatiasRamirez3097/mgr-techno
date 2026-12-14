@@ -3,6 +3,7 @@ import { cardClass } from "@/components/admin/ui/styles";
 import { getOrderStatusMeta } from "@/components/admin/orders/orderStatusMeta";
 import { SERIAL_EVENT_LABELS } from "@/lib/inventory/serial";
 import { SerialStatusBadge } from "./SerialStatusBadge";
+import { SerialActions } from "./SerialActions";
 import type { SerialTraceDTO } from "@/types/shared/serial";
 
 const date = (iso: string | null) =>
@@ -58,6 +59,9 @@ export function SerialTrace({ trace }: { trace: SerialTraceDTO }) {
                     {trace.defectDescription && (
                         <p className="text-xs text-red-300">Falla: {trace.defectDescription}</p>
                     )}
+                    <div className="pt-2">
+                        <SerialActions id={trace.id} serialNumber={trace.serialNumber} status={trace.status} />
+                    </div>
                 </div>
             </section>
 
@@ -117,6 +121,19 @@ export function SerialTrace({ trace }: { trace: SerialTraceDTO }) {
                             {order.customerDocument && <Row label="Documento">{order.customerDocument}</Row>}
                             {order.customerEmail && <Row label="Email">{order.customerEmail}</Row>}
                             {order.customerPhone && <Row label="Teléfono">{order.customerPhone}</Row>}
+                            {trace.warranty && (
+                                <Row label="Garantía">
+                                    <span className={trace.warranty.active ? "text-emerald-300" : "text-red-300"}>
+                                        {trace.warranty.active
+                                            ? `Vigente hasta el ${date(trace.warranty.expiresAt)} (${trace.warranty.daysLeft} días)`
+                                            : `Vencida el ${date(trace.warranty.expiresAt)}`}
+                                    </span>
+                                    <span className="block text-xs text-gray-500">
+                                        {trace.warranty.months} meses
+                                        {trace.warranty.source === "default" ? " (por defecto)" : " (del producto)"}
+                                    </span>
+                                </Row>
+                            )}
                             {order.invoices.map((v) => (
                                 <Row key={v.number} label="Comprobante">
                                     {v.url ? (
