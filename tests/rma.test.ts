@@ -5,11 +5,12 @@ import {
     formatRmaNumber,
     getNextRmaStatuses,
     normalizeDocument,
+    normalizeRmaNumber,
     rmaAgeDays,
     suggestedUnitDestination,
 } from "@/lib/rma/rma";
 import { mapRmaCaseToPublicDTO, type RmaCaseDoc } from "@/lib/mappers/rmaMapper";
-import { updateRmaStatusSchema } from "@/lib/validators/rmaSchema";
+import { storeRmaRequestSchema, updateRmaStatusSchema } from "@/lib/validators/rmaSchema";
 
 describe("flujo de estados", () => {
     it("una solicitud se acepta, se recibe o se cancela", () => {
@@ -77,5 +78,32 @@ describe("vista pública", () => {
         expect(dto.events.map((e) => e.text)).toEqual(["", "Ya lo estamos probando", ""]);
         expect(JSON.stringify(dto)).not.toContain("interno");
         expect(JSON.stringify(dto)).not.toContain("x@y.com");
+    });
+});
+
+describe("tienda", () => {
+    const base = {
+        name: "Juan Pérez",
+        document: "30123456",
+        email: "juan@example.com",
+        phone: "3415555555",
+        issue: "No enciende desde ayer, probé con otra fuente",
+    };
+
+    it("pide pedido, serial o producto", () => {
+        expect(storeRmaRequestSchema.safeParse(base).success).toBe(false);
+        expect(storeRmaRequestSchema.safeParse({ ...base, orderRef: "A1B2C3" }).success).toBe(true);
+        expect(storeRmaRequestSchema.safeParse({ ...base, productName: "SSD 1TB" }).success).toBe(true);
+    });
+
+    it("rechaza la trampa para bots completa", () => {
+        expect(storeRmaRequestSchema.safeParse({ ...base, orderRef: "A1", website: "http://x" }).success).toBe(false);
+    });
+
+    it("entiende el número de caso como lo escriba el cliente", () => {
+        expect(normalizeRmaNumber("rma-12")).toBe("RMA-0012");
+        expect(normalizeRmaNumber(" 0012 ")).toBe("RMA-0012");
+        expect(normalizeRmaNumber("RMA-0012")).toBe("RMA-0012");
+        expect(normalizeRmaNumber("RMA-12345")).toBe("RMA-12345");
     });
 });

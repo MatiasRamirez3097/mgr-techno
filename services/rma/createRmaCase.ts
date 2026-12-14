@@ -58,13 +58,13 @@ async function findUnitBySerial(serial: string, productId: string | null) {
 }
 
 /** Datos del caso a partir de lo que se cargó: serial → pedido → cliente y garantía. */
-export async function resolveRmaLinks(input: CreateRmaCaseInput) {
+export async function resolveRmaLinks(input: CreateRmaCaseInput, options: { skipSerialLookup?: boolean } = {}) {
     let inventoryItemId = input.inventoryItemId ?? null;
     let orderId = input.orderId ?? null;
     let productId = input.productId ?? null;
     let serialNumber = input.serialNumber;
 
-    if (!inventoryItemId && input.serialNumber) {
+    if (!inventoryItemId && input.serialNumber && !options.skipSerialLookup) {
         const unit = await findUnitBySerial(input.serialNumber, productId);
         if (unit) inventoryItemId = String(unit._id);
     }
@@ -138,13 +138,19 @@ export async function resolveRmaLinks(input: CreateRmaCaseInput) {
  * Abre un caso de RMA. Desde la tienda queda "requested"; desde el panel, "open" o
  * "received" si el equipo ya está en el local (la unidad pasa a estado "rma").
  */
-export async function createRmaCase(data: unknown, actor: string, origin: "store" | "admin") {
+export async function createRmaCase(
+    data: unknown,
+    actor: string,
+    origin: "store" | "admin",
+    // Desde la tienda el serial tipeado no se vincula sin verificar al dueño (ver createStoreRmaRequest)
+    options: { skipSerialLookup?: boolean } = {},
+) {
     const parsed = createRmaCaseSchema.safeParse(data);
     if (!parsed.success) throw new BusinessError(parsed.error.issues[0]?.message || "Datos inválidos", 400);
     const input = parsed.data;
 
     await connectDB();
-    const links = await resolveRmaLinks(input);
+    const links = await resolveRmaLinks(input, options);
     if (!links.productName) throw new BusinessError("Indicá el producto", 400);
     if (!links.customer.name) throw new BusinessError("Indicá el nombre del cliente", 400);
 

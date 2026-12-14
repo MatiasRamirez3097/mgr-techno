@@ -109,6 +109,14 @@ export function formatRmaNumber(seq: number): string {
     return `RMA-${String(seq).padStart(4, "0")}`;
 }
 
+/** Número de caso como lo escriba el cliente: "rma-12", "12" o "0012" → "RMA-0012". */
+export function normalizeRmaNumber(value: string): string {
+    const clean = value.toUpperCase().replace(/\s+/g, "");
+    if (/^RMA-\d+$/.test(clean)) return formatRmaNumber(Number(clean.slice(4)));
+    if (/^\d+$/.test(clean)) return formatRmaNumber(Number(clean));
+    return clean;
+}
+
 /** Documento sin puntos, guiones ni espacios, para comparar lo que escribe el cliente. */
 export function normalizeDocument(value: string | null | undefined): string {
     return (value ?? "").replace(/[^0-9a-z]/gi, "").toUpperCase();

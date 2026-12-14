@@ -123,10 +123,13 @@ export default function ReturnsPage() {
                     </div>
 
                     <p className="text-gray-400 leading-relaxed">
-                        Contactanos por WhatsApp indicando tu número de orden y
-                        detallando el problema. Te pediremos fotos o videos del
-                        componente para hacer un diagnóstico inicial antes de
-                        que lo envíes.
+                        Cargá la solicitud online con tu número de pedido o el
+                        número de serie y contanos qué falla tiene. Te damos un
+                        número de caso para seguir el estado.{" "}
+                        <Link href="/garantia" className="text-brand hover:underline">
+                            Ver cómo pedir la garantía
+                        </Link>
+                        .
                     </p>
                 </div>
 

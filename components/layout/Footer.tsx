@@ -58,6 +58,7 @@ const LINKS = {
         { label: "Métodos de pago", href: "/metodos-de-pago" },
         { label: "Envíos", href: "/envios" },
         { label: "Cambios y devoluciones", href: "/cambios-y-devoluciones" },
+        { label: "Garantía", href: "/garantia" },
     ],
     "Mi cuenta": [
         { label: "Iniciar sesión", href: "/login" },
