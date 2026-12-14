@@ -56,6 +56,7 @@ type LeanEvent = {
     note?: string;
     orderId?: unknown;
     purchaseId?: unknown;
+    rmaId?: unknown;
     reconstructed?: boolean;
 };
 
@@ -173,6 +174,7 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
             note: e.note ?? "",
             orderId: e.orderId ? String(e.orderId) : null,
             purchaseId: e.purchaseId ? String(e.purchaseId) : null,
+            rmaId: e.rmaId ? String(e.rmaId) : null,
             reconstructed: Boolean(e.reconstructed),
         })),
     };

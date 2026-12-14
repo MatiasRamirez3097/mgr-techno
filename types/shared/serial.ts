@@ -1,6 +1,6 @@
 import type { SerialEventType } from "@/lib/inventory/serial";
 
-export type SerialStatus = "available" | "reserved" | "sold" | "defective";
+export type SerialStatus = "available" | "reserved" | "sold" | "defective" | "rma";
 
 export interface SerialSummaryDTO {
     id: string;
@@ -20,6 +20,7 @@ export interface SerialEventDTO {
     note: string;
     orderId: string | null;
     purchaseId: string | null;
+    rmaId: string | null;
     reconstructed: boolean;
 }
 

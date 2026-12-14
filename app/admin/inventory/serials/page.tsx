@@ -11,6 +11,13 @@ import { getSerialMigrationStatus } from "@/services/serials/migrateSerialHistor
 import { getProductSerials, searchSerials } from "@/services/serials/searchSerials";
 import { countUnserializedUnits } from "@/services/serials/updateSerial";
 import { RegisterSerialsForm } from "@/components/admin/serials/RegisterSerialsForm";
+import { getRmaCasesFor } from "@/services/rma/listRmaCases";
+import type { SerialTraceDTO } from "@/types/shared/serial";
+
+async function TraceWithRma({ trace }: { trace: SerialTraceDTO }) {
+    const rmaCases = await getRmaCasesFor({ inventoryItemId: trace.id });
+    return <SerialTrace trace={trace} rmaCases={rmaCases} />;
+}
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Seriales" };
@@ -43,12 +50,12 @@ export default async function SerialsPage({ searchParams }: Props) {
 
     if (id) {
         const trace = await getSerialTrace(id);
-        content = trace ? <SerialTrace trace={trace} /> : <p className="text-sm text-gray-400">Serial no encontrado.</p>;
+        content = trace ? <TraceWithRma trace={trace} /> : <p className="text-sm text-gray-400">Serial no encontrado.</p>;
     } else if (query) {
         const results = await searchSerials(query);
         const trace = results.length === 1 ? await getSerialTrace(results[0].id) : null;
         content = trace ? (
-            <SerialTrace trace={trace} />
+            <TraceWithRma trace={trace} />
         ) : (
             <SerialList serials={results} empty={`No hay seriales que coincidan con "${query}".`} />
         );
