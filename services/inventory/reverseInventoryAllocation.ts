@@ -2,10 +2,12 @@ import { ClientSession } from "mongoose";
 
 import { InventoryItemModel, OrderModel, ProductModel } from "@/models";
 import { recalculateBundlesForProducts } from "@/services/products/recalculateBundlesStock";
+import { recordSerialEventsByIds } from "@/services/serials/recordSerialEvents";
 
 export async function reverseInventoryAllocation(
     orderId: string,
     session: ClientSession,
+    actor = "",
 ) {
     const order = await OrderModel.findById(orderId).session(session);
 
@@ -18,6 +20,8 @@ export async function reverseInventoryAllocation(
     }
 
     const affectedProductIds = new Set<string>();
+    // Unidades con serial que vuelven al stock: el historial guarda de qué pedido salieron
+    const revertedSerialIds: unknown[] = [];
 
     for (const item of order.items as any[]) {
         const product = await ProductModel.findById(item.productId).session(
@@ -48,6 +52,7 @@ export async function reverseInventoryAllocation(
                     await ProductModel.findById(compProductId).session(session);
 
                 if (compProduct?.hasSerialNumber || invItem.serialNumber) {
+                    revertedSerialIds.push(invItem._id);
                     await InventoryItemModel.updateOne(
                         { _id: invItem._id },
                         {
@@ -118,6 +123,7 @@ export async function reverseInventoryAllocation(
                     `Error revirtiendo seriales de ${product.name}`,
                 );
             }
+            revertedSerialIds.push(...inventoryIds);
         } else {
             for (const allocation of item.allocations) {
                 const updated = await InventoryItemModel.updateOne(
@@ -174,5 +180,11 @@ export async function reverseInventoryAllocation(
     order.inventoryAllocatedAt = null;
 
     await order.save({ session });
+
+    await recordSerialEventsByIds(
+        revertedSerialIds as string[],
+        { type: "allocation_reverted", orderId: order._id, actor },
+        session,
+    );
 }
 

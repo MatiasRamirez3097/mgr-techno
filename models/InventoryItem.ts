@@ -1,4 +1,5 @@
 import { Schema, model, models } from "mongoose";
+import { normalizeSerial } from "@/lib/inventory/serial";
 
 export const InventoryItemSchema = new Schema(
     {
@@ -8,11 +9,10 @@ export const InventoryItemSchema = new Schema(
             index: true,
             required: true,
         },
+        // Único por producto (índice compuesto sobre serialNormalized, más abajo): fabricantes
+        // distintos pueden repetir seriales cortos.
         serialNumber: {
             type: String,
-            index: true,
-            sparse: true,
-            unique: true,
             validate: {
                 validator: async function (value: string | undefined) {
                     // Si el producto requiere serial, debe tenerlo
@@ -27,6 +27,12 @@ export const InventoryItemSchema = new Schema(
                 message:
                     "serialNumber es requerido para productos que lo necesitan",
             },
+        },
+
+        // Mayúsculas, sin espacios ni símbolos (lib/inventory/serial.ts): para comparar y buscar
+        serialNormalized: {
+            type: String,
+            default: undefined,
         },
 
         // ========================================
@@ -81,7 +87,22 @@ export const InventoryItemSchema = new Schema(
 );
 
 InventoryItemSchema.index({ productId: 1, status: 1 });
-InventoryItemSchema.index({ productId: 1, serialNumber: 1 }); // Para búsquedas específicas
+InventoryItemSchema.index(
+    { productId: 1, serialNormalized: 1 },
+    { unique: true, partialFilterExpression: { serialNormalized: { $type: "string" } } },
+);
+// Búsqueda por serial sin saber el producto (exacta o por prefijo)
+InventoryItemSchema.index(
+    { serialNormalized: 1 },
+    { partialFilterExpression: { serialNormalized: { $type: "string" } } },
+);
+
+InventoryItemSchema.pre("validate", function () {
+    if (this.serialNumber) {
+        this.serialNumber = this.serialNumber.trim();
+        this.serialNormalized = normalizeSerial(this.serialNumber) || undefined;
+    }
+});
 // VALIDACIONES
 /*InventoryItemSchema.pre("save", async function (next) {
     const product = await model("Product").findById(this.productId);

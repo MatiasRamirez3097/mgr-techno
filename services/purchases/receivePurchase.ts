@@ -5,8 +5,10 @@ import { InventoryItemModel } from "@/models/InventoryItem";
 import { connectDB } from "@/lib/mongodb";
 import { receivePurchaseBodySchema } from "@/lib/validators/purchaseSchema";
 import { recalculateBundlesForProducts } from "../products/recalculateBundlesStock";
+import { findDuplicateSerials, normalizeSerial } from "@/lib/inventory/serial";
+import { recordSerialEvents } from "@/services/serials/recordSerialEvents";
 
-export async function receivePurchase(purchaseId: string, data: unknown) {
+export async function receivePurchase(purchaseId: string, data: unknown, actor = "") {
     await connectDB();
 
     const validatedData = receivePurchaseBodySchema.parse(data);
@@ -45,26 +47,42 @@ export async function receivePurchase(purchaseId: string, data: unknown) {
             purchaseItemMap.set(pi.productId.toString(), pi);
         }
 
-        // Validar que los seriales no vengan duplicados en el payload
-        const incomingSerials = validatedData.items
-            .filter((i) => i.quantity > 0 && i.serials)
-            .flatMap((i) => (i.serials || []).map((s) => s.trim()))
-            .filter(Boolean);
-
-        const uniqueSerials = new Set(incomingSerials);
-        if (uniqueSerials.size !== incomingSerials.length) {
-            throw new Error("Se detectaron números de serie duplicados en los datos ingresados");
+        // Seriales: únicos por producto (comparando normalizados). Si el mismo serial ya está
+        // cargado en otro producto se avisa, pero no se bloquea.
+        const serialsByProduct = new Map<string, string[]>();
+        for (const item of validatedData.items) {
+            if (item.quantity <= 0 || !item.serials) continue;
+            const clean = item.serials.map((s) => s.trim()).filter(Boolean);
+            serialsByProduct.set(item.productId, [...(serialsByProduct.get(item.productId) ?? []), ...clean]);
         }
 
-        if (incomingSerials.length > 0) {
-            const existingInDb = await InventoryItemModel.findOne({
-                serialNumber: { $in: incomingSerials },
-            }).session(session);
+        for (const serials of serialsByProduct.values()) {
+            const [duplicate] = findDuplicateSerials(serials);
+            if (duplicate) {
+                throw new Error(`El número de serie "${duplicate}" está repetido en los datos ingresados`);
+            }
+        }
 
-            if (existingInDb) {
-                throw new Error(
-                    `El número de serie "${existingInDb.serialNumber}" ya existe en el inventario`,
-                );
+        const warnings: string[] = [];
+        const allNormalized = [...serialsByProduct.values()].flat().map(normalizeSerial).filter(Boolean);
+        if (allNormalized.length > 0) {
+            const existing = await InventoryItemModel.find({ serialNormalized: { $in: allNormalized } })
+                .select("productId serialNumber serialNormalized")
+                .populate("productId", "name")
+                .session(session)
+                .lean<{ productId: { _id: unknown; name?: string } | null; serialNumber: string; serialNormalized: string }[]>();
+
+            for (const [productId, serials] of serialsByProduct) {
+                const normalized = new Set(serials.map(normalizeSerial));
+                for (const found of existing) {
+                    if (!normalized.has(found.serialNormalized)) continue;
+                    if (String(found.productId?._id) === productId) {
+                        throw new Error(`El número de serie "${found.serialNumber}" ya existe en el inventario de este producto`);
+                    }
+                    warnings.push(
+                        `El serial "${found.serialNumber}" también está cargado en "${found.productId?.name ?? "otro producto"}"`,
+                    );
+                }
             }
         }
 
@@ -129,6 +147,7 @@ export async function receivePurchase(purchaseId: string, data: unknown) {
                         productId: item.productId,
                         purchaseId,
                         serialNumber: serial,
+                        serialNormalized: serial ? normalizeSerial(serial) : undefined,
                         status: "available",
                         quantity: 1,
                         remainingQuantity: 1,
@@ -149,6 +168,7 @@ export async function receivePurchase(purchaseId: string, data: unknown) {
                     itemsToInsert.push({
                         productId: item.productId,
                         serialNumber: serial,
+                        serialNormalized: normalizeSerial(serial),
                         purchaseId,
                         status: "available",
                         quantity: 1,
@@ -209,8 +229,14 @@ export async function receivePurchase(purchaseId: string, data: unknown) {
         purchase.markModified("items");
         await purchase.save({ session });
 
+        await recordSerialEvents(
+            createdInventoryItems,
+            { type: "received", purchaseId: purchase._id, actor, at: purchase.receivedAt },
+            session,
+        );
+
         await session.commitTransaction();
-        return createdInventoryItems;
+        return { items: createdInventoryItems, warnings };
     } catch (error) {
         await session.abortTransaction();
         throw error;

@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { allocateInventoryToOrder } from "@/services/inventory/allocateInventoryToOrder";
+import { getAdminActor } from "@/app/api/admin/pending-sales/adminSession";
 
 export async function POST(
     req: NextRequest,
@@ -17,7 +18,8 @@ export async function POST(
 
         const { id } = await params;
 
-        await allocateInventoryToOrder(id, body.items);
+        const actor = (await getAdminActor()) ?? "";
+        await allocateInventoryToOrder(id, body.items, actor);
 
         return NextResponse.json({
             success: true,
