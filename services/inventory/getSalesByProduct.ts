@@ -6,7 +6,8 @@ import { PendingSaleModel } from "@/models/PendingSale";
 // (un pedido web sin pagar puede no concretarse nunca).
 export const SOLD_ORDER_MATCH = {
     status: { $nin: ["cancelled", "refunded", "failed"] },
-    $or: [{ source: "admin" }, { paymentStatus: { $in: ["paid", "partial"] } }],
+    // Los reemplazos por garantía (source "rma") no son ventas
+    $or: [{ source: "admin" }, { source: "ecommerce", paymentStatus: { $in: ["paid", "partial"] } }],
 };
 
 interface SalesAgg {

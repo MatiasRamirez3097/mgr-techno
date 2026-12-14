@@ -8,6 +8,8 @@ export function computePaymentStatus(
     total: number,
     paidAmount: number,
 ): OrderPaymentStatus {
+    // Pedido sin cargo (reemplazo por garantía): no hay nada que cobrar
+    if (total <= 0) return "paid";
     if (paidAmount <= 0) return "pending";
     if (paidAmount < total) return "partial";
     return "paid";

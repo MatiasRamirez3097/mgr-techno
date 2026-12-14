@@ -23,6 +23,8 @@ type CreateAdminOrderOptions = {
     ) => Promise<void>;
     // El stock ya está reservado (ventas escaneadas pendientes): no se vuelve a reservar
     skipStockReservation?: boolean;
+    // Reemplazo sin cargo por garantía: el pedido queda con source "rma" y vinculado al caso
+    rmaCaseId?: mongoose.Types.ObjectId;
 };
 
 export async function createAdminOrder(
@@ -214,7 +216,8 @@ export async function createAdminOrder(
         const [order] = await OrderModel.create(
             [
                 {
-                    source: "admin",
+                    source: options.rmaCaseId ? "rma" : "admin",
+                    ...(options.rmaCaseId && { rmaCaseId: options.rmaCaseId }),
                     customerId,
                     customerEmail,
                     items: orderItems,

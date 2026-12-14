@@ -6,7 +6,8 @@ export async function getMonthlySalesStats() {
     const stats = await OrderModel.aggregate([
         // 1. Filtramos SOLO las completadas
         {
-            $match: { status: "completed" },
+            // Los reemplazos por garantía (source "rma") no son ventas
+            $match: { status: "completed", source: { $ne: "rma" } },
         },
         // 2. Agrupamos por Año y Mes
         {

@@ -5,6 +5,10 @@ import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 import { buttonClass, cardClass } from "@/components/admin/ui/styles";
 import { RmaActions } from "@/components/admin/rma/RmaActions";
 import { RmaStatusBadge } from "@/components/admin/rma/RmaStatusBadge";
+import { RmaReplacement } from "@/components/admin/rma/RmaReplacement";
+
+// Estados en los que se puede generar el pedido de reemplazo (ver createRmaReplacement)
+const REPLACEABLE = ["open", "received", "diagnosing", "with_supplier", "resolved"];
 import { RMA_RESOLUTION_LABELS, RMA_STATUS_META, RMA_UNIT_DESTINATION_LABELS } from "@/lib/rma/rma";
 import { getRmaCase } from "@/services/rma/updateRmaCase";
 
@@ -143,7 +147,19 @@ export default async function RmaCasePage({ params }: { params: Promise<{ id: st
                     </section>
                 </div>
 
-                <RmaActions id={rma.id} status={rma.status} hasUnit={Boolean(rma.inventoryItemId)} />
+                <div className="flex flex-col gap-4">
+                    <RmaActions id={rma.id} status={rma.status} hasUnit={Boolean(rma.inventoryItemId)} />
+                    {(rma.replacementOrderId || REPLACEABLE.includes(rma.status)) && (
+                        <RmaReplacement
+                            rmaId={rma.id}
+                            productName={rma.productName}
+                            hasProduct={Boolean(rma.productId)}
+                            replacementOrderId={rma.replacementOrderId}
+                            canReplace={Boolean(rma.orderId)}
+                            reason={rma.orderId ? null : "Para generar un reemplazo, el caso tiene que estar vinculado al pedido original."}
+                        />
+                    )}
+                </div>
             </div>
         </div>
     );

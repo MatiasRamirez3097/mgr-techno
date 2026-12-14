@@ -6,6 +6,8 @@ export function mapOrderToDTO(order: OrderDB): OrderDTO {
         id: order._id.toString(),
         customerId: order.customerId ? order.customerId.toString() : null,
         customerEmail: order.customerEmail ?? "",
+        source: order.source ?? "admin",
+        rmaCaseId: order.rmaCaseId ? order.rmaCaseId.toString() : null,
         status: order.status,
         billing: {
             firstName: order.billing?.firstName || "",

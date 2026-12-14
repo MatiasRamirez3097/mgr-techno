@@ -10,6 +10,8 @@ import {
     suggestedUnitDestination,
 } from "@/lib/rma/rma";
 import { mapRmaCaseToPublicDTO, type RmaCaseDoc } from "@/lib/mappers/rmaMapper";
+import { computePaymentStatus } from "@/services/orders/recalculateOrderPaymentStatus";
+import { SOLD_ORDER_MATCH } from "@/services/inventory/getSalesByProduct";
 import { storeRmaRequestSchema, updateRmaStatusSchema } from "@/lib/validators/rmaSchema";
 
 describe("flujo de estados", () => {
@@ -105,5 +107,18 @@ describe("tienda", () => {
         expect(normalizeRmaNumber(" 0012 ")).toBe("RMA-0012");
         expect(normalizeRmaNumber("RMA-0012")).toBe("RMA-0012");
         expect(normalizeRmaNumber("RMA-12345")).toBe("RMA-12345");
+    });
+});
+
+describe("reemplazo sin cargo", () => {
+    it("un pedido de $0 queda pagado (se puede asignar inventario)", () => {
+        expect(computePaymentStatus(0, 0)).toBe("paid");
+        expect(computePaymentStatus(1000, 0)).toBe("pending");
+    });
+
+    it("no cuenta como venta en la rotación de stock", () => {
+        const sold = SOLD_ORDER_MATCH.$or;
+        expect(sold.some((c) => (c as { source?: string }).source === "rma")).toBe(false);
+        expect(sold.every((c) => "source" in c)).toBe(true);
     });
 });
