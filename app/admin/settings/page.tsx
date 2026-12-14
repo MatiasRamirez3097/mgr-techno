@@ -8,15 +8,19 @@ import { AnalyticsSettingsForm } from "@/components/admin/analytics/AnalyticsSet
 import { getAnalyticsSettings } from "@/services/settings/getAnalyticsSettings";
 import { ShippingSettingsForm } from "@/components/admin/orders/ShippingSettingsForm";
 import { getShippingSettings } from "@/services/settings/getShippingSettings";
+import { ProductDataReviewSettingsForm } from "@/components/admin/productDataReview/ProductDataReviewSettingsForm";
+import { getProductDataReviewSettings } from "@/services/settings/getProductDataReviewSettings";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 
 export default async function AdminSettingsPage() {
-    const [settings, distributorSettings, rotationSettings, analyticsSettings, shippingSettings] = await Promise.all([
+    const [settings, distributorSettings, rotationSettings, analyticsSettings, shippingSettings, productDataSettings] =
+        await Promise.all([
         getStoreSettings(),
         getDistributorSettings(),
         getRotationSettings(),
         getAnalyticsSettings(),
         getShippingSettings(),
+        getProductDataReviewSettings(),
     ]);
 
     return (
@@ -27,6 +31,7 @@ export default async function AdminSettingsPage() {
                 <ShippingSettingsForm initialSettings={shippingSettings} />
                 <DistributorSettingsForm initialSettings={distributorSettings} />
                 <RotationSettingsForm initialSettings={rotationSettings} />
+                <ProductDataReviewSettingsForm initialSettings={productDataSettings} />
                 <AnalyticsSettingsForm initialSettings={analyticsSettings} />
             </div>
         </div>
