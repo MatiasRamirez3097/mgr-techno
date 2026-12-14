@@ -16,6 +16,7 @@ interface Props {
     rmaId: string;
     status: RmaStatus;
     shipments: RmaSupplierShipmentDTO[];
+    customerEmail?: string;
     suppliers: { id: string; name: string }[];
     // Proveedor de la compra de la unidad y su garantía
     claim: {
@@ -34,12 +35,13 @@ async function post(url: string, body: unknown) {
 }
 
 /** Envío de la unidad al proveedor y registro de lo que devolvió. */
-export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim }: Props) {
+export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim, customerEmail = "" }: Props) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [supplierId, setSupplierId] = useState(claim.supplierId ?? "");
     const [reference, setReference] = useState("");
     const [note, setNote] = useState("");
+    const [notify, setNotify] = useState(true);
     const [outcome, setOutcome] = useState<SupplierOutcome>("repaired");
     const [newSerial, setNewSerial] = useState("");
     const [credit, setCredit] = useState("");
@@ -121,7 +123,7 @@ export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim }:
                     className="flex flex-col gap-3 border-t border-gray-800 pt-3"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        run(() => post(`/api/admin/rma/${rmaId}/supplier`, { supplierId, reference, note }));
+                        run(() => post(`/api/admin/rma/${rmaId}/supplier`, { supplierId, reference, note, notifyCustomer: notify }));
                     }}
                 >
                     <select className={selectClass} value={supplierId} onChange={(e) => setSupplierId(e.target.value)} required>
@@ -145,6 +147,12 @@ export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim }:
                     )}
                     {supplierId && claim.supplierId && !isClaimSupplier && (
                         <p className="text-xs text-amber-300">La unidad se compró a {claim.supplierName}.</p>
+                    )}
+                    {customerEmail && (
+                        <label className="flex items-center gap-2 text-sm text-gray-300">
+                            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="h-4 w-4 accent-brand" />
+                            Avisar al cliente que está en revisión con el fabricante
+                        </label>
                     )}
                     <input className={inputClass} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Guía, remito o número de RMA del proveedor" />
                     <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nota (opcional)" />

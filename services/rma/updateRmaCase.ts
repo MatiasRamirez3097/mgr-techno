@@ -6,6 +6,7 @@ import { addRmaNoteSchema, updateRmaStatusSchema } from "@/lib/validators/rmaSch
 import { mapRmaCaseToDTO, type RmaCaseDoc } from "@/lib/mappers/rmaMapper";
 import { RmaCaseModel } from "@/models/RmaCase";
 import { receiveRmaUnit, releaseRmaUnit } from "./rmaInventory";
+import { notifyRmaCustomer } from "./notifyRmaCustomer";
 
 async function loadCase(id: string) {
     if (!mongoose.isValidObjectId(id)) throw new BusinessError("Caso no encontrado", 404);
@@ -21,7 +22,7 @@ async function loadCase(id: string) {
 export async function updateRmaStatus(id: string, data: unknown, actor: string) {
     const parsed = updateRmaStatusSchema.safeParse(data);
     if (!parsed.success) throw new BusinessError(parsed.error.issues[0]?.message || "Datos inválidos", 400);
-    const { status, note, notePublic, resolution, unitDestination } = parsed.data;
+    const { status, note, notePublic, notifyCustomer, resolution, unitDestination } = parsed.data;
 
     await connectDB();
     const current = await loadCase(id);
@@ -62,6 +63,10 @@ export async function updateRmaStatus(id: string, data: unknown, actor: string) 
             // Cancelado con el equipo en el local: se le devuelve al cliente
             if (status === "cancelled") await releaseRmaUnit(current, "customer", actor, session);
         });
+        // El email va después de confirmar el cambio: si falla, el estado ya quedó guardado
+        if (notifyCustomer && (await notifyRmaCustomer(updated!, status, notePublic ? note : ""))) {
+            return mapRmaCaseToDTO(await loadCase(id));
+        }
         return mapRmaCaseToDTO(updated!);
     } finally {
         await session.endSession();

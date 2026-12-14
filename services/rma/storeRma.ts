@@ -5,6 +5,7 @@ import { normalizeSerial } from "@/lib/inventory/serial";
 import { normalizeDocument, normalizeRmaNumber } from "@/lib/rma/rma";
 import { mapRmaCaseToPublicDTO, type RmaCaseDoc } from "@/lib/mappers/rmaMapper";
 import { publicRmaStatusSchema, storeRmaRequestSchema } from "@/lib/validators/rmaSchema";
+import { notifyRmaCustomer } from "./notifyRmaCustomer";
 import { sendDiscordNotification } from "@/lib/notifications/discord/sendDiscordNotification";
 import { InventoryItemModel } from "@/models/InventoryItem";
 import { OrderModel } from "@/models/Order";
@@ -103,6 +104,9 @@ export async function createStoreRmaRequest(data: unknown) {
         description: `${rma.productName}\n${rma.customer.name}${rma.orderId || rma.inventoryItemId ? "" : "\n⚠️ Sin compra vinculada: revisar"}`,
         color: 0xf59e0b,
     }).catch((error) => console.error("Error avisando la solicitud de RMA a Discord:", error));
+
+    // Confirmación al cliente, con el número para consultar el estado
+    await notifyRmaCustomer({ ...rma, _id: rma.id }, "requested");
 
     return { number: rma.number };
 }

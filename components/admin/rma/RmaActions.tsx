@@ -15,6 +15,7 @@ import {
     type RmaStatus,
     type RmaUnitDestination,
 } from "@/lib/rma/rma";
+import { rmaStatusNotifies } from "@/lib/rma/rmaEmail";
 
 // Texto del botón para pasar a cada estado
 const ACTION_LABELS: Partial<Record<RmaStatus, string>> = {
@@ -33,11 +34,23 @@ async function post(url: string, body: unknown) {
 }
 
 /** Cambios de estado (con resolución y destino de la unidad) y notas del caso. */
-export function RmaActions({ id, status, hasUnit }: { id: string; status: RmaStatus; hasUnit: boolean }) {
+export function RmaActions({
+    id,
+    status,
+    hasUnit,
+    customerEmail = "",
+}: {
+    id: string;
+    status: RmaStatus;
+    hasUnit: boolean;
+    // Para ofrecer el aviso por email
+    customerEmail?: string;
+}) {
     const router = useRouter();
     const [target, setTarget] = useState<RmaStatus | null>(null);
     const [note, setNote] = useState("");
     const [notePublic, setNotePublic] = useState(false);
+    const [notify, setNotify] = useState(true);
     const [resolution, setResolution] = useState<RmaResolution>("repaired");
     const [destination, setDestination] = useState<RmaUnitDestination>("customer");
     const [busy, setBusy] = useState(false);
@@ -71,12 +84,14 @@ export function RmaActions({ id, status, hasUnit }: { id: string; status: RmaSta
                     status: target,
                     note,
                     notePublic,
+                    notifyCustomer: notify,
                     ...(target === "resolved" ? { resolution, unitDestination: destination } : {}),
                 }),
             () => {
                 setTarget(null);
                 setNote("");
                 setNotePublic(false);
+                setNotify(true);
             },
         );
     }
@@ -162,7 +177,19 @@ export function RmaActions({ id, status, hasUnit }: { id: string; status: RmaSta
                                     className="h-4 w-4 accent-brand"
                                 />
                                 Mostrar la nota al cliente en la consulta de estado
+                                {notify && customerEmail && rmaStatusNotifies(target) ? " y en el email" : ""}
                             </label>
+                            {customerEmail && rmaStatusNotifies(target) && (
+                                <label className="flex items-center gap-2 text-sm text-gray-300">
+                                    <input
+                                        type="checkbox"
+                                        checked={notify}
+                                        onChange={(e) => setNotify(e.target.checked)}
+                                        className="h-4 w-4 accent-brand"
+                                    />
+                                    Avisar al cliente por email ({customerEmail})
+                                </label>
+                            )}
                             <div>
                                 <button type="submit" disabled={busy} className={target === "cancelled" ? buttonClass.danger : buttonClass.primary}>
                                     {busy ? "Guardando..." : `Confirmar: ${RMA_STATUS_META[target].label}`}
