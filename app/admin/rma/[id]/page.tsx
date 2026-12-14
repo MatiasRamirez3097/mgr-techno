@@ -152,11 +152,17 @@ export default async function RmaCasePage({ params }: { params: Promise<{ id: st
                 </div>
 
                 <div className="flex flex-col gap-4">
-                    <RmaActions id={rma.id} status={rma.status} hasUnit={Boolean(rma.inventoryItemId)} />
+                    <RmaActions
+                        id={rma.id}
+                        status={rma.status}
+                        hasUnit={Boolean(rma.inventoryItemId)}
+                        customerEmail={rma.customer.email}
+                    />
                     <RmaSupplierPanel
                         rmaId={rma.id}
                         status={rma.status}
                         shipments={rma.supplierShipments}
+                        customerEmail={rma.customer.email}
                         suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))}
                         claim={{
                             supplierId: claim.supplierId,

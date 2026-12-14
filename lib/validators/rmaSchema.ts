@@ -32,6 +32,8 @@ export const updateRmaStatusSchema = z
         note: z.string().trim().max(2000).optional().default(""),
         // La nota se muestra al cliente en la consulta de estado
         notePublic: z.boolean().optional().default(false),
+        // Avisar al cliente por email (sólo en los estados de lib/rma/rmaEmail.ts)
+        notifyCustomer: z.boolean().optional().default(true),
         resolution: z.enum(RMA_RESOLUTIONS).optional(),
         unitDestination: z.enum(RMA_UNIT_DESTINATIONS).optional(),
     })

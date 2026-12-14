@@ -86,6 +86,10 @@ const LINKS = [
                 href: "/admin/rma",
                 label: "Garantías (RMA)",
             },
+            {
+                href: "/admin/rma/stats",
+                label: "Estadísticas de garantías",
+            },
         ],
     },
     {

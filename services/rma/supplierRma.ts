@@ -11,6 +11,7 @@ import { PurchaseModel } from "@/models/Purchase";
 import { RmaCaseModel } from "@/models/RmaCase";
 import { SupplierModel } from "@/models/Supplier";
 import { recordSerialEvents } from "@/services/serials/recordSerialEvents";
+import { notifyRmaCustomer } from "./notifyRmaCustomer";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "ID inválido");
 
@@ -18,6 +19,7 @@ const sendSchema = z.object({
     supplierId: objectId.optional().nullable(),
     reference: z.string().trim().max(200).optional().default(""),
     note: z.string().trim().max(2000).optional().default(""),
+    notifyCustomer: z.boolean().optional().default(true),
 });
 
 const returnSchema = z
@@ -162,6 +164,9 @@ export async function sendRmaToSupplier(id: string, data: unknown, actor: string
                 );
             }
         });
+        if (parsed.data.notifyCustomer && (await notifyRmaCustomer(updated!, "with_supplier"))) {
+            return mapRmaCaseToDTO(await loadCase(id));
+        }
         return mapRmaCaseToDTO(updated!);
     } finally {
         await session.endSession();

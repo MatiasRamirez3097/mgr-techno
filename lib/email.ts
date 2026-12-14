@@ -868,3 +868,51 @@ export async function sendOrderCancelledEmail(order: OrderDTO) {
         }),
     });
 }
+
+/** Aviso al cliente de un cambio de estado de su caso de garantía (ver lib/rma/rmaEmail.ts). */
+export async function sendRmaStatusEmail(
+    to: string,
+    content: { subject: string; title: string; paragraphs: string[] },
+    data: { number: string; productName: string; serialNumber: string },
+) {
+    const siteUrl = "https://mgrtechno.com.ar";
+    const { error } = await resend.emails.send({
+        from: "MGR Techno <noreply@mgrtechno.com.ar>",
+        to,
+        subject: content.subject,
+        html: emailLayout({
+            title: escapeHtml(content.title),
+            subtitle: `Garantía ${escapeHtml(data.number)}`,
+            content: `
+    ${content.paragraphs
+        .map((p) => `<p style="color:${EMAIL_THEME.body};line-height:1.7;white-space:pre-line;">${escapeHtml(p)}</p>`)
+        .join("")}
+
+    <div style="
+        margin:24px 0;
+        background:${EMAIL_THEME.background};
+        border:1px solid ${EMAIL_THEME.border};
+        border-radius:12px;
+        padding:16px 20px;
+        color:${EMAIL_THEME.body};
+        line-height:1.7;
+    ">
+        <strong style="color:${EMAIL_THEME.brand};">Caso ${escapeHtml(data.number)}</strong><br />
+        ${escapeHtml(data.productName)}
+        ${data.serialNumber ? `<br /><span style="color:${EMAIL_THEME.muted};">S/N ${escapeHtml(data.serialNumber)}</span>` : ""}
+    </div>
+
+    <a href="${siteUrl}/garantia/estado" style="
+        display:inline-block;
+        background:${EMAIL_THEME.brand};
+        color:white;
+        padding:12px 20px;
+        border-radius:10px;
+        text-decoration:none;
+        font-weight:600;
+    ">Consultar el estado</a>
+`,
+        }),
+    });
+    if (error) throw new Error(error.message);
+}

@@ -47,9 +47,14 @@ export default async function RmaPage({ searchParams }: Props) {
                 title="Garantías (RMA)"
                 description="Equipos que los clientes traen por garantía: recepción, revisión, resolución y entrega."
                 actions={
-                    <Link href="/admin/rma/new" className={buttonClass.primary}>
-                        Nuevo caso
-                    </Link>
+                    <>
+                        <Link href="/admin/rma/stats" className={buttonClass.secondary}>
+                            Estadísticas
+                        </Link>
+                        <Link href="/admin/rma/new" className={buttonClass.primary}>
+                            Nuevo caso
+                        </Link>
+                    </>
                 }
             />
 

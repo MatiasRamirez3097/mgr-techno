@@ -113,7 +113,7 @@ Se divide en tres partes:
 - **Advertencia** si la garantía del proveedor ya venció cuando se envía.
 - **Vista "en el proveedor"**: qué hay afuera, con quién y desde cuándo.
 
-### PR 6: avisos y estadísticas
+### PR 6: avisos y estadísticas (hecho)
 
 - **Emails al cliente** (Resend) al cambiar de estado, y **aviso a Discord** cuando entra un caso.
 - **Consulta pública del estado** por número de RMA más documento (opcional).
