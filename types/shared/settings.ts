@@ -26,6 +26,11 @@ export interface ShippingSettingsDTO {
 }
 
 // Configuración de distribuidores (sólo admin)
+export interface ProductDataReviewSettingsDTO {
+    // Lo que propone la tarea de revisión de datos espera aprobación antes de aplicarse
+    productDataReviewRequiresApproval: boolean;
+}
+
 export interface AnalyticsSettingsDTO {
     // Resumen diario de visitas (el de ayer) en Discord
     analyticsDigestEnabled: boolean;

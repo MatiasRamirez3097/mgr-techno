@@ -114,6 +114,10 @@ const LINKS = [
                 label: "Categorías",
             },
             {
+                href: "/admin/products/data-review",
+                label: "Revisión de datos",
+            },
+            {
                 href: "/admin/inventory/rotation",
                 label: "Stock a rotar",
             },

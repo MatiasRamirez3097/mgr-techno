@@ -44,6 +44,10 @@ export const shippingSettingsSchema = z.object({
     }),
 });
 
+export const productDataReviewSettingsSchema = z.object({
+    productDataReviewRequiresApproval: z.boolean(),
+});
+
 export const analyticsSettingsSchema = z.object({
     analyticsDigestEnabled: z.boolean(),
 });
