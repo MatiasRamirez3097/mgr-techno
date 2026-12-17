@@ -15,6 +15,7 @@ export const quoteComponentSchema = z.object({
     image: optionalString,
     quantity: z.coerce.number().int().min(1),
     costPrice: z.coerce.number().min(0).optional().default(0),
+    costSource: optionalString,
     costPriceUsd: optionalNumber,
     costExchangeRate: optionalNumber,
     alertAckPriceUsd: optionalNumber,
