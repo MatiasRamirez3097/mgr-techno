@@ -1,5 +1,12 @@
 import type { QuoteDTO } from "@/types/shared/quote";
 
+// El PDF es para el cliente: no debe mostrar el distribuidor ni su código interno.
+// En ítems de distribuidor el sku sólo se muestra si es distinto del código del mayorista (ej: MPN).
+function getCustomerSku(item: QuoteDTO["items"][number]): string {
+    if (item.origin === "distributor" && item.sku === item.distributorSku) return "-";
+    return item.sku || "-";
+}
+
 export function quoteDocumentTemplate(quote: QuoteDTO): string {
     const formattedDate = new Date(quote.date).toLocaleDateString("es-AR", {
         day: "2-digit",
@@ -213,17 +220,6 @@ export function quoteDocumentTemplate(quote: QuoteDTO): string {
             .text-center { text-align: center; }
             .text-right { text-align: right; }
             .font-mono { font-family: monospace; }
-            .origin-badge {
-                display: inline-block;
-                padding: 1px 4px;
-                border-radius: 3px;
-                font-size: 8px;
-                font-weight: 700;
-                text-transform: uppercase;
-                margin-right: 4px;
-                background: #e2e8f0;
-                color: #475569;
-            }
             .pc-components {
                 margin: 3px 0 0;
                 padding-left: 14px;
@@ -375,11 +371,6 @@ export function quoteDocumentTemplate(quote: QuoteDTO): string {
                 <tbody>
                     ${quote.items
                         .map((it) => {
-                            const originLabel =
-                                it.origin === "distributor"
-                                    ? `<span class="origin-badge">${it.distributor || "DISTRIB"}</span>`
-                                    : "";
-
                             // PC Armada: detalle de componentes sin precios individuales
                             const componentsList =
                                 it.isCustomPc && (it.components?.length || 0) > 0
@@ -394,11 +385,11 @@ export function quoteDocumentTemplate(quote: QuoteDTO): string {
                             return `
                         <tr>
                             <td class="text-left">
-                                ${originLabel}<strong>${it.name}</strong>
+                                <strong>${it.name}</strong>
                                 ${componentsList}
                             </td>
                             <td class="text-center font-mono" style="color: #64748b;">
-                                ${it.sku || it.distributorSku || "-"}
+                                ${getCustomerSku(it)}
                             </td>
                             <td class="text-center font-mono">
                                 ${it.quantity}
