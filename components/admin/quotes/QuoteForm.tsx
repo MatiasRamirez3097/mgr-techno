@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ProductSelector, type ProductOption } from "@/components/admin/ProductSelector";
@@ -9,6 +9,7 @@ import { FormModal } from "@/components/admin/FormModal";
 import { CustomerForm } from "@/components/admin/CustomerForm";
 import { DistributorProductSelectorModal } from "./DistributorProductSelectorModal";
 import { CustomPcQuoteItem } from "./CustomPcQuoteItem";
+import { QuoteLineCost } from "./QuoteLineCost";
 import { FormSection } from "@/components/admin/ui/FormSection";
 import { SectionNav, type SectionNavItem } from "@/components/admin/ui/SectionNav";
 import { TotalsActionBar, TotalsCard, type TotalsRow } from "@/components/admin/ui/TotalsSummary";
@@ -31,6 +32,14 @@ import {
     type QuoteItemPriceAlert,
     type QuotePriceContext,
 } from "@/lib/quotes/priceAlerts";
+import {
+    applyDefaultCosts,
+    formatMargin,
+    getInternalProductIds,
+    marginOnCost,
+    quoteLineMargin,
+    type QuoteCostOption,
+} from "@/lib/quotes/costOptions";
 
 interface Props {
     quote?: QuoteDTO;
@@ -79,6 +88,10 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
 
     // Estado del selector inline de producto interno
     const [showInternalSelector, setShowInternalSelector] = useState(false);
+
+    // Costos posibles de los productos propios (stock y distribuidores vinculados), por producto
+    const [costOptions, setCostOptions] = useState<Record<string, QuoteCostOption[]>>({});
+    const requestedCostIds = useRef(new Set<string>());
 
     useEffect(() => {
         fetch("/api/admin/customers", { credentials: "include" })
@@ -204,6 +217,69 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
         };
     }, [form.items]);
 
+    // Pide los costos de los productos propios nuevos del presupuesto
+    const internalIdsKey = getInternalProductIds(form.items).join(",");
+    useEffect(() => {
+        const missing = internalIdsKey
+            .split(",")
+            .filter((id) => id && !requestedCostIds.current.has(id));
+        if (missing.length === 0) return;
+        missing.forEach((id) => requestedCostIds.current.add(id));
+        fetch(`/api/admin/quotes/cost-options?ids=${missing.join(",")}`, { credentials: "include" })
+            .then((res) => (res.ok ? res.json() : { options: {} }))
+            .then((data: { options?: Record<string, QuoteCostOption[]> }) => {
+                const fetched: Record<string, QuoteCostOption[]> = {};
+                for (const id of missing) fetched[id] = data.options?.[id] ?? [];
+                setCostOptions((prev) => ({ ...prev, ...fetched }));
+                // Los productos propios sin costo toman el sugerido (stock propio o el distribuidor más barato)
+                setForm((prev) => {
+                    const items = applyDefaultCosts(prev.items, fetched);
+                    return items === prev.items ? prev : { ...prev, items };
+                });
+            })
+            .catch(() => {
+                setCostOptions((prev) => {
+                    const next = { ...prev };
+                    for (const id of missing) next[id] ??= [];
+                    return next;
+                });
+            });
+    }, [internalIdsKey]);
+
+    // Los presupuestos en dólares se comparan con el costo (en pesos) a su cotización
+    const priceRate = form.currency === "USD" && form.exchangeRate > 1 ? form.exchangeRate : 1;
+
+    // Costo y margen de todo el presupuesto (sólo líneas con costo)
+    const costSummary = useMemo(() => {
+        let cost = 0;
+        let charged = 0;
+        let withoutCost = 0;
+        for (const item of form.items) {
+            const qty = Math.max(1, Number(item.quantity) || 1);
+            const unitCost = item.isCustomPc
+                ? (item.components ?? []).reduce(
+                      (acc, c) => acc + (Number(c.costPrice) || 0) * (Number(c.quantity) || 1),
+                      0,
+                  )
+                : Number(item.costPrice) || 0;
+            if (unitCost <= 0) {
+                withoutCost++;
+                continue;
+            }
+            cost += unitCost * qty;
+            charged += (Number(item.subtotal) || 0) * priceRate;
+        }
+        return { cost, margin: marginOnCost(charged, cost), withoutCost };
+    }, [form.items, priceRate]);
+
+    const updateItemCost = (index: number, cost: { costPrice: number; costSource?: string }) => {
+        setForm((prev) => {
+            const items = [...prev.items];
+            items[index] = { ...items[index], ...cost };
+            return { ...prev, items };
+        });
+    };
+
     // Items handlers
     const withSubtotal = (item: QuoteItemDTO): QuoteItemDTO => {
         const qty = Math.max(1, Number(item.quantity) || 1);
@@ -223,7 +299,8 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
     const replaceItem = (index: number, item: QuoteItemDTO) => {
         setForm((prev) => {
             const items = [...prev.items];
-            items[index] = withSubtotal(item);
+            // Un componente propio de un producto con costos ya consultados toma el sugerido al sumarse
+            items[index] = withSubtotal(applyDefaultCosts([item], costOptions)[0]);
             return { ...prev, items };
         });
     };
@@ -301,7 +378,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
 
         setForm((prev) => ({
             ...prev,
-            items: [...prev.items, newItem],
+            items: [...prev.items, ...applyDefaultCosts([newItem], costOptions)],
         }));
         setShowInternalSelector(false);
     };
@@ -511,6 +588,24 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
             ? [{ label: "Aprox. en pesos", value: `${formatMoney(total * form.exchangeRate)} ARS`, tone: "muted" as const }]
             : []),
     ];
+    if (costSummary.cost > 0) {
+        totalsRows.push(
+            {
+                label: `Costo${costSummary.withoutCost > 0 ? ` (${costSummary.withoutCost} sin costo)` : ""}`,
+                value: formatMoney(Math.round(costSummary.cost)),
+                tone: "muted",
+            },
+            ...(costSummary.margin !== null
+                ? [
+                      {
+                          label: "Margen",
+                          value: formatMargin(costSummary.margin),
+                          tone: costSummary.margin >= 0 ? ("success" as const) : ("danger" as const),
+                      },
+                  ]
+                : []),
+        );
+    }
     const totalLabel = `Total (${form.currency})`;
 
     const sections: SectionNavItem[] = [
@@ -834,6 +929,8 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                                 }
                                                 describeAlert={describeAlert}
                                                 distributorBadge={DISTRIBUTOR_BADGE}
+                                                costOptions={costOptions}
+                                                priceRate={priceRate}
                                             />
                                         );
                                     }
@@ -871,9 +968,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                     return (
                                         <div key={idx}>
                                         <div
-                                            className={`bg-gray-800/40 border border-gray-800 p-3 sm:p-4 flex flex-wrap md:flex-nowrap items-start md:items-center gap-3 ${
-                                                priceAlerts.length > 0 ? "rounded-t-xl" : "rounded-xl"
-                                            }`}
+                                            className="bg-gray-800/40 border border-gray-800 p-3 sm:p-4 flex flex-wrap md:flex-nowrap items-start md:items-center gap-3 rounded-t-xl"
                                         >
                                             {/* Imagen del producto si existe */}
                                             <div className="w-10 h-10 rounded-lg bg-gray-900 border border-gray-700 flex items-center justify-center shrink-0 overflow-hidden p-1 self-start md:self-center">
@@ -984,6 +1079,22 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                             >
                                                 ✕
                                             </button>
+                                        </div>
+
+                                        <div
+                                            className={`border border-t-0 border-gray-800 bg-gray-900/40 px-3 sm:px-4 py-2 ${
+                                                priceAlerts.length > 0 ? "" : "rounded-b-xl"
+                                            }`}
+                                        >
+                                            <QuoteLineCost
+                                                origin={item.origin}
+                                                distributor={item.distributor}
+                                                costPrice={item.costPrice}
+                                                costSource={item.costSource}
+                                                options={item.productId ? costOptions[item.productId] : undefined}
+                                                margin={quoteLineMargin({ ...item, exchangeRate: priceRate })}
+                                                onChange={(cost) => updateItemCost(idx, cost)}
+                                            />
                                         </div>
 
                                         {priceAlerts.length > 0 && (

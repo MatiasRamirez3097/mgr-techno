@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ProductSelector, type ProductOption } from "@/components/admin/ProductSelector";
 import type { QuoteComponentDTO, QuoteItemDTO } from "@/types/shared/quote";
 import type { QuoteItemPriceAlert } from "@/lib/quotes/priceAlerts";
+import { formatMargin, marginOnCost, type QuoteCostOption } from "@/lib/quotes/costOptions";
+import { QuoteLineCost } from "./QuoteLineCost";
 
 interface Props {
     item: QuoteItemDTO;
@@ -16,6 +18,10 @@ interface Props {
     onResolveComponentAlert: (componentIndex: number, action: "refresh" | "ignore") => void;
     describeAlert: (alert: QuoteItemPriceAlert) => string;
     distributorBadge: Record<string, string>;
+    // Costos posibles de los productos propios, por producto
+    costOptions: Record<string, QuoteCostOption[]>;
+    // Cotización para comparar precios en dólares con el costo en pesos (1 = pesos)
+    priceRate: number;
 }
 
 const formatArs = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
@@ -32,6 +38,8 @@ export function CustomPcQuoteItem({
     onResolveComponentAlert,
     describeAlert,
     distributorBadge,
+    costOptions,
+    priceRate,
 }: Props) {
     const [showInternalSelector, setShowInternalSelector] = useState(false);
     const components = item.components || [];
@@ -86,7 +94,7 @@ export function CustomPcQuoteItem({
     const costTotal = components.reduce((acc, c) => acc + (c.costPrice || 0) * (c.quantity || 1), 0);
     const withoutCost = components.filter((c) => !c.costPrice).length;
     const pcPrice = Number(item.unitPrice) || 0;
-    const margin = costTotal > 0 ? (pcPrice - costTotal) / costTotal : null;
+    const margin = marginOnCost(pcPrice * priceRate, costTotal);
     const priceDiffersFromSum = components.length > 0 && Math.round(referenceTotal) !== Math.round(pcPrice);
 
     const lineGross = Math.max(0, pcPrice * (item.quantity || 1) - (item.discount || 0));
@@ -251,11 +259,7 @@ export function CustomPcQuoteItem({
                         const editableName = c.origin === "manual";
                         return (
                             <div key={c.id || ci}>
-                                <div
-                                    className={`bg-gray-800/40 border border-gray-800 px-3 py-2 flex flex-col md:flex-row md:items-center gap-2 ${
-                                        alerts.length > 0 ? "rounded-t-lg" : "rounded-lg"
-                                    }`}
-                                >
+                                <div className="bg-gray-800/40 border border-gray-800 px-3 py-2 flex flex-col md:flex-row md:items-center gap-2 rounded-t-lg">
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1">
                                             {originBadge(c)}
@@ -293,19 +297,6 @@ export function CustomPcQuoteItem({
                                             />
                                         </div>
                                         <div className="w-28">
-                                            <label className="text-[10px] text-gray-400 block mb-0.5">Costo unit. ($)</label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                value={c.costPrice || 0}
-                                                onChange={(e) =>
-                                                    updateComponent(ci, "costPrice", Number(e.target.value) || 0)
-                                                }
-                                                className={`${inputClass} font-mono text-right`}
-                                            />
-                                        </div>
-                                        <div className="w-28">
                                             <label className="text-[10px] text-gray-400 block mb-0.5">Precio ref. c/IVA</label>
                                             <input
                                                 type="number"
@@ -327,6 +318,27 @@ export function CustomPcQuoteItem({
                                             ✕
                                         </button>
                                     </div>
+                                </div>
+
+                                <div
+                                    className={`border border-t-0 border-gray-800 bg-gray-900/40 px-3 py-1.5 ${
+                                        alerts.length > 0 ? "" : "rounded-b-lg"
+                                    }`}
+                                >
+                                    <QuoteLineCost
+                                        origin={c.origin}
+                                        distributor={c.distributor}
+                                        costPrice={c.costPrice}
+                                        costSource={c.costSource}
+                                        options={c.productId ? costOptions[c.productId] : undefined}
+                                        margin={marginOnCost((Number(c.unitPrice) || 0) * priceRate, c.costPrice)}
+                                        marginLabel="Margen s/ precio ref."
+                                        onChange={(cost) =>
+                                            setComponents(
+                                                components.map((x, i) => (i === ci ? { ...x, ...cost } : x)),
+                                            )
+                                        }
+                                    />
                                 </div>
 
                                 {alerts.length > 0 && (
@@ -381,7 +393,7 @@ export function CustomPcQuoteItem({
                             <span>
                                 Margen:{" "}
                                 <strong className={`font-mono ${margin >= 0 ? "text-emerald-300" : "text-red-400"}`}>
-                                    {(margin * 100).toLocaleString("es-AR", { maximumFractionDigits: 1 })}%
+                                    {formatMargin(margin)}
                                 </strong>
                             </span>
                         )}

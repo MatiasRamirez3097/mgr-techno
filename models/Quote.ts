@@ -20,6 +20,7 @@ const QuoteComponentSchema = new Schema(
         image: { type: String, default: null },
         quantity: { type: Number, required: true, min: 1, default: 1 },
         costPrice: { type: Number, default: 0, min: 0 },
+        costSource: { type: String, default: null },
         costPriceUsd: { type: Number, default: null },
         costExchangeRate: { type: Number, default: null },
         alertAckPriceUsd: { type: Number, default: null },
@@ -82,6 +83,11 @@ const QuoteItemSchema = new Schema(
             type: Number,
             default: 0,
             min: 0,
+        },
+        // Producto propio: de dónde sale el costo ("stock" o la clave del distribuidor)
+        costSource: {
+            type: String,
+            default: null,
         },
         // Ítems de distribuidores en dólares (Invid): costo en USD y cotización usada
         // para convertirlo, para detectar cambios de costo o de dólar

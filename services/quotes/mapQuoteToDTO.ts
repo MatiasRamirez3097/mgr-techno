@@ -19,6 +19,7 @@ interface QuoteComponentDoc {
     image?: string | null;
     quantity?: number;
     costPrice?: number;
+    costSource?: string | null;
     costPriceUsd?: number | null;
     costExchangeRate?: number | null;
     alertAckPriceUsd?: number | null;
@@ -39,6 +40,7 @@ function mapComponentToDTO(c: QuoteComponentDoc): QuoteComponentDTO {
         image: c.image || undefined,
         quantity: Number(c.quantity) || 1,
         costPrice: Number(c.costPrice) || 0,
+        costSource: c.costSource || undefined,
         costPriceUsd: Number(c.costPriceUsd) || undefined,
         costExchangeRate: Number(c.costExchangeRate) || undefined,
         alertAckPriceUsd: Number(c.alertAckPriceUsd) || undefined,
@@ -87,6 +89,7 @@ export function mapQuoteToDTO(quote: any): QuoteDTO {
             image: it.image || undefined,
             quantity: Number(it.quantity) || 1,
             costPrice: Number(it.costPrice) || 0,
+            costSource: it.costSource || undefined,
             costPriceUsd: Number(it.costPriceUsd) || undefined,
             costExchangeRate: Number(it.costExchangeRate) || undefined,
             alertAckPriceUsd: Number(it.alertAckPriceUsd) || undefined,

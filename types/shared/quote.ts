@@ -21,6 +21,8 @@ export interface QuoteComponentDTO {
     image?: string;
     quantity: number;
     costPrice?: number;
+    // Producto propio: de dónde sale el costo ("stock" o la clave del distribuidor vinculado)
+    costSource?: string;
     costPriceUsd?: number;
     costExchangeRate?: number;
     alertAckPriceUsd?: number;
@@ -43,6 +45,8 @@ export interface QuoteItemDTO {
     image?: string;
     quantity: number;
     costPrice?: number;
+    // Producto propio: de dónde sale el costo ("stock" o la clave del distribuidor vinculado)
+    costSource?: string;
     // Ítems de distribuidores en dólares (Invid): costo en USD y cotización usada
     costPriceUsd?: number;
     costExchangeRate?: number;
