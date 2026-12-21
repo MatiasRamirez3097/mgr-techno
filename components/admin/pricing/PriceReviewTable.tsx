@@ -378,6 +378,21 @@ export function PriceReviewTable({ rows }: Props) {
                                 >
                                     obj. {row.targetMarginPercent}% · mín. {row.minMarginPercent}%
                                 </span>
+                                {row.installmentPromo && (
+                                    <span
+                                        className="block text-[11px] text-sky-400"
+                                        title={`Con la promo de 3 cuotas sin interés, después del costo de Mercado Pago te quedan ${formatArs(row.installmentPromo.netPrice)}`}
+                                    >
+                                        3 cuotas:{" "}
+                                        <span
+                                            className={`font-mono font-semibold ${STATUS_STYLE[row.installmentPromo.marginStatus]}`}
+                                        >
+                                            {row.installmentPromo.margin === null
+                                                ? "—"
+                                                : formatPercent(row.installmentPromo.margin)}
+                                        </span>
+                                    </span>
+                                )}
                             </>
                         ),
                     },

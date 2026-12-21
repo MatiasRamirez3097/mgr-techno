@@ -154,3 +154,11 @@ export function formatInstallmentPromoEndsAtInput(
         timeZone: "America/Argentina/Buenos_Aires",
     });
 }
+
+/**
+ * Lo que le queda a la tienda de una venta con la promo de cuotas, después de lo
+ * que descuenta Mercado Pago (comisión + financiación de las cuotas).
+ */
+export function getInstallmentPromoNetPrice(cashPrice: number, feePercent: number) {
+    return Math.round(cashPrice * (1 - feePercent / 100));
+}

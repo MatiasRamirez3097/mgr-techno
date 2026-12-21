@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
     formatInstallmentPromoEndsAtInput,
+    getInstallmentPromoNetPrice,
     getMercadoPagoUnitPrice,
     hasActiveInstallmentPromo,
     parseInstallmentPromoEndsAt,
 } from "@/lib/pricing";
+import { isInstallmentPromoHref } from "@/lib/heroSlides/heroSlideDefaults";
 
 const now = new Date("2026-12-21T15:00:00-03:00");
 
@@ -64,5 +66,24 @@ describe("parseInstallmentPromoEndsAt / formatInstallmentPromoEndsAtInput", () =
         expect(parseInstallmentPromoEndsAt(null)).toBeNull();
         expect(parseInstallmentPromoEndsAt("no-es-fecha")).toBeNull();
         expect(formatInstallmentPromoEndsAtInput(null)).toBe("");
+    });
+});
+
+describe("getInstallmentPromoNetPrice", () => {
+    it("descuenta el costo de Mercado Pago y redondea", () => {
+        expect(getInstallmentPromoNetPrice(100000, 20)).toBe(80000);
+        expect(getInstallmentPromoNetPrice(85000, 18.5)).toBe(69275);
+        expect(getInstallmentPromoNetPrice(1000, 0)).toBe(1000);
+    });
+});
+
+describe("isInstallmentPromoHref", () => {
+    it("reconoce la página de la promo con o sin dominio, barra final o query", () => {
+        expect(isInstallmentPromoHref("/productos/cuotas-sin-interes")).toBe(true);
+        expect(isInstallmentPromoHref("/productos/cuotas-sin-interes/")).toBe(true);
+        expect(isInstallmentPromoHref("/productos/cuotas-sin-interes?brand=x")).toBe(true);
+        expect(isInstallmentPromoHref("https://www.mgrtechno.com.ar/productos/cuotas-sin-interes")).toBe(true);
+        expect(isInstallmentPromoHref("/productos/ofertas")).toBe(false);
+        expect(isInstallmentPromoHref("")).toBe(false);
     });
 });

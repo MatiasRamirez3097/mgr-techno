@@ -57,6 +57,8 @@ export const pricingSettingsSchema = z
         targetMarginPercent: z.number().min(0).max(1000),
         minMarginPercent: z.number().min(0).max(1000),
         priceRoundingStep: z.number().int().min(1).max(100000),
+        // Opcional: si no viene, se mantiene el guardado
+        installmentPromoFeePercent: z.number().min(0).max(100).optional(),
     })
     .refine((s) => s.minMarginPercent <= s.targetMarginPercent, {
         message: "El margen mínimo no puede ser mayor que el objetivo",

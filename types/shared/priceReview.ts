@@ -10,6 +10,7 @@ export type PriceReviewView =
     | "suggested"
     | "ref_expensive"
     | "ref_cheaper"
+    | "installment_promo"
     | "all";
 
 export interface PriceReviewFilters {
@@ -108,6 +109,13 @@ export interface PriceReviewRow {
     bestReferencePrice: number | null;
     // Nuestro precio contra esa referencia: (nuestro − suyo) / suyo; positivo = somos más caros
     referenceDiff: number | null;
+    // Promo de 3 cuotas sin interés vigente: margen sobre lo que queda después
+    // del costo de Mercado Pago (installmentPromoFeePercent). null = sin promo.
+    installmentPromo: {
+        netPrice: number;
+        margin: number | null;
+        marginStatus: MarginStatus;
+    } | null;
 }
 
 export interface PriceReviewResult {
@@ -127,6 +135,9 @@ export interface PriceReviewResult {
         // Contra las tiendas de referencia (ver REFERENCE_* en lib/priceReview.ts)
         refExpensive: number;
         refCheaper: number;
+        // Con la promo de cuotas vigente, y cuántos quedan bajo el mínimo con ella
+        installmentPromo: number;
+        installmentPromoBelowMin: number;
     };
 }
 
