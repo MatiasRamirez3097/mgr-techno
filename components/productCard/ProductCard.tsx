@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { ProductDTO } from "@/types/shared/product";
 import { useCart } from "@/store/cart";
 import { useCartDrawer } from "@/components/layout/CartDrawerProvider";
-import { getPricing } from "@/lib/pricing";
+import { getPricing, INSTALLMENT_PROMO_COUNT } from "@/lib/pricing";
+import { InstallmentPromoBadge } from "@/components/products/InstallmentPromoBadge";
+import { useInstallmentPromoActive } from "@/components/products/useInstallmentPromoActive";
 import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import {
     getOptimizedImageUrl,
@@ -36,17 +38,24 @@ export function ProductCard({
     const reachedMax = itemInCart ? itemInCart.quantity >= maxStock : false;
     const { mercadoPagoSurchargePercent } = useStoreSettings();
     const pricing = getPricing(product, mercadoPagoSurchargePercent);
+    const hasInstallmentPromo = useInstallmentPromoActive(product);
     const dailyDealEndsAt = useDailyDealEndsAt(product.id);
-    const dailyDealDiscount = dailyDealEndsAt ? discountPercentOf(product.regularPrice, product.salePrice) : 0;
+    const dailyDealDiscount = dailyDealEndsAt
+        ? discountPercentOf(product.regularPrice, product.salePrice)
+        : 0;
     // Se agotó durante la oferta del día: sigue visible, marcado como agotado
-    const dailyDealSoldOut = Boolean(dailyDealEndsAt) && isSoldOut(product.availableStock);
-    const disabled = product.availableStock === 0 || dailyDealSoldOut || reachedMax;
+    const dailyDealSoldOut =
+        Boolean(dailyDealEndsAt) && isSoldOut(product.availableStock);
+    const disabled =
+        product.availableStock === 0 || dailyDealSoldOut || reachedMax;
 
     const hasMainImage = hasOwnProductImage(product.image);
     const hasBundleCollage =
         !hasMainImage &&
         product.type === "bundle" &&
-        Boolean(product.bundleItems?.some((bi) => hasOwnProductImage(bi.image)));
+        Boolean(
+            product.bundleItems?.some((bi) => hasOwnProductImage(bi.image)),
+        );
 
     const handleAction = (e: React.MouseEvent) => {
         if (disabled) return;
@@ -126,6 +135,7 @@ export function ProductCard({
                                 </span>
                             )
                         )}
+                        {hasInstallmentPromo && <InstallmentPromoBadge />}
                         {/* NUEVO: Etiqueta de Envío Gratis */}
                         {product.hasFreeShipping && (
                             <span className="bg-green-600/90 text-white border border-green-500/50 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider backdrop-blur-sm">
@@ -157,19 +167,35 @@ export function ProductCard({
                     <p className="text-sm font-medium text-gray-100 line-clamp-3">
                         {product.name}
                     </p>
-                    <div className="mt-2 flex items-center gap-2">
-                        <span className="text-base font-bold text-white">
-                            ${pricing.finalPrice.toLocaleString("es-AR")}
-                        </span>
-                        {product.salePrice && (
-                            <span className="text-sm text-gray-500 line-through">
-                                ${product.regularPrice.toLocaleString("es-AR")}
+                    <div className="mt-2">
+                        <div className="flex items-center gap-2">
+                            <span className="text-base font-bold text-white">
+                                ${pricing.finalPrice.toLocaleString("es-AR")}
                             </span>
-                        )}
-                        {dailyDealDiscount > 0 && (
-                            <span className="rounded bg-brand/15 px-1.5 py-0.5 text-xs font-bold text-brand">
-                                -{dailyDealDiscount}%
-                            </span>
+                            {product.salePrice && (
+                                <span className="text-sm text-gray-500 line-through">
+                                    $
+                                    {product.regularPrice.toLocaleString(
+                                        "es-AR",
+                                    )}
+                                </span>
+                            )}
+                            {dailyDealDiscount > 0 && (
+                                <span className="rounded bg-brand/15 px-1.5 py-0.5 text-xs font-bold text-brand">
+                                    -{dailyDealDiscount}%
+                                </span>
+                            )}
+                        </div>
+                        {hasInstallmentPromo && (
+                            <p className="mt-1 text-xs font-semibold text-sky-400">
+                                {INSTALLMENT_PROMO_COUNT} x $
+                                {(
+                                    pricing.finalPrice / INSTALLMENT_PROMO_COUNT
+                                ).toLocaleString("es-AR", {
+                                    maximumFractionDigits: 0,
+                                })}{" "}
+                                sin interés · mismo precio
+                            </p>
                         )}
                     </div>
                 </div>

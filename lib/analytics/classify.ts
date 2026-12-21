@@ -54,6 +54,7 @@ export function classifyPage(pathname: string, search = ""): PageKind {
     if (path === "/") return "home";
     if (path === "/ofertas-del-dia") return "ofertas-del-dia";
     if (path === "/productos/ofertas") return "ofertas";
+    if (path === "/productos/cuotas-sin-interes") return "ofertas";
     if (path.startsWith("/productos/categoria")) return "categoria";
     if (path === "/productos") {
         const params = new URLSearchParams(search);
