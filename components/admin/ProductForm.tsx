@@ -20,7 +20,14 @@ import { useBrands } from "./products/hooks/useBrands";
 import { RichTextEditor } from "@/components/admin/editor/RichTextEditor";
 import { ProductDistributorLinksPanel } from "@/components/admin/distributors/ProductDistributorLinksPanel";
 import { ProductPriceReferencesPanel } from "@/components/admin/priceReference/ProductPriceReferencesPanel";
-import { getFinalPrice } from "@/lib/pricing";
+import {
+    applyPaymentSurcharge,
+    formatInstallmentPromoEndsAtInput,
+    getFinalPrice,
+    hasActiveInstallmentPromo,
+    INSTALLMENT_PROMO_COUNT,
+} from "@/lib/pricing";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import type { ProductFormState } from "@/types/admin/productForm";
 import type { CategoryDTO } from "@/types/shared/category";
 import type {
@@ -55,6 +62,8 @@ const FIELD_SECTION: Record<string, string> = {
     regularPrice: "precios",
     salePrice: "precios",
     taxRate: "precios",
+    installmentPromo: "precios",
+    installmentPromoEndsAt: "precios",
     stockQuantity: "precios",
     manageStock: "precios",
     hasSerialNumber: "precios",
@@ -160,8 +169,13 @@ export function ProductForm({
         categories: product?.categories || [],
         taxRate: product?.taxRate || 10.5,
         hasFreeShipping: product?.hasFreeShipping || false,
+        installmentPromo: product?.installmentPromo || false,
+        installmentPromoEndsAt: formatInstallmentPromoEndsAtInput(
+            product?.installmentPromoEndsAt,
+        ),
         shippingSize: product?.shippingSize || "standard",
     });
+    const { mercadoPagoSurchargePercent } = useStoreSettings();
 
     const isBundle = form.type === "bundle";
 
@@ -971,6 +985,13 @@ export function ProductForm({
                                     </select>
                                 </div>
                             </div>
+                            <InstallmentPromoFields
+                                form={form}
+                                onChange={handleChange}
+                                surchargePercent={mercadoPagoSurchargePercent}
+                                inputClass={inputClass}
+                                labelClass={labelClass}
+                            />
                             <div className="border-t border-gray-800 pt-5">
                                 <h3 className="mb-3 text-sm font-semibold text-white">Stock</h3>
                                 {isBundle ? (
@@ -1743,5 +1764,97 @@ export function ProductForm({
                 />
             )}
         </>
+    );
+}
+
+// Promo "3 cuotas sin interés al precio de contado": con Mercado Pago se cobra
+// sin recargo. La fecha de fin es opcional (vale hasta el final de ese día).
+function InstallmentPromoFields({
+    form,
+    onChange,
+    surchargePercent,
+    inputClass,
+    labelClass,
+}: {
+    form: ProductFormState;
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    surchargePercent: number;
+    inputClass: string;
+    labelClass: string;
+}) {
+    const cashPrice = getFinalPrice({
+        regularPrice: Number(form.regularPrice) || 0,
+        salePrice: Number(form.salePrice) > 0 ? Number(form.salePrice) : null,
+    });
+    const listPrice = applyPaymentSurcharge(cashPrice, surchargePercent);
+    const expired =
+        form.installmentPromo &&
+        !!form.installmentPromoEndsAt &&
+        !hasActiveInstallmentPromo({
+            installmentPromo: true,
+            installmentPromoEndsAt: `${form.installmentPromoEndsAt}T23:59:59.999-03:00`,
+        });
+    const fmt = (n: number) =>
+        n.toLocaleString("es-AR", { maximumFractionDigits: 0 });
+
+    return (
+        <div className="border-t border-gray-800 pt-5 flex flex-col gap-4">
+            <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                    type="checkbox"
+                    name="installmentPromo"
+                    checked={form.installmentPromo}
+                    onChange={onChange}
+                    className="w-4 h-4 mt-0.5 accent-brand"
+                />
+                <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-semibold text-white">
+                        {INSTALLMENT_PROMO_COUNT} cuotas sin interés al precio de
+                        contado
+                    </span>
+                    <span className="text-xs text-gray-400">
+                        Con Mercado Pago se cobra sin el recargo del{" "}
+                        {surchargePercent}%. En un carrito con otros productos,
+                        esos pagan el precio de lista habitual.
+                    </span>
+                </span>
+            </label>
+
+            {form.installmentPromo && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-7">
+                    <div>
+                        <label className={labelClass}>
+                            Vigente hasta (opcional)
+                        </label>
+                        <input
+                            type="date"
+                            name="installmentPromoEndsAt"
+                            value={form.installmentPromoEndsAt}
+                            onChange={onChange}
+                            className={inputClass}
+                        />
+                        <p className="mt-1 text-xs text-gray-500">
+                            {expired
+                                ? "La fecha ya pasó: la promo no se está aplicando."
+                                : form.installmentPromoEndsAt
+                                  ? "Termina al final de ese día y se apaga sola."
+                                  : "Sin fecha, sigue hasta que la desactives."}
+                        </p>
+                    </div>
+                    {cashPrice > 0 && (
+                        <div className="rounded-xl bg-gray-800/50 border border-gray-700 p-4 text-xs text-gray-300 leading-relaxed">
+                            Con Mercado Pago:{" "}
+                            <strong className="text-white">${fmt(cashPrice)}</strong>{" "}
+                            en vez de{" "}
+                            <span className="line-through">${fmt(listPrice)}</span>
+                            <br />
+                            {INSTALLMENT_PROMO_COUNT} x $
+                            {fmt(cashPrice / INSTALLMENT_PROMO_COUNT)} sin interés.
+                            Absorbés ${fmt(listPrice - cashPrice)} por unidad.
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
     );
 }

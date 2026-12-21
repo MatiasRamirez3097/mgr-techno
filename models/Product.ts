@@ -115,6 +115,11 @@ export const ProductSchema = new Schema(
             default: false,
             index: true, // Útil si luego querés hacer un filtro de "Ver solo productos con envío gratis"
         },
+        // Promo "3 cuotas sin interés al precio de contado": con Mercado Pago se
+        // cobra sin recargo. Sin fecha de fin, sigue vigente hasta apagarla.
+        installmentPromo: { type: Boolean, default: false, index: true },
+        installmentPromoEndsAt: { type: Date, default: null },
+
         shippingSize: {
             type: String,
             enum: ["small", "standard", "bulky"],

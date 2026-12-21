@@ -13,6 +13,7 @@ import {
 } from "@/services/products/recalculateBundlesStock";
 import { buildProductDerivedFields } from "./utils";
 import { revalidateProductsCache } from "./getCatalogProducts";
+import { parseInstallmentPromoEndsAt } from "@/lib/pricing";
 
 export async function updateProductById(id: string, data: Record<string, any>) {
     await connectDB();
@@ -138,6 +139,10 @@ export async function updateProductById(id: string, data: Record<string, any>) {
         product.attributes = data.attributes;
     }
     product.hasFreeShipping = data.hasFreeShipping ?? false;
+    product.installmentPromo = Boolean(data.installmentPromo);
+    product.installmentPromoEndsAt = product.installmentPromo
+        ? parseInstallmentPromoEndsAt(data.installmentPromoEndsAt)
+        : null;
     product.shippingSize = data.shippingSize || "standard";
 
     // =========================

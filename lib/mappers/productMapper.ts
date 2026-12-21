@@ -43,6 +43,10 @@ export function mapProductToDTO(product: ProductDB): ProductDTO {
         isAvailable: Boolean(product.isAvailable),
         isOutlet: product.isOutlet,
         hasFreeShipping: product.hasFreeShipping,
+        installmentPromo: Boolean(product.installmentPromo),
+        installmentPromoEndsAt: product.installmentPromoEndsAt
+            ? new Date(product.installmentPromoEndsAt).toISOString()
+            : null,
         shippingSize: product.shippingSize,
         manageStock: product.manageStock ?? true,
         type: product.type || "simple",

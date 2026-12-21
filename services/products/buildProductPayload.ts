@@ -70,6 +70,10 @@ export function buildProductPayload({ form, image, images }: Params) {
         taxRate: Number(form.taxRate),
 
         hasFreeShipping: form.hasFreeShipping,
+        installmentPromo: form.installmentPromo,
+        installmentPromoEndsAt: form.installmentPromo
+            ? form.installmentPromoEndsAt || null
+            : null,
         shippingSize: form.shippingSize,
     };
 }

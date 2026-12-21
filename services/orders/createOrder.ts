@@ -19,7 +19,7 @@ import {
     computePaymentStatus,
     sumPaidPayments,
 } from "./recalculateOrderPaymentStatus";
-import { applyPaymentSurcharge } from "@/lib/pricing";
+import { getMercadoPagoUnitPrice } from "@/lib/pricing";
 import { BusinessError } from "@/lib/errors/BusinessError";
 import {
     getShippingModifier,
@@ -117,10 +117,12 @@ export async function createOrder(data: unknown) {
                     throw new BusinessError(`Sin stock para ${product.name}`);
                 }
 
-                // Misma función que usa el checkout para mostrar el precio
+                // Misma función que usa el checkout para mostrar el precio.
+                // Recargo por ítem: con la promo de cuotas vigente va sin recargo.
                 const unitPrice = hasMercadoPago
-                    ? applyPaymentSurcharge(
+                    ? getMercadoPagoUnitPrice(
                           product.effectivePrice,
+                          product,
                           mercadoPagoSurchargePercent,
                       )
                     : product.effectivePrice;

@@ -46,5 +46,7 @@ export interface ProductFormState {
     taxRate: number;
 
     hasFreeShipping: boolean;
+    installmentPromo: boolean;
+    installmentPromoEndsAt: string;
     shippingSize: string;
 }

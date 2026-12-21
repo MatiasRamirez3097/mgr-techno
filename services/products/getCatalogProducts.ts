@@ -57,6 +57,8 @@ const PRODUCT_PROJECT_STAGE = {
         featured: 1,
         isOutlet: 1,
         hasFreeShipping: 1,
+        installmentPromo: 1,
+        installmentPromoEndsAt: 1,
         shippingSize: 1,
         isAvailable: 1,
     },

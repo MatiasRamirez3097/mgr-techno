@@ -8,6 +8,7 @@ import { mapProductToDTO } from "@/lib/mappers/productMapper";
 import { generateUniqueProductSlug } from "@/services/products/generateUniqueSlug";
 import { calculateBundleMetrics } from "@/services/products/recalculateBundlesStock";
 import { revalidateProductsCache } from "./getCatalogProducts";
+import { parseInstallmentPromoEndsAt } from "@/lib/pricing";
 
 import type { CreateProductDTO } from "@/lib/validators/productSchema";
 
@@ -145,6 +146,11 @@ export async function createProduct(data: CreateProductDTO) {
         attributes: Array.isArray(data.attributes) ? data.attributes : [],
 
         hasFreeShipping: data.hasFreeShipping ?? false,
+
+        installmentPromo: data.installmentPromo ?? false,
+        installmentPromoEndsAt: data.installmentPromo
+            ? parseInstallmentPromoEndsAt(data.installmentPromoEndsAt)
+            : null,
 
         shippingSize: data.shippingSize || "standard",
     });
