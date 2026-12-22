@@ -94,6 +94,8 @@ export type AvailableAttributeFacet = {
 
 export type ProductFilters = {
     onSale?: boolean;
+    // Sólo productos con la promo de cuotas vigente
+    installmentPromo?: boolean;
     categoryId?: string;
     category?: string;
     search?: string;

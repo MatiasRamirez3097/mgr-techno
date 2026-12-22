@@ -17,7 +17,14 @@ import {
     getRootCategories,
 } from "@/services/categories/helpers";
 
-export function MobileMenu({ categories }: { categories: CategoryDTO[] }) {
+export function MobileMenu({
+    categories,
+    showInstallmentPromo = false,
+}: {
+    categories: CategoryDTO[];
+    // Hay productos con la promo de cuotas vigente
+    showInstallmentPromo?: boolean;
+}) {
     const [open, setOpen] = useState(false);
     const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set());
     const pathname = usePathname();
@@ -200,6 +207,15 @@ export function MobileMenu({ categories }: { categories: CategoryDTO[] }) {
                     >
                         Todos los productos
                     </Link>
+
+                    {showInstallmentPromo && (
+                        <Link
+                            href="/productos/cuotas-sin-interes"
+                            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-sky-400 font-medium hover:bg-gray-800"
+                        >
+                            💳 3 CUOTAS SIN INTERÉS
+                        </Link>
+                    )}
 
                     <div className="mb-2">
                         <Link

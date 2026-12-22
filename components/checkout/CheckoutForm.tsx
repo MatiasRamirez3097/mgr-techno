@@ -5,7 +5,13 @@ import { useCart } from "@/store/cart";
 import { useRouter } from "next/navigation";
 import { Session } from "next-auth";
 // import { signIn } from "next-auth/react"; // (Lo comento si no lo usás directo acá)
-import { getFinalPrice, getMercadoPagoUnitPrice } from "@/lib/pricing";
+import {
+    applyPaymentSurcharge,
+    getFinalPrice,
+    getMercadoPagoUnitPrice,
+    hasActiveInstallmentPromo,
+    INSTALLMENT_PROMO_COUNT,
+} from "@/lib/pricing";
 import {
     getShippingModifier,
     LOCAL_SHIPPING_COST,
@@ -191,6 +197,20 @@ export function CheckoutForm({ session }: Props) {
               )
             : getFinalPrice(i);
         return acc + price * i.quantity;
+    }, 0);
+
+    // Promo de cuotas: con Mercado Pago esos productos van sin recargo; el
+    // resto del carrito paga el precio de lista habitual.
+    const promoItems = items.filter((i) => hasActiveInstallmentPromo(i));
+    const allItemsHavePromo =
+        items.length > 0 && promoItems.length === items.length;
+    const installmentPromoSavings = promoItems.reduce((acc, i) => {
+        const cash = getFinalPrice(i);
+        return (
+            acc +
+            (applyPaymentSurcharge(cash, mercadoPagoSurchargePercent) - cash) *
+                i.quantity
+        );
     }, 0);
 
     // ========================================================
@@ -881,8 +901,21 @@ export function CheckoutForm({ session }: Props) {
                                     <span className="text-lg">
                                         {method.icon}
                                     </span>
-                                    <span className="text-sm font-medium text-white">
-                                        {method.label}
+                                    <span className="flex flex-col gap-0.5">
+                                        <span className="text-sm font-medium text-white">
+                                            {method.id === "mercadopago" &&
+                                            allItemsHavePromo
+                                                ? "Tarjeta de crédito (Precio de contado)"
+                                                : method.label}
+                                        </span>
+                                        {method.id === "mercadopago" &&
+                                            promoItems.length > 0 && (
+                                                <span className="text-xs font-semibold text-sky-400">
+                                                    {allItemsHavePromo
+                                                        ? `${INSTALLMENT_PROMO_COUNT} cuotas sin interés al mismo precio que en efectivo`
+                                                        : `${promoItems.length} producto${promoItems.length !== 1 ? "s" : ""} sin recargo, en ${INSTALLMENT_PROMO_COUNT} cuotas sin interés`}
+                                                </span>
+                                            )}
                                     </span>
                                 </label>
                             ))}
@@ -950,6 +983,16 @@ export function CheckoutForm({ session }: Props) {
                                                     )}
                                                 </span>
                                             </div>
+                                            {usesListPrice &&
+                                                hasActiveInstallmentPromo(
+                                                    item,
+                                                ) && (
+                                                    <span className="mt-1 inline-block rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-sky-400">
+                                                        Sin recargo ·{" "}
+                                                        {INSTALLMENT_PROMO_COUNT}{" "}
+                                                        cuotas sin interés
+                                                    </span>
+                                                )}
                                         </div>
                                     </div>
                                 );
@@ -957,15 +1000,34 @@ export function CheckoutForm({ session }: Props) {
                         </div>
 
                         <div className="border-t border-gray-700 pt-4 flex flex-col gap-2">
-                            {usesListPrice && (
+                            {usesListPrice && !allItemsHavePromo && (
                                 <div className="flex items-start gap-2 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2 mb-1">
                                     <span className="text-amber-400 text-xs mt-0.5">
                                         ⚠
                                     </span>
                                     <p className="text-xs text-amber-400">
-                                        Se aplica precio de lista para este
-                                        método de pago
+                                        {promoItems.length > 0
+                                            ? "Se aplica precio de lista a los productos sin la promo de cuotas"
+                                            : "Se aplica precio de lista para este método de pago"}
                                     </p>
+                                </div>
+                            )}
+                            {usesListPrice && promoItems.length > 0 && (
+                                <div className="flex flex-col gap-0.5 bg-sky-500/10 border border-sky-500/30 rounded-lg px-3 py-2 mb-1">
+                                    <p className="text-xs font-semibold text-sky-300">
+                                        {allItemsHavePromo
+                                            ? `Pagás el precio de contado en hasta ${INSTALLMENT_PROMO_COUNT} cuotas sin interés`
+                                            : `Los productos con la promo van sin recargo, en hasta ${INSTALLMENT_PROMO_COUNT} cuotas sin interés`}
+                                    </p>
+                                    {installmentPromoSavings > 0 && (
+                                        <p className="text-xs text-emerald-400">
+                                            Ahorrás $
+                                            {installmentPromoSavings.toLocaleString(
+                                                "es-AR",
+                                            )}{" "}
+                                            de recargo
+                                        </p>
+                                    )}
                                 </div>
                             )}
                             <div className="flex justify-between text-sm text-gray-400">

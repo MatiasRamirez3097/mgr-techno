@@ -16,7 +16,14 @@ import {
     getRootCategories,
 } from "@/services/categories/helpers";
 
-export function CategoryMenu({ categories }: { categories: CategoryDTO[] }) {
+export function CategoryMenu({
+    categories,
+    showInstallmentPromo = false,
+}: {
+    categories: CategoryDTO[];
+    // Hay productos con la promo de cuotas vigente
+    showInstallmentPromo?: boolean;
+}) {
     const [openId, setOpenId] = useState<string | null>(null);
     const [ofertasOpen, setOfertasOpen] = useState(false);
 
@@ -58,6 +65,15 @@ export function CategoryMenu({ categories }: { categories: CategoryDTO[] }) {
                     </div>
                 )}
             </div>
+
+            {showInstallmentPromo && (
+                <Link
+                    href="/productos/cuotas-sin-interes"
+                    className="flex items-center gap-1 text-sm text-sky-400 font-medium hover:text-white px-3 py-1 rounded hover:bg-gray-700 transition-colors shrink-0 h-10"
+                >
+                    💳 3 CUOTAS SIN INTERÉS
+                </Link>
+            )}
 
             {/* Resto de categorías raíz */}
             {roots.map((cat) => {

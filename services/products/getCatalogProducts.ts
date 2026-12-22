@@ -16,12 +16,17 @@ import type {
 } from "@/types/shared/product";
 import { unstable_cache, revalidateTag, revalidatePath } from "next/cache";
 import { Types } from "mongoose";
+import { activeInstallmentPromoMatch } from "./installmentPromoMatch";
 
-export function revalidateProductsCache() {
+export function revalidateProductsCache(slug?: string) {
     try {
         revalidateTag("catalog-products", "default");
         revalidatePath("/productos");
         revalidatePath("/productos/ofertas");
+        revalidatePath("/productos/cuotas-sin-interes");
+        // La ficha se cachea una hora: sin esto, un cambio de precio o de la
+        // promo de cuotas tardaba hasta una hora en verse
+        if (slug) revalidatePath(`/productos/${slug}`);
         revalidatePath("/products");
         revalidatePath("/admin/products");
     } catch {
@@ -281,6 +286,12 @@ async function fetchCatalogProducts(
 
     if (filters.isOutlet) {
         baseMatchStage.isOutlet = true;
+    }
+
+    if (filters.installmentPromo) {
+        const { $or, ...promo } = activeInstallmentPromoMatch();
+        Object.assign(baseMatchStage, promo);
+        baseMatchStage.$and = [...(baseMatchStage.$and ?? []), { $or }];
     }
 
     // En la tienda pública sólo mostramos productos con stock disponible, salvo los de la oferta

@@ -156,7 +156,7 @@ export async function updateProductById(id: string, data: Record<string, any>) {
         await recalculateBundlesForProducts([id]);
     }
 
-    revalidateProductsCache();
+    revalidateProductsCache(product.slug);
 
     return mapProductToDTO(product.toObject());
 }
@@ -227,7 +227,7 @@ export async function updateProductQuickFields(
         await recalculateBundlesForProducts([id]);
     }
 
-    revalidateProductsCache();
+    revalidateProductsCache(product.slug);
 
     return mapProductToDTO(product.toObject());
 }
