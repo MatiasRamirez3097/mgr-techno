@@ -129,7 +129,7 @@ Navegador ─► app/(store) | app/admin  (Server/Client Components)
 ### 3.2 `proxy.ts`
 Orden de evaluación:
 1. **Rutas muertas** (`/cart-2`, `/my-account`, `/wp-admin`, `/wp-login.php`, `/wp-content`, `/xmlrpc.php`) → `410` + `X-Robots-Tag: noindex`.
-2. **Mantenimiento**: si `MAINTENANCE_MODE === "true"`, reescribe lo público a `/mantenimiento` (excepto `/_next`, archivos con `.`, `/mantenimiento` y rutas protegidas).
+2. **Mantenimiento**: si `MAINTENANCE_MODE === "true"`, reescribe lo público a `/mantenimiento` (excepto `/_next`, archivos con `.`, `/mantenimiento`, `/login`, `/api/auth/*` y rutas protegidas). El modo de uso normal se prende y se edita (textos, fecha de vuelta, WhatsApp) en `/admin/settings` (`StoreSettings.maintenance`): `app/(store)/layout.tsx` muestra el aviso en lugar de la tienda, salvo a administradores y en login, recuperación de contraseña y `/checkout/success`, y `/api/checkout` rechaza pedidos.
 3. **Protección**: `/admin`, `/api/admin/*`, `/api/afip/*` → sin token `401`, rol distinto de `administrator` `403` (respuesta JSON, también para páginas `/admin`).
 4. Matcher: todo excepto `/api/webhooks/*`.
 

@@ -103,3 +103,12 @@ export const rotationSettingsSchema = z.object({
 });
 
 export type PricingSettingsInput = z.infer<typeof pricingSettingsSchema>;
+
+export const maintenanceSettingsSchema = z.object({
+    enabled: z.boolean(),
+    title: z.string().trim().min(1, "Falta el título").max(80, "El título es muy largo"),
+    message: z.string().trim().min(1, "Falta el mensaje").max(600, "El mensaje es muy largo"),
+    returnDate: z.union([z.literal(""), z.iso.date("La fecha de vuelta no es válida")]),
+    contactText: z.string().trim().max(300, "El texto de contacto es muy largo"),
+    showWhatsapp: z.boolean(),
+});

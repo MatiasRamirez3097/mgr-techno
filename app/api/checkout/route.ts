@@ -3,6 +3,8 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { NextRequest, NextResponse } from "next/server";
 import { createOrderSchema } from "@/lib/validators/createOrderSchema";
 import { createOrder } from "@/services/orders/createOrder";
+import { MAINTENANCE_CHECKOUT_MESSAGE } from "@/lib/maintenance/maintenance";
+import { getMaintenanceSettings } from "@/services/settings/getMaintenanceSettings";
 import { quoteShipping } from "@/services/shipping/quoteShipping";
 import bcrypt from "bcryptjs";
 // Importá tus modelos
@@ -66,6 +68,17 @@ export async function POST(req: NextRequest) {
     try {
         await connectDB();
         const session = await getServerSession(authOptions);
+
+        // Quien ya tenía el checkout abierto tampoco puede comprar en mantenimiento
+        const isAdmin =
+            (session as { role?: string } | null)?.role === "administrator";
+        if (!isAdmin && (await getMaintenanceSettings()).enabled) {
+            return NextResponse.json(
+                { success: false, error: MAINTENANCE_CHECKOUT_MESSAGE },
+                { status: 503 },
+            );
+        }
+
         const body = await req.json();
 
         const rawEmail = session?.user?.email || body.customerEmail;
