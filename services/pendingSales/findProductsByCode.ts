@@ -26,7 +26,7 @@ export async function findProductsByCode(rawCode: string): Promise<ScannedProduc
         $or: [{ gtin: { $in: gtins } }, { sku: code }, { mpn: code }],
     })
         .collation(PRODUCT_CODE_COLLATION)
-        .select("name image images sku mpn gtin availableStock effectivePrice type")
+        .select("name image images sku mpn gtin availableStock effectivePrice type hasSerialNumber")
         .limit(MAX_RESULTS)
         .lean<ProductCodeLookupDoc[]>();
 
@@ -49,6 +49,7 @@ export async function findProductsByCode(rawCode: string): Promise<ScannedProduc
             availableStock: Number(p.availableStock) || 0,
             effectivePrice: Number(p.effectivePrice) || 0,
             type: p.type === "bundle" ? "bundle" : "simple",
+            hasSerialNumber: Boolean(p.hasSerialNumber),
             matchedFields,
         };
     });

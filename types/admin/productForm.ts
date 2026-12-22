@@ -29,6 +29,9 @@ export interface ProductFormState {
 
     hasSerialNumber: boolean;
 
+    // Meses de garantía; "" = la de la configuración
+    warrantyMonths: string;
+
     stockQuantity: string | number;
 
     manageStock: boolean;

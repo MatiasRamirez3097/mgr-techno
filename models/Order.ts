@@ -124,9 +124,12 @@ export const OrderSchema = new Schema(
         },
         source: {
             type: String,
-            enum: ["ecommerce", "admin"],
+            // rma: reemplazo sin cargo por garantía (fuera de los reportes de ventas)
+            enum: ["ecommerce", "admin", "rma"],
             required: true,
         },
+        // Caso de garantía que originó el pedido de reemplazo (source "rma")
+        rmaCaseId: { type: Schema.Types.ObjectId, ref: "RmaCase", default: undefined },
         subtotal: { type: Number, required: true },
         taxTotal: { type: Number, default: 0 },
         total: { type: Number, required: true },

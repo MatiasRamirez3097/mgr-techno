@@ -48,6 +48,10 @@ export const productDataReviewSettingsSchema = z.object({
     productDataReviewRequiresApproval: z.boolean(),
 });
 
+export const warrantySettingsSchema = z.object({
+    defaultWarrantyMonths: z.number().int().min(0).max(120),
+});
+
 export const analyticsSettingsSchema = z.object({
     analyticsDigestEnabled: z.boolean(),
 });

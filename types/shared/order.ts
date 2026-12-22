@@ -1,5 +1,8 @@
 export type OrderDTO = {
     id: string;
+    // rma: reemplazo sin cargo por garantía
+    source: "ecommerce" | "admin" | "rma";
+    rmaCaseId: string | null;
     customerId: string | null;
     customerEmail: string;
     items: {

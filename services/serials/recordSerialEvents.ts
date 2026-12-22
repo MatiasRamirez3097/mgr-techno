@@ -11,6 +11,7 @@ type EventData = {
     type: SerialEventType;
     orderId?: Id | null;
     purchaseId?: Id | null;
+    rmaId?: Id | null;
     actor?: string;
     note?: string;
     at?: Date;
@@ -31,6 +32,7 @@ export async function recordSerialEvents(items: SerialItem[], data: EventData, s
             type: data.type,
             orderId: data.orderId ?? null,
             purchaseId: data.purchaseId ?? null,
+            rmaId: data.rmaId ?? null,
             actor: data.actor ?? "",
             note: data.note ?? "",
             at,

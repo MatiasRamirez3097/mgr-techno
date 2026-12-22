@@ -16,6 +16,7 @@ const SerialEventSchema = new Schema(
         type: { type: String, enum: SERIAL_EVENT_TYPES, required: true },
         orderId: { type: Schema.Types.ObjectId, ref: "Order", default: null },
         purchaseId: { type: Schema.Types.ObjectId, ref: "Purchase", default: null },
+        rmaId: { type: Schema.Types.ObjectId, ref: "RmaCase", default: null },
         actor: { type: String, default: "" },
         note: { type: String, default: "" },
         at: { type: Date, required: true, default: () => new Date() },

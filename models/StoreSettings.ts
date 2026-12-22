@@ -65,6 +65,8 @@ export const StoreSettingsSchema = new Schema(
         // Revisión de datos de productos (tarea en la nube de Claude): si lo que propone la tarea
         // espera aprobación en el panel. Apagado se aplica solo, salvo lo de confianza baja.
         productDataReviewRequiresApproval: { type: Boolean, default: true },
+        // Garantía al cliente cuando el producto no define la suya (Product.warrantyMonths)
+        defaultWarrantyMonths: { type: Number, default: 12, min: 0, max: 120 },
     },
     { timestamps: true },
 );

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findDuplicateSerials, normalizeSerial } from "@/lib/inventory/serial";
+import { createPendingSaleSchema } from "@/lib/validators/pendingSaleSchema";
+import { computeWarranty } from "@/lib/inventory/warranty";
 import { planNormalization, planReconstructedEvents, type BackfillItem } from "@/lib/inventory/serialBackfill";
 
 describe("normalizeSerial", () => {
@@ -85,5 +87,36 @@ describe("planReconstructedEvents", () => {
             new Map([["o1", allocated]]),
         );
         expect(events).toEqual([]);
+    });
+});
+
+describe("computeWarranty", () => {
+    const soldAt = new Date(2026, 0, 31);
+
+    it("usa los meses del producto si los tiene, si no los de la configuración", () => {
+        expect(computeWarranty(soldAt, 6, 12, soldAt)).toMatchObject({ months: 6, source: "product" });
+        expect(computeWarranty(soldAt, null, 12, soldAt)).toMatchObject({ months: 12, source: "default" });
+        expect(computeWarranty(soldAt, 0, 12, soldAt)).toMatchObject({ months: 0, source: "product", active: false });
+    });
+
+    it("vence al cumplirse los meses, respetando el fin de mes", () => {
+        const w = computeWarranty(soldAt, 1, 12, new Date(2026, 1, 27));
+        expect(w.expiresAt).toEqual(new Date(2026, 1, 28));
+        expect(w.active).toBe(true);
+        expect(w.daysLeft).toBe(1);
+        expect(computeWarranty(soldAt, 1, 12, new Date(2026, 1, 28)).active).toBe(false);
+    });
+});
+
+describe("createPendingSaleSchema (seriales)", () => {
+    const base = { productId: "a".repeat(24), quantity: 2 };
+
+    it("los seriales son opcionales", () => {
+        expect(createPendingSaleSchema.parse(base).serialNumbers).toEqual([]);
+    });
+
+    it("no acepta más seriales que unidades", () => {
+        expect(createPendingSaleSchema.safeParse({ ...base, serialNumbers: ["A1", "A2"] }).success).toBe(true);
+        expect(createPendingSaleSchema.safeParse({ ...base, serialNumbers: ["A1", "A2", "A3"] }).success).toBe(false);
     });
 });

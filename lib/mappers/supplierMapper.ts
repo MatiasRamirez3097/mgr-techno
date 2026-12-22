@@ -21,6 +21,7 @@ export function mapSupplierToDTO(supplier: SupplierDB): SupplierDTO {
 
         contactName: supplier.contactName ?? "",
         notes: supplier.notes ?? "",
+        warrantyMonths: supplier.warrantyMonths ?? null,
 
         isActive: supplier.isActive,
 

@@ -70,6 +70,7 @@ const FIELD_SECTION: Record<string, string> = {
     stockQuantity: "precios",
     manageStock: "precios",
     hasSerialNumber: "precios",
+    warrantyMonths: "precios",
     description: "descripcion",
     shortDescription: "descripcion",
     image: "imagenes",
@@ -164,6 +165,7 @@ export function ProductForm({
         regularPrice: product?.regularPrice || 0,
         salePrice: product?.salePrice || 0,
         hasSerialNumber: product?.hasSerialNumber || false,
+        warrantyMonths: product?.warrantyMonths != null ? String(product.warrantyMonths) : "",
         stockQuantity: product?.stockQuantity ?? "",
         manageStock: product?.manageStock ?? true,
         weight: product?.weight || 0,
@@ -988,6 +990,25 @@ export function ProductForm({
                                         <option value="21">21%</option>
                                     </select>
                                 </div>
+                                <div>
+                                    <label className={labelClass}>
+                                        Garantía
+                                    </label>
+                                    <select
+                                        name="warrantyMonths"
+                                        value={form.warrantyMonths}
+                                        onChange={handleChange}
+                                        className={inputClass}
+                                    >
+                                        <option value="">La de la configuración</option>
+                                        <option value="0">Sin garantía</option>
+                                        <option value="3">3 meses</option>
+                                        <option value="6">6 meses</option>
+                                        <option value="12">12 meses</option>
+                                        <option value="24">24 meses</option>
+                                        <option value="36">36 meses</option>
+                                    </select>
+                                </div>
                             </div>
                             <InstallmentPromoFields
                                 form={form}
@@ -1037,6 +1058,14 @@ export function ProductForm({
                                                     <span className="text-sm text-gray-300">
                                                         Tiene Número de serie?
                                                     </span>
+                                                    {mode === "edit" && product?.id && form.hasSerialNumber && (
+                                                        <Link
+                                                            href={`/admin/inventory/serials?productId=${product.id}`}
+                                                            className="text-xs text-brand hover:underline"
+                                                        >
+                                                            Ver seriales
+                                                        </Link>
+                                                    )}
                                                     {fieldErrors.manageStock && (
                                                         <p className="text-sm text-red-400">
                                                             {fieldErrors.manageStock}

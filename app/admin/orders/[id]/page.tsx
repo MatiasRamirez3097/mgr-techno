@@ -1,6 +1,9 @@
 export const dynamic = "force-dynamic";
 
 import { connectDB } from "@/lib/mongodb";
+import { SerialLinks } from "@/components/admin/serials/SerialLinks";
+import Link from "next/link";
+import { buttonClass } from "@/components/admin/ui/styles";
 import { ORDER_PAYMENT_STATUSES } from "@/constants/status";
 import { OrderStatusControl } from "@/components/admin/orders/OrderStatusControl";
 import { getOrderStatusMeta } from "@/components/admin/orders/orderStatusMeta";
@@ -120,7 +123,26 @@ export default async function AdminOrderDetailPage({
                     </span>
                 }
                 description={`Creada el ${formatOrderDate(order.createdAt, { withTime: true })} h`}
+                actions={
+                    <Link href={`/admin/rma/new?orderId=${order.id}`} className={buttonClass.secondary}>
+                        Abrir RMA
+                    </Link>
+                }
             />
+
+            {order.source === "rma" && (
+                <p className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+                    Reemplazo sin cargo por garantía: no se factura y no cuenta en los reportes de ventas.
+                    {order.rmaCaseId && (
+                        <>
+                            {" "}
+                            <Link href={`/admin/rma/${order.rmaCaseId}`} className="font-semibold underline">
+                                Ver el caso
+                            </Link>
+                        </>
+                    )}
+                </p>
+            )}
 
             {/* Resumen rápido: lo que más se mira al abrir una venta */}
             <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -211,15 +233,10 @@ export default async function AdminOrderDetailPage({
                                                         <span className="text-gray-200 font-medium">
                                                             {item.name} x{item.quantity}
                                                         </span>
-                                                        {simpleSerials.length > 0 && (
-                                                            <span className="text-xs font-mono text-gray-400">
-                                                                (S/N:{" "}
-                                                                {simpleSerials.join(
-                                                                    ", ",
-                                                                )}
-                                                                )
-                                                            </span>
-                                                        )}
+                                                        <SerialLinks
+                                                            serials={simpleSerials}
+                                                            className="text-xs text-gray-400"
+                                                        />
                                                     </div>
 
                                                     {hasBundleComponents && (
@@ -277,16 +294,10 @@ export default async function AdminOrderDetailPage({
                                                                                 x
                                                                             </span>{" "}
                                                                             {comp.name}
-                                                                            {compSerials.length >
-                                                                                0 && (
-                                                                                <span className="text-gray-500 font-mono ml-1.5">
-                                                                                    (S/N:{" "}
-                                                                                    {compSerials.join(
-                                                                                        ", ",
-                                                                                    )}
-                                                                                    )
-                                                                                </span>
-                                                                            )}
+                                                                            <SerialLinks
+                                                                                serials={compSerials}
+                                                                                className="text-gray-500 ml-1.5"
+                                                                            />
                                                                         </li>
                                                                     );
                                                                 },

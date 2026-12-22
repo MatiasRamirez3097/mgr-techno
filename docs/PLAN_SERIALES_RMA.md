@@ -66,9 +66,10 @@
 
 - **Garantías**:
   - garantía al cliente: `StoreSettings.defaultWarrantyMonths` (12) más `Product.warrantyMonths` opcional (por ejemplo, 6);
-  - `Supplier.warrantyMonths` para la garantía del proveedor, con override por compra opcional.
+  - la garantía del proveedor (`Supplier.warrantyMonths`) pasa al PR 5: hoy los proveedores no tienen pantalla de edición y es ahí donde se usa.
 - **Editar un serial mal cargado**: guarda un evento `edited` con el valor anterior. Sólo se permite si no queda duplicado.
 - **Marcar defectuoso o volver a disponible**, con motivo. Esto ajusta `availableStock` y `totalStock` igual que hoy.
+- **PR 3b** (hecho): escanear el serial en ventas pendientes (opcional). Queda guardado en la venta y se preselecciona al asignar inventario al pedido.
 - **Regularizar stock sin serial**: para un producto que pasa a serializado y tiene lotes, cargar los seriales de las unidades que hay en el local. Convierte el lote en N `InventoryItem`, sin cambiar el stock total.
 
 ---
@@ -76,6 +77,11 @@
 ## Parte 2: RMA
 
 ### PR 4: casos de RMA con el cliente
+
+Se divide en tres partes:
+- **4a**: casos en el panel, efectos en el inventario y comprobante de ingreso.
+- **4b**: páginas de la tienda (instructivo, solicitud y consulta de estado).
+- **4c** (hecho): reemplazo como pedido en $0 (`source: "rma"`), fuera de reportes.
 
 - **Modelo `RmaCase`**:
   - número correlativo `RMA-0001` con `getNextSequence`;
@@ -92,8 +98,12 @@
   - alta desde la ficha del serial o del pedido, con cliente y producto precargados.
 - **Comprobante de ingreso en PDF** para el cliente, con número de RMA, falla y accesorios recibidos.
 
-### PR 5: RMA con el proveedor
+### PR 5: RMA con el proveedor (hecho)
 
+- **Garantía del proveedor**: es un dato del proveedor, no del producto. El mismo producto puede tener distinta garantía según a quién se compró.
+  - `Supplier.warrantyMonths`: plazo general de cada proveedor, editable desde una pantalla de proveedores (hoy no existe).
+  - Override opcional en cada ítem de la compra, para cuando un proveedor da otro plazo en ciertas marcas o productos.
+  - La garantía de cada serial corre desde la recepción de su compra, con el plazo del ítem si lo tiene, o si no el del proveedor.
 - **Envío al proveedor**: el proveedor se toma de la compra del serial. Se registra la fecha y la guía o remito.
 - **Resultados posibles**:
   - **reparado**: vuelve el mismo serial;
@@ -103,7 +113,7 @@
 - **Advertencia** si la garantía del proveedor ya venció cuando se envía.
 - **Vista "en el proveedor"**: qué hay afuera, con quién y desde cuándo.
 
-### PR 6: avisos y estadísticas
+### PR 6: avisos y estadísticas (hecho)
 
 - **Emails al cliente** (Resend) al cambiar de estado, y **aviso a Discord** cuando entra un caso.
 - **Consulta pública del estado** por número de RMA más documento (opcional).

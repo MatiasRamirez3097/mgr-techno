@@ -73,7 +73,16 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                         header: "#",
                         mobile: "hidden",
                         className: "text-white font-medium whitespace-nowrap",
-                        cell: (order) => `#${shortId(order)}`,
+                        cell: (order) => (
+                            <>
+                                #{shortId(order)}
+                                {order.source === "rma" && (
+                                    <span className="ml-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300">
+                                        Garantía
+                                    </span>
+                                )}
+                            </>
+                        ),
                     },
                     {
                         key: "customer",

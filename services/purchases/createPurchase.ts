@@ -74,6 +74,7 @@ export async function createPurchase(data: unknown) {
                 receivedQuantity: 0,
                 unitCost: item.unitCost,
                 taxRate,
+                warrantyMonths: item.warrantyMonths ?? null,
             };
         });
 

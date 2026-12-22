@@ -22,6 +22,8 @@ export const purchaseItemSchema = z.object({
     quantity: z.number().int().min(1, "La cantidad debe ser al menos 1"),
     unitCost: z.number().min(0, "El costo unitario debe ser positivo"),
     taxRate: z.number().min(0).max(100).default(10.5),
+    // Garantía del proveedor para este ítem (null = la del proveedor)
+    warrantyMonths: z.number().int().min(0).max(120).nullable().optional(),
     serialNumbers: z.array(z.string().min(1)).optional(),
     location: z.string().default("main"),
 });

@@ -24,6 +24,7 @@ export const createProductSchema = z.object({
     image: z.string().optional(),
     images: z.array(z.string().optional()),
     hasSerialNumber: z.boolean().optional().default(false),
+    warrantyMonths: z.number().int().min(0).max(120).optional().nullable(),
     manageStock: z.boolean().optional().default(true),
 
     shortDescription: z.string().max(2000).optional().nullable(),

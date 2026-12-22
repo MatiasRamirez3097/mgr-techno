@@ -82,6 +82,14 @@ const LINKS = [
                 href: "/admin/orders/irregularities",
                 label: "Irregularidades",
             },
+            {
+                href: "/admin/rma",
+                label: "Garantías (RMA)",
+            },
+            {
+                href: "/admin/rma/stats",
+                label: "Estadísticas de garantías",
+            },
         ],
     },
     {
@@ -125,6 +133,10 @@ const LINKS = [
                 href: "/admin/inventory/counts",
                 label: "Conteo de stock",
             },
+            {
+                href: "/admin/inventory/serials",
+                label: "Seriales",
+            },
         ],
     },
     {
@@ -150,6 +162,12 @@ const LINKS = [
     {
         href: "/admin/purchases",
         label: "Compras",
+        children: [
+            {
+                href: "/admin/suppliers",
+                label: "Proveedores",
+            },
+        ],
         icon: (
             <svg
                 xmlns="http://www.w3.org/2000/svg"

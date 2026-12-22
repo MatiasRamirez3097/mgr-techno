@@ -124,6 +124,9 @@ export async function updateProductById(id: string, data: Record<string, any>) {
     product.images = data.images || [];
     product.hasSerialNumber = isBundle ? false : data.hasSerialNumber;
     product.manageStock = data.manageStock;
+    if (data.warrantyMonths !== undefined) {
+        product.warrantyMonths = data.warrantyMonths;
+    }
     product.shortDescription = data.shortDescription;
     product.description = data.description;
     product.weight = finalWeight;

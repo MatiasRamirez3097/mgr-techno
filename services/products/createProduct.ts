@@ -117,6 +117,7 @@ export async function createProduct(data: CreateProductDTO) {
         images: data.images || [],
 
         hasSerialNumber: isBundle ? false : data.hasSerialNumber,
+        warrantyMonths: data.warrantyMonths ?? null,
 
         manageStock: data.manageStock,
 

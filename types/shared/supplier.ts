@@ -14,6 +14,8 @@ export type SupplierDTO = {
     };
     contactName: string;
     notes: string;
+    // Garantía del proveedor en meses (null = no cargada)
+    warrantyMonths: number | null;
     isActive: boolean;
     createdAt?: Date;
     updatedAt?: Date;

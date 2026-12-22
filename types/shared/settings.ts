@@ -31,6 +31,11 @@ export interface ProductDataReviewSettingsDTO {
     productDataReviewRequiresApproval: boolean;
 }
 
+export interface WarrantySettingsDTO {
+    // Meses de garantía al cliente para los productos que no definen la suya
+    defaultWarrantyMonths: number;
+}
+
 export interface AnalyticsSettingsDTO {
     // Resumen diario de visitas (el de ayer) en Discord
     analyticsDigestEnabled: boolean;

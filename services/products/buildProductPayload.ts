@@ -46,6 +46,9 @@ export function buildProductPayload({ form, image, images }: Params) {
 
         manageStock: form.manageStock,
 
+        // "" = garantía por defecto de la configuración
+        warrantyMonths: form.warrantyMonths === "" ? null : Number(form.warrantyMonths),
+
         weight: Number(form.weight) || undefined,
 
         dimensions: {
