@@ -31,7 +31,7 @@ type FieldError = {
 
 const PAYMENT_METHODS = [
     { id: "bank_transfer", label: "Transferencia bancaria", icon: "🏦" },
-    { id: "cash", label: "Pago Efectivo", icon: "📦" },
+    { id: "cash", label: "Efectivo", icon: "💵" },
     {
         id: "mercadopago",
         label: "Tarjeta de crédito",
@@ -43,17 +43,17 @@ const SHIPPING_METHODS = [
     {
         id: "local_pickup",
         label: "Retiro en local",
-        description: "Sin costo · Caaguazu 3971, Rosario",
+        description: "Sin costo · Caaguazú 3971, Rosario",
     },
     {
         id: "local_shipping",
-        label: "Envio Cadeteria (Rosario)",
+        label: "Envío por cadetería (Rosario)",
         description:
-            "Se envia a traves de cadeteria, solo disponible en Rosario, el costo es dentro de los limites de Circunvalacion, consultar por costo fuera de esta zona.",
+            "Sólo en Rosario. El costo es dentro de los límites de Circunvalación; fuera de esa zona, consultanos.",
     },
     {
         id: "viacargo",
-        label: "Via Cargo - Retiro en sucursal",
+        label: "Vía Cargo - Retiro en sucursal",
         description: "Ingresa tu código postal para cotizar",
     },
     {
@@ -391,12 +391,12 @@ export function CheckoutForm({ session }: Props) {
 
         try {
             const paymentMap = {
-                mercadopago: { method: "mercadopago", title: "MercadoPago" },
+                mercadopago: { method: "mercadopago", title: "Mercado Pago" },
                 bank_transfer: {
                     method: "bank_transfer",
                     title: "Transferencia bancaria",
                 },
-                cash: { method: "cash", title: "Pago contra entrega" },
+                cash: { method: "cash", title: "Efectivo" },
             };
 
             const selectedPayment = paymentMap[paymentMethod];
@@ -456,9 +456,9 @@ export function CheckoutForm({ session }: Props) {
                             shippingMethod === "local_pickup"
                                 ? "Retiro en local"
                                 : shippingMethod === "local_shipping"
-                                  ? "Envio Cadeteria (Rosario)"
+                                  ? "Envío por cadetería (Rosario)"
                                   : shippingMethod === "viacargo"
-                                    ? "Via Cargo"
+                                    ? "Vía Cargo"
                                     : shippingMethod === "andreani_branch"
                                       ? "Andreani - Retiro en sucursal"
                                       : "Andreani",
@@ -496,7 +496,7 @@ export function CheckoutForm({ session }: Props) {
 
             // 🔥 NUEVO: SI HAY UN INIT_POINT, REDIRIGIMOS A MERCADOPAGO
             if (data.init_point) {
-                setSuccess("Redirigiendo a MercadoPago...");
+                setSuccess("Redirigiendo a Mercado Pago...");
                 // Usamos window.location para salir de nuestra página e ir a la de MP
                 window.location.href = data.init_point;
                 return;

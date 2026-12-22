@@ -256,8 +256,9 @@ export async function POST(req: NextRequest) {
                     back_urls: {
                         // A dónde vuelve si sale todo bien
                         success: `${appUrl}/checkout/success?order=${orderResult.order}`,
-                        // A dónde vuelve si falla (lo mandamos de vuelta al checkout)
-                        failure: `${appUrl}/checkout?error=pago_fallido`,
+                        // A dónde vuelve si falla o no paga. No al checkout: el pedido ya
+                        // está creado y el carrito, vacío
+                        failure: `${appUrl}/checkout/success?order=${orderResult.order}&status=rejected`,
                         // A dónde vuelve si queda pendiente (ej: Pago Fácil)
                         pending: `${appUrl}/checkout/success?order=${orderResult.order}&status=pending`,
                     },

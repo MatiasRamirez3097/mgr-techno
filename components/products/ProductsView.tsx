@@ -105,12 +105,12 @@ export async function ProductsView({
             {installmentPromo && (
                 <div className="mb-8 rounded-2xl border border-sky-500/40 bg-sky-950/50 p-5 flex flex-col gap-1.5">
                     <p className="text-base font-bold text-white">
-                        Pagá con Mercado Pago en 3 cuotas sin interés, al mismo
+                        Pagá con tarjeta de crédito en 3 cuotas sin interés, al mismo
                         precio que en efectivo o transferencia.
                     </p>
                     <p className="text-sm text-sky-100/80">
                         Si sumás al carrito productos sin la promo, esos
-                        mantienen su precio de lista con Mercado Pago.
+                        mantienen su precio de lista con tarjeta de crédito.
                     </p>
                     <p className="text-[11px] text-gray-500">
                         TEA 0,00 % · CFT 0,00 %. Promo sujeta a stock y

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 const FAQS = [
     {
         question: "¿Hacen envíos a todo el país?",
-        answer: "Sí, realizamos envíos a todo Argentina. Trabajamos con diferentes servicios de correo y transporte dependiendo del producto y la ubicación.",
+        answer: "Sí, realizamos envíos a todo Argentina. Trabajamos con Andreani (a domicilio o a sucursal) y Vía Cargo (a sucursal), y con cadetería dentro de Rosario.",
     },
     {
         question: "¿Los productos tienen garantía?",
@@ -31,11 +31,11 @@ const FAQS = [
     },
     {
         question: "¿Qué métodos de pago aceptan?",
-        answer: "Aceptamos transferencias, efectivo y diferentes medios de pago según disponibilidad.",
+        answer: "Aceptamos transferencia bancaria y efectivo al precio de contado, y tarjeta de crédito en 3 cuotas sin interés.",
     },
     {
         question: "¿Puedo retirar personalmente?",
-        answer: "Sí, podés coordinar retiro una vez confirmada la compra.",
+        answer: "Sí, podés retirar sin costo en Caaguazú 3971, Rosario. Te avisamos por email cuando el pedido está listo.",
     },
     {
         question: "¿Cómo puedo consultar stock o compatibilidad?",
@@ -43,7 +43,7 @@ const FAQS = [
     },
     {
         question: "¿Qué pasa si un producto llega dañado?",
-        answer: "Contactanos apenas recibas el pedido y te ayudaremos a resolverlo lo antes posible.",
+        answer: "Dejá constancia ante el correo y contactanos dentro de las 24 horas de recibirlo, así te ayudamos a resolverlo lo antes posible.",
     },
 ];
 
@@ -154,7 +154,7 @@ export default function FAQPage() {
                 </Link>
 
                 <Link
-                    href="/about-us"
+                    href="/sobre-nosotros"
                     className="
                         px-8 py-3
                         rounded-xl

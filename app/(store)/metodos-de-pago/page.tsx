@@ -6,7 +6,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
     title: "Métodos de Pago y Financiación",
     description:
-        "Conocé las opciones de pago en MGR Techno: transferencia bancaria con descuento especial, efectivo y cuotas. Compras 100% seguras.",
+        "Conocé las opciones de pago en MGR Techno: transferencia y efectivo al precio de contado, o tarjeta de crédito en 3 cuotas sin interés. Compras 100% seguras.",
     alternates: {
         canonical: "/metodos-de-pago",
     },
@@ -15,7 +15,6 @@ import {
     Banknote,
     Landmark,
     CreditCard,
-    Wallet,
     Clock3,
     ShieldCheck,
 } from "lucide-react";
@@ -25,20 +24,19 @@ const ONLINE_METHODS = [
         icon: Landmark,
         title: "Transferencia bancaria",
         description:
-            "Podés realizar el pago mediante transferencia bancaria o virtual. La acreditación suele ser inmediata.",
+            "Podés realizar el pago mediante transferencia bancaria o virtual, al precio de contado. La acreditación suele ser inmediata.",
     },
     {
         icon: Banknote,
         title: "Pago en efectivo",
         description:
-            "Podés coordinar pago en efectivo para retiros o entregas presenciales según disponibilidad.",
+            "Al precio de contado. Coordinamos el pago en efectivo para retiros o entregas presenciales según disponibilidad.",
     },
     {
-        icon: Wallet,
-        title: "Mercado Pago (próximamente)",
+        icon: CreditCard,
+        title: "Tarjeta de crédito",
         description:
-            "Muy pronto vas a poder pagar online utilizando Mercado Pago.",
-        soon: true,
+            "Pagás online a través de Mercado Pago, en 3 cuotas sin interés sobre el precio de lista. Los productos con la promo de cuotas mantienen el precio de contado.",
     },
 ];
 
@@ -67,7 +65,7 @@ export default function PaymentMethodsPage() {
             {/* Hero */}
             <div className="text-center mb-16">
                 <h1 className="text-4xl font-bold text-white mb-4">
-                    Metodos de <span className="text-brand">pago</span>
+                    Métodos de <span className="text-brand">pago</span>
                 </h1>
 
                 <p className="text-gray-400 text-lg max-w-2xl mx-auto">
@@ -105,26 +103,6 @@ export default function PaymentMethodsPage() {
                                     overflow-hidden
                                 "
                             >
-                                {method.soon && (
-                                    <div
-                                        className="
-                                            absolute
-                                            top-4
-                                            right-4
-                                            text-xs
-                                            font-semibold
-                                            px-2.5
-                                            py-1
-                                            rounded-full
-                                            bg-brand/10
-                                            border border-brand/20
-                                            text-brand
-                                        "
-                                    >
-                                        Próximamente
-                                    </div>
-                                )}
-
                                 <div
                                     className="
                                         w-14 h-14
