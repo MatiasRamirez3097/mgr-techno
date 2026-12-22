@@ -8,6 +8,10 @@ import bcrypt from "bcryptjs";
 // Importá tus modelos
 import { CustomerModel, UserModel } from "@/models";
 import { connectDB } from "@/lib/mongodb";
+import {
+    CASH_SHIPPING_MESSAGE,
+    isPaymentAllowedForShipping,
+} from "@/lib/checkout/paymentRules";
 import { isBusinessError } from "@/lib/errors/BusinessError";
 import { getAndreaniBranches } from "@/services/shipping/andreani/getAndreaniBranches";
 import { attributeOrderToInstagram } from "@/services/instagram/attributeOrderToInstagram";
@@ -189,6 +193,8 @@ export async function POST(req: NextRequest) {
         // PREPARAR PAYLOAD FINAL PARA ZOD
         const dataWithEmail = {
             ...body,
+            // Nunca del navegador: con "admin" se respetaría el estado de pago recibido
+            source: "ecommerce",
             customerEmail: emailToUse,
             customerId: finalCustomerId,
         };
@@ -204,6 +210,21 @@ export async function POST(req: NextRequest) {
                     error: "Datos inválidos",
                     details: result.error,
                 },
+                { status: 400 },
+            );
+        }
+
+        if (
+            result.data.payments.some(
+                (p) =>
+                    !isPaymentAllowedForShipping(
+                        p.method,
+                        result.data.shippingMethod.method,
+                    ),
+            )
+        ) {
+            return NextResponse.json(
+                { success: false, error: CASH_SHIPPING_MESSAGE },
                 { status: 400 },
             );
         }

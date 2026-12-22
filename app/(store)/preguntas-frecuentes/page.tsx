@@ -31,7 +31,7 @@ const FAQS = [
     },
     {
         question: "¿Qué métodos de pago aceptan?",
-        answer: "Aceptamos transferencia bancaria y efectivo al precio de contado, y tarjeta de crédito en 3 cuotas sin interés.",
+        answer: "Aceptamos transferencia bancaria y efectivo (con retiro o cadetería en Rosario) al precio de contado, y tarjeta de crédito en 3 cuotas sin interés.",
     },
     {
         question: "¿Puedo retirar personalmente?",

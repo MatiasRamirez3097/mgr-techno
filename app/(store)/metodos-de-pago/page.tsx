@@ -30,7 +30,7 @@ const ONLINE_METHODS = [
         icon: Banknote,
         title: "Pago en efectivo",
         description:
-            "Al precio de contado. Coordinamos el pago en efectivo para retiros o entregas presenciales según disponibilidad.",
+            "Al precio de contado, con retiro en nuestro local o cadetería en Rosario.",
     },
     {
         icon: CreditCard,

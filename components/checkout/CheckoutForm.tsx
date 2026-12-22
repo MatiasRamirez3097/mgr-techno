@@ -12,6 +12,7 @@ import {
     hasActiveInstallmentPromo,
     INSTALLMENT_PROMO_COUNT,
 } from "@/lib/pricing";
+import { isPaymentAllowedForShipping } from "@/lib/checkout/paymentRules";
 import {
     getShippingModifier,
     LOCAL_SHIPPING_COST,
@@ -168,9 +169,16 @@ export function CheckoutForm({ session }: Props) {
         error: string;
     } | null>(null);
     const [branchChoice, setBranchChoice] = useState<{ postcode: string; id: string } | null>(null);
-    const [paymentMethod, setPaymentMethod] = useState<
+    const [chosenPayment, setPaymentMethod] = useState<
         "mercadopago" | "bank_transfer" | "cash"
     >("bank_transfer");
+    // Si el envío elegido no admite efectivo, se pasa a transferencia (mismo precio)
+    const paymentMethod = isPaymentAllowedForShipping(
+        chosenPayment,
+        shippingMethod,
+    )
+        ? chosenPayment
+        : "bank_transfer";
 
     const [shippingCosts, setShippingCosts] = useState<Record<string, number>>(
         {},
@@ -879,13 +887,20 @@ export function CheckoutForm({ session }: Props) {
                             Método de pago
                         </h2>
                         <div className="flex flex-col gap-3">
-                            {PAYMENT_METHODS.map((method) => (
+                            {PAYMENT_METHODS.map((method) => {
+                                const allowed = isPaymentAllowedForShipping(
+                                    method.id,
+                                    shippingMethod,
+                                );
+                                return (
                                 <label
                                     key={method.id}
-                                    className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-colors ${
-                                        paymentMethod === method.id
-                                            ? "border-brand bg-brand/10"
-                                            : "border-gray-700 hover:border-gray-600"
+                                    className={`flex items-center gap-4 p-4 rounded-xl border transition-colors ${
+                                        !allowed
+                                            ? "border-gray-800 opacity-60 cursor-not-allowed"
+                                            : paymentMethod === method.id
+                                              ? "cursor-pointer border-brand bg-brand/10"
+                                              : "cursor-pointer border-gray-700 hover:border-gray-600"
                                     }`}
                                 >
                                     <input
@@ -893,6 +908,7 @@ export function CheckoutForm({ session }: Props) {
                                         name="paymentMethod"
                                         value={method.id}
                                         checked={paymentMethod === method.id}
+                                        disabled={!allowed}
                                         onChange={() =>
                                             setPaymentMethod(method.id as any)
                                         }
@@ -905,6 +921,12 @@ export function CheckoutForm({ session }: Props) {
                                         <span className="text-sm font-medium text-white">
                                             {method.label}
                                         </span>
+                                        {!allowed && (
+                                            <span className="text-xs text-gray-400">
+                                                Sólo con retiro en el local o
+                                                cadetería en Rosario
+                                            </span>
+                                        )}
                                         {method.id === "mercadopago" &&
                                             promoItems.length > 0 && (
                                                 <span className="text-xs font-semibold text-sky-400">
@@ -915,7 +937,8 @@ export function CheckoutForm({ session }: Props) {
                                             )}
                                     </span>
                                 </label>
-                            ))}
+                                );
+                            })}
                         </div>
                     </section>
                 </div>
