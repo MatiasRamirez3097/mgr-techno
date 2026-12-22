@@ -7,9 +7,6 @@ import { useSession, signOut } from "next-auth/react";
 import type { CategoryDTO } from "@/types/shared/category";
 import { SearchBar } from "./SearchBar";
 
-//CONSTANTS
-import { MEGA_MENU_SLUGS, OFERTAS_SLUGS } from "@/constants/categories";
-
 //HELPERS
 import {
     getChildren,
@@ -198,6 +195,38 @@ export function MobileMenu({
                 {/* Categorías */}
                 <nav className="flex-1 overflow-y-auto px-3 py-4">
                     <p className="text-xs text-gray-500 font-medium px-2 mb-2 uppercase tracking-wider">
+                        Promos
+                    </p>
+
+                    <div className="mb-5">
+                        <Link
+                            href="/productos/ofertas"
+                            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-brand font-medium hover:bg-gray-800"
+                        >
+                            🔥 Todas las ofertas
+                        </Link>
+
+                        {showInstallmentPromo && (
+                            <Link
+                                href="/productos/cuotas-sin-interes"
+                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-sky-400 font-medium hover:bg-gray-800"
+                            >
+                                💳 3 cuotas sin interés
+                            </Link>
+                        )}
+
+                        {ofertasSubs.map((sub) => (
+                            <Link
+                                key={sub.id}
+                                href={`/productos/categoria/${sub.slug}`}
+                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-300 hover:text-white hover:bg-gray-800 transition-colors"
+                            >
+                                {sub.name}
+                            </Link>
+                        ))}
+                    </div>
+
+                    <p className="text-xs text-gray-500 font-medium px-2 mb-2 uppercase tracking-wider">
                         Categorías
                     </p>
 
@@ -207,36 +236,6 @@ export function MobileMenu({
                     >
                         Todos los productos
                     </Link>
-
-                    {showInstallmentPromo && (
-                        <Link
-                            href="/productos/cuotas-sin-interes"
-                            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-sky-400 font-medium hover:bg-gray-800"
-                        >
-                            💳 3 CUOTAS SIN INTERÉS
-                        </Link>
-                    )}
-
-                    <div className="mb-2">
-                        <Link
-                            href="/productos/ofertas"
-                            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-brand font-medium hover:bg-gray-800"
-                        >
-                            🔥 OFERTAS
-                        </Link>
-
-                        <div className="ml-4 border-l border-gray-800 pl-3">
-                            {ofertasSubs.map((sub) => (
-                                <Link
-                                    key={sub.id}
-                                    href={`/productos/categoria/${sub.slug}`}
-                                    className="flex items-center px-3 py-2 rounded-xl text-sm text-gray-400 hover:text-white hover:bg-gray-800"
-                                >
-                                    {sub.name}
-                                </Link>
-                            ))}
-                        </div>
-                    </div>
 
                     {roots.map((cat) => (
                         <CategoryNode key={cat.id} category={cat} />

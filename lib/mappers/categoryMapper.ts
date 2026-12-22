@@ -11,6 +11,7 @@ export function mapCategoryToDTO(category: CategoryDB): CategoryDTO {
         parentId: category.parentId?.toString() || null,
         slug: category.slug,
         menuOrder: category.menuOrder,
+        showInNav: Boolean(category.showInNav),
         attributeDefinitions: Array.isArray(
             (category as any).attributeDefinitions,
         )

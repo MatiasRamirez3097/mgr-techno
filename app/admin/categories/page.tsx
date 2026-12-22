@@ -75,6 +75,9 @@ export default async function AdminCategoriesPage({ searchParams }: Props) {
                 actions={
                     <>
                         <AdminSearch placeholder="Buscar categoría..." />
+                        <Link href="/admin/categories/menu" className={buttonClass.secondary}>
+                            Menú de la tienda
+                        </Link>
                         <Link href="/admin/categories/new" className={buttonClass.primary}>
                             + Nueva categoría
                         </Link>

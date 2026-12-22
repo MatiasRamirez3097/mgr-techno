@@ -1,5 +1,5 @@
 import type { CategoryDTO } from "@/types/shared/category";
-import { OFERTAS_SLUGS } from "@/constants/categories";
+import { NAV_SHORTCUTS_LIMIT, OFERTAS_SLUGS } from "@/constants/categories";
 
 export function getRootCategories(categories: CategoryDTO[]) {
     return categories
@@ -11,6 +11,13 @@ export function getRootCategories(categories: CategoryDTO[]) {
                 !OFERTAS_SLUGS.includes(c.slug),
         )
         .sort((a, b) => (a.menuOrder ?? 999) - (b.menuOrder ?? 999));
+}
+
+/** Accesos directos de la barra: las raíz elegidas en el admin o, si no hay ninguna, las primeras. */
+export function getNavShortcuts(categories: CategoryDTO[]) {
+    const roots = getRootCategories(categories);
+    const chosen = roots.filter((c) => c.showInNav);
+    return (chosen.length > 0 ? chosen : roots).slice(0, NAV_SHORTCUTS_LIMIT);
 }
 
 export function getOfertaCategories(categories: CategoryDTO[]) {

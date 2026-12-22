@@ -22,6 +22,8 @@ export type CategoryDTO = {
     parentId: string | null;
     slug: string;
     menuOrder: number;
+    // Elegida como acceso directo en la barra de la tienda
+    showInNav?: boolean;
     attributeDefinitions?: CategoryAttributeDefinitionDTO[];
 };
 
