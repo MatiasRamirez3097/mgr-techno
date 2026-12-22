@@ -8,11 +8,12 @@ import { MegaMenu } from "./MegaMenu";
 import type { CategoryDTO } from "@/types/shared/category";
 
 //CONSTANTS
-import { MEGA_MENU_SLUGS, NAV_SHORTCUTS_LIMIT } from "@/constants/categories";
+import { MEGA_MENU_SLUGS } from "@/constants/categories";
 
 //HELPERS
 import {
     getChildren,
+    getNavShortcuts,
     getOfertaCategories,
     getRootCategories,
 } from "@/services/categories/helpers";
@@ -66,7 +67,7 @@ export function CategoryMenu({
 
     // Excluye "sin-categoria" y las que van dentro de Promos
     const roots = getRootCategories(categories);
-    const shortcuts = roots.slice(0, NAV_SHORTCUTS_LIMIT);
+    const shortcuts = getNavShortcuts(categories);
     const promoCategories = getOfertaCategories(categories);
 
     const hoverProps = (menu: string) => ({

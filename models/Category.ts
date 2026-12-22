@@ -15,6 +15,8 @@ export const CategorySchema = new Schema(
         image: { type: String, default: null },
         count: { type: Number, default: 0 },
         menuOrder: { type: Number, default: 999 },
+        // Acceso directo en la barra de la tienda (sólo categorías raíz)
+        showInNav: { type: Boolean, default: false },
         // Revisión de precios: margen sobre el costo (%). null = hereda de la categoría
         // superior o usa el general. Sólo admin: mapCategoryToDTO no los expone.
         targetMarginPercent: { type: Number, default: null, min: 0, max: 1000 },

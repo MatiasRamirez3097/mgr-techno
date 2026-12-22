@@ -211,7 +211,7 @@ erDiagram
 La búsqueda de la tienda (`searchProducts`, `getCatalogProducts`) usa **Atlas Search** con el índice `search_products` (debe existir en el cluster) y `lib/search/normalize.ts`; la del admin usa regex (`lib/search/adminProductSearch.ts`).
 
 ### 4.3 Category, Brand
-- **Category**: `name`, `slug`, `parentId` (árbol), `image`, `count`, `menuOrder` (default 999), `wooId` (legado), `syncedAt`, `attributeDefinitions[]` `{key,label,type: select|multiselect|number|boolean|text, options[], unit, required, filterable}`. Los atributos se **heredan** por la jerarquía (`services/categories/getEffectiveCategoryAttributes.ts`).
+- **Category**: `name`, `slug`, `parentId` (árbol), `image`, `count`, `menuOrder` (default 999), `showInNav` (acceso directo en la barra de la tienda, hasta 4 raíz; si no hay ninguna se usan las primeras; orden y accesos se editan en `/admin/categories/menu`), `wooId` (legado), `syncedAt`, `attributeDefinitions[]` `{key,label,type: select|multiselect|number|boolean|text, options[], unit, required, filterable}`. Los atributos se **heredan** por la jerarquía (`services/categories/getEffectiveCategoryAttributes.ts`).
 - **Brand**: `name` y `slug` únicos, `logo`, `description`, `isActive`.
 
 ### 4.4 Customer y User
@@ -506,6 +506,7 @@ Todas las rutas `/api/admin/*` y `/api/afip/*` requieren `role = administrator` 
 | PUT / PATCH / DELETE | `/api/admin/products/[id]` | Editar / edición parcial / borrar |
 | POST | `/api/admin/products/[id]/duplicate-to-outlet` | Clonar como Outlet |
 | POST | `/api/admin/categories` · PUT/DELETE `/[id]` | Categorías |
+| PUT | `/api/admin/categories/menu` | Orden del menú y accesos directos (`{ order: [id], navIds: [id] }`) |
 | GET/POST | `/api/admin/brands` | Marcas |
 | GET/POST | `/api/admin/customers` | Clientes |
 | GET/POST | `/api/admin/suppliers` | Proveedores |
