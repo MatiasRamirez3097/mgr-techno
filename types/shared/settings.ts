@@ -54,3 +54,14 @@ export interface PricingSettingsDTO {
     // Costo de Mercado Pago (%) en ventas con la promo de 3 cuotas sin interés
     installmentPromoFeePercent: number;
 }
+
+/** Modo mantenimiento de la tienda (se edita en /admin/settings). */
+export interface MaintenanceSettingsDTO {
+    enabled: boolean;
+    title: string;
+    message: string;
+    // YYYY-MM-DD; vacío = sin fecha
+    returnDate: string;
+    contactText: string;
+    showWhatsapp: boolean;
+}

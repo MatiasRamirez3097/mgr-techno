@@ -67,6 +67,15 @@ export const StoreSettingsSchema = new Schema(
         productDataReviewRequiresApproval: { type: Boolean, default: true },
         // Garantía al cliente cuando el producto no define la suya (Product.warrantyMonths)
         defaultWarrantyMonths: { type: Number, default: 12, min: 0, max: 120 },
+        // Modo mantenimiento: aviso en lugar de la tienda (lib/maintenance)
+        maintenance: {
+            enabled: { type: Boolean },
+            title: { type: String, trim: true },
+            message: { type: String, trim: true },
+            returnDate: { type: String, trim: true },
+            contactText: { type: String, trim: true },
+            showWhatsapp: { type: Boolean },
+        },
     },
     { timestamps: true },
 );
