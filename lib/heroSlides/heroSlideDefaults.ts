@@ -46,7 +46,7 @@ export const isInstallmentPromoHref = (href: string) =>
 // Textos sugeridos para el banner de la promo (la imagen la sube el admin)
 export const INSTALLMENT_PROMO_SLIDE_TEMPLATE = {
     title: "3 cuotas sin interés",
-    subtitle: "Al mismo precio que en efectivo, con Mercado Pago",
+    subtitle: "Al mismo precio que en efectivo, con tarjeta de crédito",
     ctaLabel: "Ver productos",
     href: INSTALLMENT_PROMO_PATH,
 };
