@@ -35,3 +35,18 @@ export const DEFAULT_HERO_SLIDES: HeroSlideInput[] = [
         active: true,
     },
 ];
+
+// Página de la promo "3 cuotas sin interés al precio de contado". Un banner que
+// apunta acá se oculta en la home mientras no haya productos con la promo vigente.
+export const INSTALLMENT_PROMO_PATH = "/productos/cuotas-sin-interes";
+
+export const isInstallmentPromoHref = (href: string) =>
+    href.trim().split(/[?#]/)[0].replace(/\/+$/, "").endsWith(INSTALLMENT_PROMO_PATH);
+
+// Textos sugeridos para el banner de la promo (la imagen la sube el admin)
+export const INSTALLMENT_PROMO_SLIDE_TEMPLATE = {
+    title: "3 cuotas sin interés",
+    subtitle: "Al mismo precio que en efectivo, con Mercado Pago",
+    ctaLabel: "Ver productos",
+    href: INSTALLMENT_PROMO_PATH,
+};

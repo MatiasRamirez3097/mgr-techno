@@ -17,7 +17,8 @@ import { OutletSelector } from "@/components/products/OutletSelector";
 import { ProductShippingCalculator } from "@/components/products/ProductShippingCalculator";
 import { ProductDailyDealBanner } from "@/components/dailyDeals/ProductDailyDealBanner";
 
-import { getPricing } from "@/lib/pricing";
+import { getPricing, hasActiveInstallmentPromo } from "@/lib/pricing";
+import { MercadoPagoPriceBox } from "@/components/products/MercadoPagoPriceBox";
 import { getStoreSettings } from "@/services/settings/getStoreSettings";
 import { getProductBySlug as getProductBySlugService } from "@/services/products/getProductBySlug";
 
@@ -209,41 +210,14 @@ export default async function ProductPage({ params }: Props) {
                             </div>
                         </div>
 
-                        {/* --- CAJA SECUNDARIA (Mercado Pago / Lista) --- */}
-                        <div className="bg-black p-5 border-t border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                            <div className="flex flex-col gap-1.5">
-                                <span className="text-sm text-gray-400 font-medium">
-                                    Precio de lista
-                                </span>
-                                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth={2}
-                                        stroke="currentColor"
-                                        className="w-5 h-5 text-brand"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"
-                                        />
-                                    </svg>
-                                    3 cuotas sin interés de $
-                                    {(
-                                        pricing.listPriceFinal / 3
-                                    ).toLocaleString("es-AR", {
-                                        maximumFractionDigits: 0,
-                                    })}
-                                </div>
-                            </div>
-
-                            <div className="text-2xl font-bold text-gray-300">
-                                $
-                                {pricing.listPriceFinal.toLocaleString("es-AR")}
-                            </div>
-                        </div>
+                        {/* --- CAJA SECUNDARIA (Mercado Pago: lista o promo de cuotas) --- */}
+                        <MercadoPagoPriceBox
+                            cashPrice={pricing.finalPrice}
+                            listPrice={pricing.listPriceFinal}
+                            installmentPromo={product.installmentPromo}
+                            installmentPromoEndsAt={product.installmentPromoEndsAt}
+                            serverActive={hasActiveInstallmentPromo(product)}
+                        />
                     </div>
 
                     {/* ================= BADGE ENVÍO GRATIS ================= */}

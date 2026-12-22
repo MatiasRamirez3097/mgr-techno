@@ -8,12 +8,14 @@ import { CategoryMenu } from "./CategoryMenu";
 import { DailyDealNavLink } from "@/components/dailyDeals/DailyDealNavLink";
 
 import { getServerSession } from "next-auth";
+import { hasInstallmentPromoProducts } from "@/services/products/hasInstallmentPromoProducts";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 export async function Navbar() {
-    const [categories, session] = await Promise.all([
+    const [categories, session, showInstallmentPromo] = await Promise.all([
         getCategoriesBase({ limit: 0 }),
         getServerSession(authOptions),
+        hasInstallmentPromoProducts(),
     ]);
 
     const isAdmin = session?.role === "administrator";
@@ -71,13 +73,19 @@ export async function Navbar() {
                     </div>
                     <CartButton />
                     {/* Hamburguesa — solo mobile */}
-                    <MobileMenu categories={categories} />
+                    <MobileMenu
+                        categories={categories}
+                        showInstallmentPromo={showInstallmentPromo}
+                    />
                 </div>
             </div>
 
             {/* Barra de categorías — solo desktop */}
             <div className="hidden md:block border-t border-gray-800">
-                <CategoryMenu categories={categories} />
+                <CategoryMenu
+                    categories={categories}
+                    showInstallmentPromo={showInstallmentPromo}
+                />
             </div>
         </header>
     );

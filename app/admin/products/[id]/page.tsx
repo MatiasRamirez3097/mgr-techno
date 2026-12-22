@@ -8,6 +8,8 @@ import { buildBackUrl } from "@/lib/buildBackUrl";
 import type { ProductDTO } from "@/types/shared/product";
 import type { CategoryDTO } from "@/types/shared/category";
 import type { BrandDTO } from "@/types/shared/brand";
+import type { PricingSettingsDTO } from "@/types/shared/settings";
+import { getPricingSettings } from "@/services/settings/getPricingSettings";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 import { InstagramPublishButton } from "@/components/admin/instagram/InstagramPublishButton";
 import { InstagramStoryButton } from "@/components/admin/instagram/InstagramStoryButton";
@@ -31,14 +33,16 @@ export default async function AdminEditProductPage({
     const backUrl = buildBackUrl("/admin/products", query);
 
     await connectDB();
-    const [product, categories, brands]: [
+    const [product, categories, brands, pricingSettings]: [
         ProductDTO | null,
         CategoryDTO[],
         BrandDTO[],
+        PricingSettingsDTO,
     ] = await Promise.all([
         getProductsById(id),
         getCategoriesBase({ limit: 0 }),
         getBrandsBase({ limit: 0 }),
+        getPricingSettings(),
     ]);
 
     if (!product) notFound();
@@ -61,6 +65,7 @@ export default async function AdminEditProductPage({
                 product={product}
                 categories={categories}
                 brands={brands}
+                installmentPromoFeePercent={pricingSettings.installmentPromoFeePercent}
                 mode="edit"
             />
         </div>

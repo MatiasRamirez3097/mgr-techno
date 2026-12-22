@@ -25,6 +25,7 @@ const VIEWS: PriceReviewView[] = [
     "suggested",
     "ref_expensive",
     "ref_cheaper",
+    "installment_promo",
     "all",
 ];
 
@@ -81,6 +82,20 @@ export default async function PriceReviewPage({ searchParams }: Props) {
         { view: "suggested", label: "Con sugerencias de vínculo", count: summary.withSuggestions, tone: "text-brand" },
         { view: "ref_expensive", label: "Más caro que referencias", count: summary.refExpensive, tone: "text-red-400" },
         { view: "ref_cheaper", label: "Más barato que referencias (5%+)", count: summary.refCheaper, tone: "text-emerald-300" },
+        // Sólo si hay productos con la promo de cuotas: margen después del costo de Mercado Pago
+        ...(summary.installmentPromo > 0
+            ? [
+                  {
+                      view: "installment_promo" as const,
+                      label:
+                          summary.installmentPromoBelowMin > 0
+                              ? `Promo 3 cuotas (${summary.installmentPromoBelowMin} bajo el mínimo)`
+                              : "Promo 3 cuotas",
+                      count: summary.installmentPromo,
+                      tone: summary.installmentPromoBelowMin > 0 ? "text-red-400" : "text-sky-400",
+                  },
+              ]
+            : []),
     ];
 
     return (

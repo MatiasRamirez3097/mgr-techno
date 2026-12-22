@@ -4,6 +4,7 @@ export const DEFAULT_PRICING_SETTINGS: PricingSettingsDTO = {
     targetMarginPercent: 20,
     minMarginPercent: 10,
     priceRoundingStep: 100,
+    installmentPromoFeePercent: 20,
 };
 
 export interface CategoryMarginNode {

@@ -4,6 +4,26 @@ import { connectDB } from "@/lib/mongodb";
 import { ProductModel } from "@/models";
 import { smartTitleCase, cleanMetaDescription } from "@/lib/utils/seoUtils";
 import { getOptimizedImageUrl } from "@/lib/utils/imageUtils";
+import {
+    getFinalPrice,
+    hasActiveInstallmentPromo,
+    INSTALLMENT_PROMO_COUNT,
+} from "@/lib/pricing";
+
+// Promo de 3 cuotas sin interés: Google muestra las cuotas en el anuncio
+// (g:installment) y la etiqueta permite armar una campaña sólo con esos productos.
+// El feed se cachea una hora, así que una promo que termina puede seguir hasta entonces.
+function installmentPromoTags(product: {
+    regularPrice: number;
+    salePrice?: number | null;
+    installmentPromo?: boolean | null;
+    installmentPromoEndsAt?: Date | null;
+}) {
+    if (!hasActiveInstallmentPromo(product)) return "";
+    const amount = getFinalPrice(product) / INSTALLMENT_PROMO_COUNT;
+    return `<g:installment><g:months>${INSTALLMENT_PROMO_COUNT}</g:months><g:amount>${amount.toFixed(2)} ARS</g:amount></g:installment>
+    <g:custom_label_0>cuotas-sin-interes</g:custom_label_0>`;
+}
 
 export async function GET() {
     await connectDB();
@@ -62,6 +82,7 @@ export async function GET() {
             ? `<g:sale_price>${Number(product.salePrice).toFixed(2)} ARS</g:sale_price>`
             : ""
     }
+    ${installmentPromoTags(product)}
     ${brandName ? `<g:brand><![CDATA[${brandName}]]></g:brand>` : ""}
     ${mpn ? `<g:mpn><![CDATA[${mpn}]]></g:mpn>` : ""}
     ${hasIdentifiers ? "" : "<g:identifier_exists>no</g:identifier_exists>"}

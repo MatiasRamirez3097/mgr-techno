@@ -13,6 +13,7 @@ interface Props {
     category?: string;
     search?: string;
     onSale?: boolean;
+    installmentPromo?: boolean;
     isOutlet?: string;
     page?: string;
     limit?: string;
@@ -25,6 +26,7 @@ export async function ProductsView({
     category,
     categoryId,
     onSale,
+    installmentPromo,
     isOutlet,
     search,
     page,
@@ -41,6 +43,7 @@ export async function ProductsView({
         await getCatalogProducts(
             {
                 onSale,
+                installmentPromo,
                 isOutlet: isOutletFilter,
                 category,
                 categoryId,
@@ -58,7 +61,9 @@ export async function ProductsView({
         ? `Resultados para "${search}"`
         : isOutletFilter
           ? "Zona Outlet"
-          : onSale
+          : installmentPromo
+            ? "3 cuotas sin interés al precio de contado"
+            : onSale
             ? "Productos en Oferta"
             : category
               ? category.replace(/-/g, " ")
@@ -71,7 +76,9 @@ export async function ProductsView({
             )}
             <div className="flex items-center justify-between mb-8 gap-4 flex-wrap border-b border-gray-800 pb-4">
                 <div>
-                    <h1 className="text-2xl font-bold capitalize text-white flex items-center gap-3">
+                    <h1
+                        className={`text-2xl font-bold text-white flex items-center gap-3 ${installmentPromo ? "" : "capitalize"}`}
+                    >
                         {title}
                         {isOutletFilter && (
                             <span className="text-xs px-2 py-1 bg-purple-500/20 text-purple-400 border border-purple-500/30 rounded-md">
@@ -95,10 +102,29 @@ export async function ProductsView({
                 </div>
             </div>
 
+            {installmentPromo && (
+                <div className="mb-8 rounded-2xl border border-sky-500/40 bg-sky-950/50 p-5 flex flex-col gap-1.5">
+                    <p className="text-base font-bold text-white">
+                        Pagá con Mercado Pago en 3 cuotas sin interés, al mismo
+                        precio que en efectivo o transferencia.
+                    </p>
+                    <p className="text-sm text-sky-100/80">
+                        Si sumás al carrito productos sin la promo, esos
+                        mantienen su precio de lista con Mercado Pago.
+                    </p>
+                    <p className="text-[11px] text-gray-500">
+                        TEA 0,00 % · CFT 0,00 %. Promo sujeta a stock y
+                        vigencia de cada producto.
+                    </p>
+                </div>
+            )}
+
             {products.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-3 text-gray-500 bg-gray-900/50 rounded-2xl border border-gray-800">
                     <p className="text-lg font-medium text-gray-400">
-                        No se encontraron productos
+                        {installmentPromo
+                            ? "En este momento no hay productos con la promo de cuotas"
+                            : "No se encontraron productos"}
                     </p>
                     <p className="text-sm">
                         Intentá con otra búsqueda o eliminá algunos filtros.

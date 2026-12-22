@@ -13,6 +13,7 @@ import {
 } from "@/services/products/recalculateBundlesStock";
 import { buildProductDerivedFields } from "./utils";
 import { revalidateProductsCache } from "./getCatalogProducts";
+import { revalidatePath } from "next/cache";
 import { parseInstallmentPromoEndsAt } from "@/lib/pricing";
 
 export async function updateProductById(id: string, data: Record<string, any>) {
@@ -139,11 +140,17 @@ export async function updateProductById(id: string, data: Record<string, any>) {
         product.attributes = data.attributes;
     }
     product.hasFreeShipping = data.hasFreeShipping ?? false;
+    const previousPromo = `${Boolean(product.installmentPromo)}|${product.installmentPromoEndsAt?.toISOString() ?? ""}`;
     product.installmentPromo = Boolean(data.installmentPromo);
     product.installmentPromoEndsAt = product.installmentPromo
         ? parseInstallmentPromoEndsAt(data.installmentPromoEndsAt)
         : null;
     product.shippingSize = data.shippingSize || "standard";
+
+    // La home (cacheada 12 h) muestra la fila y el banner de la promo de cuotas
+    const promoChanged =
+        previousPromo !==
+        `${Boolean(product.installmentPromo)}|${product.installmentPromoEndsAt?.toISOString() ?? ""}`;
 
     // =========================
     // SAVE
@@ -156,7 +163,8 @@ export async function updateProductById(id: string, data: Record<string, any>) {
         await recalculateBundlesForProducts([id]);
     }
 
-    revalidateProductsCache();
+    revalidateProductsCache(product.slug);
+    if (promoChanged) revalidateHomePage();
 
     return mapProductToDTO(product.toObject());
 }
@@ -227,7 +235,15 @@ export async function updateProductQuickFields(
         await recalculateBundlesForProducts([id]);
     }
 
-    revalidateProductsCache();
+    revalidateProductsCache(product.slug);
 
     return mapProductToDTO(product.toObject());
+}
+
+function revalidateHomePage() {
+    try {
+        revalidatePath("/");
+    } catch {
+        // Fuera del contexto de una petición de Next.js
+    }
 }

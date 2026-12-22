@@ -13,6 +13,7 @@ import {
     compareWithReferences,
     REFERENCE_CHEAPER_THRESHOLD,
     REFERENCE_EXPENSIVE_THRESHOLD,
+    getMarginStatus,
     resolveMargins,
     type CategoryMarginNode,
     type MarginStatus,
@@ -33,6 +34,7 @@ import type {
     PriceReviewRow,
 } from "@/types/shared/priceReview";
 import { getCategoryMargins } from "./getCategoryMargins";
+import { getInstallmentPromoNetPrice, hasActiveInstallmentPromo } from "@/lib/pricing";
 
 const DEFAULT_TAX_RATE = 10.5;
 // Un cambio de costo se muestra en la tabla durante esta ventana
@@ -49,6 +51,8 @@ interface ProductLean {
     effectivePrice: number;
     taxRate?: number;
     categories?: Types.ObjectId[];
+    installmentPromo?: boolean;
+    installmentPromoEndsAt?: Date | null;
 }
 
 // Orden de la revisión: primero lo más urgente
@@ -91,6 +95,7 @@ export async function getPriceReview(filters: PriceReviewFilters = {}): Promise<
         ProductModel.find(query, {
             name: 1, sku: 1, image: 1, status: 1, regularPrice: 1, salePrice: 1,
             effectivePrice: 1, taxRate: 1, categories: 1,
+            installmentPromo: 1, installmentPromoEndsAt: 1,
         }).lean<ProductLean[]>(),
         getActiveDailyDeal(),
     ]);
@@ -147,6 +152,17 @@ export async function getPriceReview(filters: PriceReviewFilters = {}): Promise<
             roundingStep: settings.priceRoundingStep,
         });
 
+        let installmentPromo: PriceReviewRow["installmentPromo"] = null;
+        if (hasActiveInstallmentPromo(product)) {
+            const netPrice = getInstallmentPromoNetPrice(effectivePrice, settings.installmentPromoFeePercent);
+            const margin = comparison.bestCost ? (netPrice - comparison.bestCost) / comparison.bestCost : null;
+            installmentPromo = {
+                netPrice,
+                margin,
+                marginStatus: getMarginStatus(margin, margins.minMarginPercent, margins.targetMarginPercent),
+            };
+        }
+
         return {
             productId,
             name: product.name,
@@ -167,6 +183,7 @@ export async function getPriceReview(filters: PriceReviewFilters = {}): Promise<
             linkSuggestions: [],
             references,
             ...compareWithReferences(effectivePrice, references),
+            installmentPromo,
         };
     });
 
@@ -196,6 +213,8 @@ export async function getPriceReview(filters: PriceReviewFilters = {}): Promise<
         withSuggestions: allRows.filter(hasSuggestions).length,
         refExpensive: allRows.filter(isRefExpensive).length,
         refCheaper: allRows.filter(isRefCheaper).length,
+        installmentPromo: allRows.filter((r) => r.installmentPromo).length,
+        installmentPromoBelowMin: allRows.filter((r) => r.installmentPromo?.marginStatus === "below_min").length,
     };
 
     const filtered = allRows.filter((r) => {
@@ -216,6 +235,8 @@ export async function getPriceReview(filters: PriceReviewFilters = {}): Promise<
                 return isRefExpensive(r);
             case "ref_cheaper":
                 return isRefCheaper(r);
+            case "installment_promo":
+                return Boolean(r.installmentPromo);
             default:
                 return true;
         }
@@ -225,6 +246,14 @@ export async function getPriceReview(filters: PriceReviewFilters = {}): Promise<
     if (view === "ref_expensive" || view === "ref_cheaper") {
         const sign = view === "ref_expensive" ? -1 : 1;
         filtered.sort((a, b) => sign * (a.referenceDiff! - b.referenceDiff!) || a.name.localeCompare(b.name, "es"));
+    } else if (view === "installment_promo") {
+        // Primero los que menos margen dejan con la promo
+        filtered.sort(
+            (a, b) =>
+                STATUS_ORDER[a.installmentPromo!.marginStatus] - STATUS_ORDER[b.installmentPromo!.marginStatus] ||
+                (a.installmentPromo!.margin ?? Infinity) - (b.installmentPromo!.margin ?? Infinity) ||
+                a.name.localeCompare(b.name, "es"),
+        );
     } else filtered.sort(
         (a, b) =>
             STATUS_ORDER[a.marginStatus] - STATUS_ORDER[b.marginStatus] ||
