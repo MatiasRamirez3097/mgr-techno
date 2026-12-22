@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { ProductDTO } from "@/types/shared/product";
+import { CartProductSnapshot, ProductDTO } from "@/types/shared/product";
 import { getFinalPrice } from "@/lib/pricing";
 import { trackAddToCart } from "@/lib/metaPixel";
 import { track } from "@/lib/analytics/track";
@@ -15,6 +15,8 @@ type CartStore = {
     removeFromCart: (id: string) => void;
     updateQuantity: (id: string, quantity: number) => void; // 👈
     clearCart: () => void;
+    // Pisa precio, stock y promo de cuotas con lo vigente en el servidor
+    syncProducts: (fresh: CartProductSnapshot[]) => void;
     getTotalItems: () => number; // 👈 útil para el badge del carrito
     getTotalPrice: () => number; // 👈 útil para el checkout
 };
@@ -71,6 +73,17 @@ export const useCart = create<CartStore>()(
                 })),
 
             clearCart: () => set({ items: [] }),
+
+            syncProducts: (fresh) =>
+                set((state) => {
+                    const byId = new Map(fresh.map((p) => [p.id, p]));
+                    return {
+                        items: state.items.map((i) => {
+                            const p = byId.get(i.id);
+                            return p ? { ...i, ...p } : i;
+                        }),
+                    };
+                }),
 
             getTotalItems: () =>
                 get().items.reduce((acc, i) => acc + i.quantity, 0),

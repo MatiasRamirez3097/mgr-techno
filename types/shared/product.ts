@@ -53,10 +53,25 @@ export type ProductDTO = {
     isAvailable: boolean;
     isOutlet: boolean;
     hasFreeShipping: boolean;
+    // Promo "3 cuotas sin interés al precio de contado" (ver lib/pricing.ts)
+    installmentPromo: boolean;
+    installmentPromoEndsAt: string | null;
     shippingSize: string;
     manageStock?: boolean;
     stockQuantity?: number | string;
 };
+
+// Datos vigentes de un producto del carrito (POST /api/cart/refresh)
+export type CartProductSnapshot = Pick<
+    ProductDTO,
+    | "id"
+    | "regularPrice"
+    | "salePrice"
+    | "effectivePrice"
+    | "availableStock"
+    | "installmentPromo"
+    | "installmentPromoEndsAt"
+>;
 
 export type GetProductsResponse = {
     products: ProductDTO[];

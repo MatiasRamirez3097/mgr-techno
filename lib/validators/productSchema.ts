@@ -73,6 +73,9 @@ export const createProductSchema = z.object({
         .optional(),
 
     hasFreeShipping: z.boolean().optional().default(false),
+    installmentPromo: z.boolean().optional().default(false),
+    // "AAAA-MM-DD" del formulario; se guarda como fin de ese día (parseInstallmentPromoEndsAt)
+    installmentPromoEndsAt: z.string().nullable().optional(),
     shippingSize: z
         .enum(["small", "standard", "bulky"])
         .optional()

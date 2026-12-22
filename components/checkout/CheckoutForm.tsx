@@ -5,7 +5,7 @@ import { useCart } from "@/store/cart";
 import { useRouter } from "next/navigation";
 import { Session } from "next-auth";
 // import { signIn } from "next-auth/react"; // (Lo comento si no lo usás directo acá)
-import { getFinalPrice, applyPaymentSurcharge } from "@/lib/pricing";
+import { getFinalPrice, getMercadoPagoUnitPrice } from "@/lib/pricing";
 import {
     getShippingModifier,
     LOCAL_SHIPPING_COST,
@@ -107,6 +107,33 @@ export function CheckoutForm({ session }: Props) {
     const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
     const items = useCart((state) => state.items);
     const clearCart = useCart((state) => state.clearCart);
+    const syncProducts = useCart((state) => state.syncProducts);
+
+    // El carrito está guardado en el navegador: al entrar traemos precios,
+    // stock y promo de cuotas vigentes para que el total mostrado sea el que
+    // cobra el servidor. Se repite sólo si cambian los productos (no las cantidades).
+    const cartIdsKey = items.map((i) => i.id).sort().join(",");
+    useEffect(() => {
+        if (!cartIdsKey) return;
+        let cancelled = false;
+        fetch("/api/cart/refresh", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: cartIdsKey.split(",") }),
+        })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (!cancelled && Array.isArray(data?.products)) {
+                    syncProducts(data.products);
+                }
+            })
+            .catch(() => {
+                // Sin conexión: seguimos con lo guardado; el servidor cobra lo vigente
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [cartIdsKey, syncProducts]);
 
     const billing = session ? (session as any).billing : null;
 
@@ -157,8 +184,9 @@ export function CheckoutForm({ session }: Props) {
 
     const subtotal = items.reduce((acc, i) => {
         const price = usesListPrice
-            ? applyPaymentSurcharge(
+            ? getMercadoPagoUnitPrice(
                   getFinalPrice(i),
+                  i,
                   mercadoPagoSurchargePercent,
               )
             : getFinalPrice(i);
@@ -873,8 +901,9 @@ export function CheckoutForm({ session }: Props) {
                             {items.map((item) => {
                                 const localFinalPrice = getFinalPrice(item);
                                 const price = usesListPrice
-                                    ? applyPaymentSurcharge(
+                                    ? getMercadoPagoUnitPrice(
                                           localFinalPrice,
+                                          item,
                                           mercadoPagoSurchargePercent,
                                       )
                                     : localFinalPrice;

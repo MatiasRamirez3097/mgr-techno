@@ -72,3 +72,85 @@ export function getPricing(
         isOnSale: !!salePrice && salePrice < regularPrice,
     };
 }
+
+// =====================================================================
+// PROMO "3 CUOTAS SIN INTERÉS AL PRECIO DE CONTADO"
+// =====================================================================
+// Un producto con la promo vigente se cobra con Mercado Pago al mismo precio
+// que en efectivo (sin el recargo). Las cuotas sin interés ya las absorbe la
+// cuenta de Mercado Pago; el recargo se calcula por ítem, así que en un carrito
+// mixto los productos sin promo pagan el precio de lista habitual.
+
+export type InstallmentPromoInput = {
+    installmentPromo?: boolean | null;
+    installmentPromoEndsAt?: Date | string | null;
+};
+
+export const INSTALLMENT_PROMO_COUNT = 3;
+
+const AR_OFFSET = "-03:00";
+
+/** La promo está vigente: activada y sin fecha de fin, o antes de que termine. */
+export function hasActiveInstallmentPromo(
+    p: InstallmentPromoInput,
+    now: Date = new Date(),
+) {
+    if (!p.installmentPromo) return false;
+    if (!p.installmentPromoEndsAt) return true;
+    const endsAt = new Date(p.installmentPromoEndsAt).getTime();
+    if (Number.isNaN(endsAt)) return true;
+    return endsAt > now.getTime();
+}
+
+/** Recargo de Mercado Pago (%) que le corresponde a un producto. */
+export function getMercadoPagoSurchargePercentFor(
+    p: InstallmentPromoInput,
+    surchargePercent = DEFAULT_MP_SURCHARGE_PERCENT,
+    now: Date = new Date(),
+) {
+    return hasActiveInstallmentPromo(p, now) ? 0 : surchargePercent;
+}
+
+/**
+ * Precio unitario al pagar con Mercado Pago, partiendo del precio de contado
+ * (ya con la oferta aplicada, si la hay). Lo usan el checkout y createOrder.
+ */
+export function getMercadoPagoUnitPrice(
+    cashPrice: number,
+    p: InstallmentPromoInput,
+    surchargePercent = DEFAULT_MP_SURCHARGE_PERCENT,
+    now: Date = new Date(),
+) {
+    return applyPaymentSurcharge(
+        cashPrice,
+        getMercadoPagoSurchargePercentFor(p, surchargePercent, now),
+    );
+}
+
+/**
+ * Fecha de fin de la promo a partir de un "AAAA-MM-DD" del formulario: vale
+ * hasta el final de ese día en hora argentina. Vacío o inválido → sin fecha.
+ */
+export function parseInstallmentPromoEndsAt(value: unknown): Date | null {
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? null : value;
+    }
+    if (typeof value !== "string" || !value.trim()) return null;
+    const v = value.trim();
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(v)
+        ? new Date(`${v}T23:59:59.999${AR_OFFSET}`)
+        : new Date(v);
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** "AAAA-MM-DD" en hora argentina, para el input de fecha del formulario. */
+export function formatInstallmentPromoEndsAtInput(
+    value: Date | string | null | undefined,
+) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-CA", {
+        timeZone: "America/Argentina/Buenos_Aires",
+    });
+}
