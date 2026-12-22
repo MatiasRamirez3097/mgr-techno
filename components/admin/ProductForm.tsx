@@ -24,6 +24,7 @@ import {
     applyPaymentSurcharge,
     formatInstallmentPromoEndsAtInput,
     getFinalPrice,
+    getInstallmentPromoNetPrice,
     hasActiveInstallmentPromo,
     INSTALLMENT_PROMO_COUNT,
 } from "@/lib/pricing";
@@ -43,6 +44,8 @@ interface Props {
     categories: CategoryDTO[];
     brands?: BrandDTO[];
     mode: "create" | "edit";
+    // Costo de Mercado Pago (%) en ventas con la promo de cuotas (revisión de precios)
+    installmentPromoFeePercent?: number;
 }
 
 type FieldError = {
@@ -114,6 +117,7 @@ export function ProductForm({
     categories,
     brands: initialBrands,
     mode,
+    installmentPromoFeePercent,
 }: Props) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
@@ -989,6 +993,7 @@ export function ProductForm({
                                 form={form}
                                 onChange={handleChange}
                                 surchargePercent={mercadoPagoSurchargePercent}
+                                feePercent={installmentPromoFeePercent}
                                 inputClass={inputClass}
                                 labelClass={labelClass}
                             />
@@ -1773,12 +1778,14 @@ function InstallmentPromoFields({
     form,
     onChange,
     surchargePercent,
+    feePercent,
     inputClass,
     labelClass,
 }: {
     form: ProductFormState;
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     surchargePercent: number;
+    feePercent?: number;
     inputClass: string;
     labelClass: string;
 }) {
@@ -1851,6 +1858,16 @@ function InstallmentPromoFields({
                             {INSTALLMENT_PROMO_COUNT} x $
                             {fmt(cashPrice / INSTALLMENT_PROMO_COUNT)} sin interés.
                             Absorbés ${fmt(listPrice - cashPrice)} por unidad.
+                            {feePercent != null && (
+                                <>
+                                    <br />
+                                    Después del costo de Mercado Pago ({feePercent}%) te quedan{" "}
+                                    <strong className="text-white">
+                                        ${fmt(getInstallmentPromoNetPrice(cashPrice, feePercent))}
+                                    </strong>
+                                    . El margen real está en la revisión de precios.
+                                </>
+                            )}
                         </div>
                     )}
                 </div>

@@ -46,4 +46,6 @@ export interface PricingSettingsDTO {
     targetMarginPercent: number;
     minMarginPercent: number;
     priceRoundingStep: number;
+    // Costo de Mercado Pago (%) en ventas con la promo de 3 cuotas sin interés
+    installmentPromoFeePercent: number;
 }

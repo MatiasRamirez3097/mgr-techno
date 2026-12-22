@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { INSTALLMENT_PROMO_SLIDE_TEMPLATE } from "@/lib/heroSlides/heroSlideDefaults";
 import Image from "next/image";
 import { ResponsiveTable, type Column } from "@/components/admin/ui/ResponsiveTable";
 import { ModalFormFooter } from "@/components/admin/ui/ModalFormFooter";
@@ -282,6 +283,21 @@ export function HeroSlidesManager({ initialSlides }: Props) {
             {form && (
                 <FormModal title={editingId ? "Editar banner" : "Nuevo banner"}>
                     <div className="space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2">
+                            <p className="text-xs text-sky-200">
+                                Banner de la promo de 3 cuotas: se muestra sólo mientras haya productos con la promo vigente.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setForm((f) => (f ? { ...f, ...INSTALLMENT_PROMO_SLIDE_TEMPLATE } : f))
+                                }
+                                className="text-xs font-semibold text-sky-300 hover:text-white"
+                            >
+                                Usar textos de la promo
+                            </button>
+                        </div>
+
                         {/* Vista previa con la misma maqueta que la home */}
                         <div className="relative w-full aspect-[21/9] rounded-2xl overflow-hidden bg-gray-800 border border-gray-700">
                             {form.image ? (

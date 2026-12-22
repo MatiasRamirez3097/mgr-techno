@@ -9,6 +9,8 @@ export const mapPricingSettings = (doc: PricingSettingsDoc | null): PricingSetti
     targetMarginPercent: doc?.targetMarginPercent ?? DEFAULT_PRICING_SETTINGS.targetMarginPercent,
     minMarginPercent: doc?.minMarginPercent ?? DEFAULT_PRICING_SETTINGS.minMarginPercent,
     priceRoundingStep: doc?.priceRoundingStep ?? DEFAULT_PRICING_SETTINGS.priceRoundingStep,
+    installmentPromoFeePercent:
+        doc?.installmentPromoFeePercent ?? DEFAULT_PRICING_SETTINGS.installmentPromoFeePercent,
 });
 
 /**
@@ -21,6 +23,7 @@ export async function getPricingSettings(): Promise<PricingSettingsDTO> {
         targetMarginPercent: 1,
         minMarginPercent: 1,
         priceRoundingStep: 1,
+        installmentPromoFeePercent: 1,
     }).lean<PricingSettingsDoc>();
     return mapPricingSettings(doc);
 }

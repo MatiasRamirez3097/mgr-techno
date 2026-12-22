@@ -122,7 +122,9 @@ export async function ProductsView({
             {products.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-3 text-gray-500 bg-gray-900/50 rounded-2xl border border-gray-800">
                     <p className="text-lg font-medium text-gray-400">
-                        No se encontraron productos
+                        {installmentPromo
+                            ? "En este momento no hay productos con la promo de cuotas"
+                            : "No se encontraron productos"}
                     </p>
                     <p className="text-sm">
                         Intentá con otra búsqueda o eliminá algunos filtros.

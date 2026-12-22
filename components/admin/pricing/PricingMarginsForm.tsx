@@ -27,6 +27,7 @@ export function PricingMarginsForm({ settings, categories }: Props) {
         target: String(settings.targetMarginPercent),
         min: String(settings.minMarginPercent),
         step: String(settings.priceRoundingStep),
+        promoFee: String(settings.installmentPromoFeePercent),
     });
     const [draft, setDraft] = useState<Draft>(() =>
         Object.fromEntries(
@@ -41,6 +42,7 @@ export function PricingMarginsForm({ settings, categories }: Props) {
         targetMarginPercent: Number(general.target),
         minMarginPercent: Number(general.min),
         priceRoundingStep: Number(general.step),
+        installmentPromoFeePercent: Number(general.promoFee),
     };
     const generalValid =
         general.target.trim() !== "" &&
@@ -49,7 +51,10 @@ export function PricingMarginsForm({ settings, categories }: Props) {
         generalValues.minMarginPercent >= 0 &&
         generalValues.minMarginPercent <= generalValues.targetMarginPercent &&
         Number.isInteger(generalValues.priceRoundingStep) &&
-        generalValues.priceRoundingStep >= 1;
+        generalValues.priceRoundingStep >= 1 &&
+        general.promoFee.trim() !== "" &&
+        generalValues.installmentPromoFeePercent >= 0 &&
+        generalValues.installmentPromoFeePercent <= 100;
 
     // Márgenes efectivos con lo que está escrito (herencia incluida), para mostrarlos al lado
     const nodes = useMemo(
@@ -167,7 +172,23 @@ export function PricingMarginsForm({ settings, categories }: Props) {
                             className={inputClass}
                         />
                     </label>
+                    <label className="flex flex-col gap-1">
+                        <span className="text-sm text-gray-300">Costo MP en promo de cuotas (%)</span>
+                        <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            step={0.1}
+                            value={general.promoFee}
+                            onChange={(e) => setGeneral((g) => ({ ...g, promoFee: e.target.value }))}
+                            className={inputClass}
+                        />
+                    </label>
                 </div>
+                <p className="text-xs text-gray-500">
+                    Costo MP en promo de cuotas: lo que descuenta Mercado Pago (comisión + financiación de las 3 cuotas sin
+                    interés) en una venta con la promo. Se usa para calcular el margen real de esos productos.
+                </p>
                 {generalValid ? (
                     <p className="text-sm text-gray-400">
                         Ejemplo: con un costo de $100.000 se sugiere $
@@ -180,7 +201,8 @@ export function PricingMarginsForm({ settings, categories }: Props) {
                     </p>
                 ) : (
                     <p className="text-sm text-red-400">
-                        Revisá los valores: el mínimo no puede superar al objetivo y el redondeo debe ser un entero mayor a 0.
+                        Revisá los valores: el mínimo no puede superar al objetivo, el redondeo debe ser un entero mayor a 0 y
+                        el costo de Mercado Pago, entre 0 y 100.
                     </p>
                 )}
             </section>

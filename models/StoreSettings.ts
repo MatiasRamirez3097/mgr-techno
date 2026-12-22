@@ -21,6 +21,10 @@ export const StoreSettingsSchema = new Schema(
         minMarginPercent: { type: Number, default: 10, min: 0, max: 1000 },
         // Los precios sugeridos se redondean hacia arriba a un múltiplo de este valor
         priceRoundingStep: { type: Number, default: 100, min: 1 },
+        // Lo que se lleva Mercado Pago (%, comisión + financiación de las cuotas que
+        // absorbe la tienda) en una venta con la promo de 3 cuotas sin interés. Sólo
+        // para calcular el margen real de esos productos en la revisión de precios.
+        installmentPromoFeePercent: { type: Number, default: 20, min: 0, max: 100 },
         // Distribuidores (sólo admin): si al precio de la hoja de PCMODD se le suma el IVA de su
         // columna C. Apagado, el costo es el precio tal cual.
         pcmoddApplyIva: { type: Boolean, default: true },
