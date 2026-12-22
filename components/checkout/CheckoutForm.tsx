@@ -34,7 +34,7 @@ const PAYMENT_METHODS = [
     { id: "cash", label: "Pago Efectivo", icon: "📦" },
     {
         id: "mercadopago",
-        label: "Tarjeta de crédito (Precio de lista)",
+        label: "Tarjeta de crédito",
         icon: "💳",
     },
 ] as const;
@@ -903,10 +903,7 @@ export function CheckoutForm({ session }: Props) {
                                     </span>
                                     <span className="flex flex-col gap-0.5">
                                         <span className="text-sm font-medium text-white">
-                                            {method.id === "mercadopago" &&
-                                            allItemsHavePromo
-                                                ? "Tarjeta de crédito (Precio de contado)"
-                                                : method.label}
+                                            {method.label}
                                         </span>
                                         {method.id === "mercadopago" &&
                                             promoItems.length > 0 && (
