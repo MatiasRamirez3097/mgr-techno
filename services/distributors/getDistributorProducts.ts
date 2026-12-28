@@ -9,7 +9,7 @@ import { toNewBytesCategoryParam } from "@/lib/distributors/comparatorCategoryDe
 import { getComparatorCategoryByKey } from "./categories/getComparatorCategoryByKey";
 import { recordElitCategories } from "./categories/recordElitCategories";
 import { requestNewBytesProducts } from "./newbytes/requestNewBytesProducts";
-import { requestElitProducts } from "./elit/requestElitProducts";
+import { searchElitProducts } from "./elit/searchElitProducts";
 import { mapElitProduct } from "@/lib/distributors/elitMapper";
 import { mapNewBytesProduct } from "@/lib/distributors/newbytesMapper";
 import { searchInvidCatalog } from "./invid/searchInvidCatalog";
@@ -116,7 +116,7 @@ async function fetchElit(
     // Una consulta por categoría mapeada (o una sola sin categoría)
     const requests = categories.length > 0 ? categories : [null];
     const results = await Promise.all(
-        requests.map((cat) => fetchElitPage(searchQuery, cat)),
+        requests.map((cat) => fetchElitCategory(searchQuery, cat)),
     );
 
     // Sin duplicados si un producto aparece en dos categorías mapeadas
@@ -156,15 +156,16 @@ function scheduleElitCategoriesRecord(
     }
 }
 
-async function fetchElitPage(
+async function fetchElitCategory(
     searchQuery: string,
     category: ElitCategoryMapping | null,
 ): Promise<NormalizedProduct[]> {
-    const params: Record<string, string | number> = { limit: 50 };
+    const params: Record<string, string | number> = {};
     if (searchQuery) params.nombre = searchQuery;
     if (category) params[category.paramType] = category.value;
 
-    const { items } = await requestElitProducts(params);
+    // Todas las páginas: con una sola quedaban afuera productos con stock en categorías grandes
+    const items = await searchElitProducts(params);
 
     scheduleElitCategoriesRecord(items as { categoria?: unknown; sub_categoria?: unknown }[]);
 
