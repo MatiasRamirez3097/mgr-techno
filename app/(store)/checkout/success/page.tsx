@@ -1,11 +1,12 @@
 import { getOrdersById } from "@/services/orders/getOrdersById";
 import MetaPurchaseTracker from "@/components/MetaPurchaseTracker";
 import Link from "next/link";
+import { getCheckoutOutcome } from "@/lib/checkout/checkoutOutcome";
 
 interface Props {
     searchParams: Promise<{
         order?: string;
-        status?: string; // MercadoPago manda este parámetro
+        status?: string | string[]; // Mercado Pago manda este parámetro
         payment_id?: string;
     }>;
 }
@@ -24,15 +25,21 @@ export default async function SuccessPage({ searchParams }: Props) {
         );
 
     const isBankTransfer = data.payments?.[0]?.method === "bank_transfer";
-    const isMercadoPago = data.payments?.[0]?.method === "mercadopago";
+    const outcome = getCheckoutOutcome({
+        method: data.payments?.[0]?.method,
+        paymentStatus: data.paymentStatus,
+        status: urlStatus,
+    });
+    const isCash = outcome === "cash";
+    const isPaid = outcome === "approved" || data.paymentStatus === "paid";
 
     // ==========================================
     // LÓGICA DE ESTADOS Y UI DINÁMICA
     // ==========================================
 
-    // Por defecto asumimos éxito (aplica para Transferencia y MP Aprobado)
+    // Por defecto: transferencia, efectivo y tarjeta aprobada
     let uiConfig = {
-        title: isBankTransfer ? "¡Pedido recibido!" : "¡Compra confirmada!",
+        title: isPaid ? "¡Compra confirmada!" : "¡Pedido recibido!",
         description: "Tu pedido fue registrado correctamente.",
         icon: (
             <svg
@@ -53,15 +60,19 @@ export default async function SuccessPage({ searchParams }: Props) {
         colorClass: "bg-green-500/10",
         step2Title: isBankTransfer
             ? "Confirmación del pago"
-            : "Preparación del pedido",
+            : isCash
+              ? "Coordinación del pago"
+              : "Preparación del pedido",
         step2Desc: isBankTransfer
             ? "Verificaremos la transferencia una vez recibido el comprobante."
-            : "Comenzaremos a preparar tu pedido.",
+            : isCash
+              ? "Te contactaremos para coordinar el pago en efectivo y la entrega."
+              : "Comenzaremos a preparar tu pedido.",
     };
 
-    // Si es MercadoPago, evaluamos el status que viene en la URL
-    if (isMercadoPago) {
-        if (urlStatus === "pending" || urlStatus === "in_process") {
+    // Tarjeta: pago pendiente o que no se completó
+    if (outcome === "pending" || outcome === "failed") {
+        if (outcome === "pending") {
             uiConfig = {
                 title: "¡Pago pendiente!",
                 description:
@@ -87,11 +98,11 @@ export default async function SuccessPage({ searchParams }: Props) {
                 step2Desc:
                     "Una vez que Mercado Pago nos confirme la acreditación, comenzaremos a preparar tu pedido.",
             };
-        } else if (urlStatus === "rejected" || urlStatus === "null") {
+        } else {
             uiConfig = {
-                title: "Pago rechazado",
+                title: "No se completó el pago",
                 description:
-                    "Hubo un problema al procesar tu pago en Mercado Pago.",
+                    "El pago con tarjeta fue rechazado o no llegaste a terminarlo.",
                 icon: (
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -111,7 +122,7 @@ export default async function SuccessPage({ searchParams }: Props) {
                 colorClass: "bg-red-500/10",
                 step2Title: "Revisión del pago",
                 step2Desc:
-                    "Por favor, intentá realizar la compra nuevamente o contactanos.",
+                    "Escribinos por WhatsApp con tu número de pedido y te ayudamos a completar el pago.",
             };
         }
     }
@@ -119,7 +130,7 @@ export default async function SuccessPage({ searchParams }: Props) {
     return (
         <main className="min-h-screen flex items-center justify-center px-4 py-10">
             {/* Solo traqueamos la compra en Meta si está aprobada o es transferencia */}
-            {(urlStatus === "approved" || isBankTransfer) && (
+            {(outcome === "approved" || isBankTransfer) && (
                 <MetaPurchaseTracker
                     orderId={data.id}
                     items={data.items}
@@ -164,7 +175,9 @@ export default async function SuccessPage({ searchParams }: Props) {
                                 <span className="text-white">
                                     {isBankTransfer
                                         ? "Transferencia bancaria"
-                                        : "Mercado Pago"}
+                                        : isCash
+                                          ? "Efectivo"
+                                          : "Tarjeta de crédito"}
                                 </span>
                             </div>
 
@@ -254,13 +267,9 @@ export default async function SuccessPage({ searchParams }: Props) {
 
                             <div className="flex gap-3">
                                 <div
-                                    className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs shrink-0 ${urlStatus === "approved" || (isBankTransfer && data.paymentStatus === "paid") ? "bg-green-500 border-green-500 text-black font-bold" : "border-gray-600 text-gray-400"}`}
+                                    className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs shrink-0 ${isPaid ? "bg-green-500 border-green-500 text-black font-bold" : "border-gray-600 text-gray-400"}`}
                                 >
-                                    {urlStatus === "approved" ||
-                                    (isBankTransfer &&
-                                        data.paymentStatus === "paid")
-                                        ? "✓"
-                                        : "2"}
+                                    {isPaid ? "✓" : "2"}
                                 </div>
                                 <div>
                                     <p className="text-white">

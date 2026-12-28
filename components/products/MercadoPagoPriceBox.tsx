@@ -76,7 +76,7 @@ export function MercadoPagoPriceBox({
                                 {n} x ${ars(cashPrice / n)}
                             </p>
                             <p className="mt-1.5 text-sm text-sky-100">
-                                Total ${ars(cashPrice)} con Mercado Pago
+                                Total ${ars(cashPrice)} con Tarjeta de Crédito
                             </p>
                         </div>
                         {savings > 0 && (

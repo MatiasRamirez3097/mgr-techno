@@ -211,6 +211,7 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
 
 export async function sendOrderConfirmationEmail(order: OrderDTO) {
     const isBankTransfer = order.payments[0].method === "bank_transfer";
+    const isCard = order.payments[0].method === "mercadopago";
 
     // 1. Extraemos el ID corto para usarlo en el asunto, cuerpo y WhatsApp
     const shortOrderId = order.id.toString().slice(-6).toUpperCase();
@@ -368,7 +369,12 @@ export async function sendOrderConfirmationEmail(order: OrderDTO) {
             border-radius:12px;
             padding:20px;
         ">
-            Nos contactaremos con vos a la brevedad para coordinar el pago y la entrega.
+            ${
+                isCard
+                    ? `Elegiste pagar con tarjeta de crédito. Cuando se acredite el pago te avisamos por email y preparamos tu pedido.<br><br>
+            Si no llegaste a completar el pago, <a href="https://wa.me/${waNumber}" style="color:${EMAIL_THEME.brand};">escribinos por WhatsApp</a> con tu número de pedido y te ayudamos.`
+                    : "Nos contactaremos con vos a la brevedad para coordinar el pago y la entrega."
+            }
         </div>
         `
     }
@@ -488,7 +494,7 @@ export async function sendOrderShippedEmail(
                     : order.shippingMethod.method === "andreani_branch"
                       ? "Andreani (retiro en sucursal)"
                       : order.shippingMethod.method === "viacargo"
-                        ? "Viacargo"
+                        ? "Vía Cargo"
                         : "Cadetería (Rosario)"
             }<br>
             ${
@@ -581,7 +587,7 @@ export async function sendReadyForPickupEmail(order: OrderDTO) {
         </h3>
         
         <p style="color:${EMAIL_THEME.body};margin:0;line-height:1.6;">
-            Te esperamos en <strong>Caaguazu 3971, Rosario</strong>.<br><br>
+            Te esperamos en <strong>Caaguazú 3971, Rosario</strong>.<br><br>
             Para poder entregarte el pedido de forma rápida y segura, te pedimos que vengas con tu <strong>DNI</strong> y el <strong>número de pedido</strong> indicado en este correo.
         </p>
     </div>
@@ -631,7 +637,7 @@ export async function sendOrderCompletedEmail(order: OrderDTO) {
         </h3>
         
         <p style="color:${EMAIL_THEME.muted};margin:0;line-height:1.6;font-size:14px;">
-            Si necesitás hacer uso de la garantía o tenés alguna duda sobre la instalación de tus componentes, respondé este correo o comunicate a nuestro WhatsApp y te ayudaremos enseguida.
+            Si necesitás usar la garantía, podés iniciar el trámite en mgrtechno.com.ar/garantia. Si tenés alguna duda sobre la instalación de tus componentes, escribinos por WhatsApp al +54 9 341 722-3739.
         </p>
     </div>
 `,
@@ -861,7 +867,7 @@ export async function sendOrderCancelledEmail(order: OrderDTO) {
         </h3>
         <p style="color:${EMAIL_THEME.body};line-height:1.7;margin:0;">
             Si ya habías realizado un pago, el reembolso se procesará a la brevedad dependiendo del método utilizado. 
-            Si tenés alguna duda o creés que esto es un error, por favor respondé a este correo o contactanos por WhatsApp.
+            Si tenés alguna duda o creés que esto es un error, contactanos por WhatsApp al +54 9 341 722-3739.
         </p>
     </div>
 `,

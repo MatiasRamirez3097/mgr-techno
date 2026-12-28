@@ -30,7 +30,7 @@ const POLICIES = [
         icon: Box,
         title: "Condiciones para cambios",
         description:
-            "Solo aceptamos cambios o devoluciones de productos siempre que no hayan sido abiertos ni manipulados. El artículo debe conservar sus sellos de fábrica y estar en sus condiciones iniciales.",
+            "Aceptamos cambios o devoluciones dentro de los 30 días corridos desde que recibís la compra, siempre que los productos no hayan sido abiertos ni manipulados. El artículo debe conservar sus sellos de fábrica y estar en sus condiciones iniciales.",
     },
     {
         icon: AlertTriangle,

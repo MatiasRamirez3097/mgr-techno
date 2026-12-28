@@ -37,7 +37,7 @@ const STEPS = [
         icon: CreditCard,
         title: "Confirmá tu compra",
         description:
-            "Coordinamos el método de pago y verificamos disponibilidad antes de procesar el pedido.",
+            "Elegí la forma de pago y de entrega y confirmá el pedido desde la tienda, con o sin cuenta.",
     },
     {
         icon: PackageCheck,
@@ -49,7 +49,7 @@ const STEPS = [
         icon: Truck,
         title: "Recibí tu compra",
         description:
-            "Realizamos envíos a todo el país o podés coordinar retiro personalmente.",
+            "Realizamos envíos a todo el país o podés retirar sin costo en nuestro local de Rosario.",
     },
 ];
 
@@ -139,8 +139,8 @@ export default function HowToBuyPage() {
                     </h2>
 
                     <p className="text-gray-400 leading-relaxed">
-                        Aceptamos transferencias, efectivo y otros medios de
-                        pago según disponibilidad. Si necesitás factura A o B,
+                        Aceptamos transferencia, efectivo y tarjeta de crédito
+                        en 3 cuotas sin interés. Si necesitás factura A o B,
                         podemos emitir comprobante oficial AFIP.
                     </p>
                 </div>

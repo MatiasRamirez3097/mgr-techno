@@ -10,7 +10,7 @@ import type { ProductOrderBy } from "@/types/shared/product";
 export const metadata: Metadata = {
     title: "3 Cuotas sin Interés al Precio de Contado",
     description:
-        "Productos de hardware que podés pagar con Mercado Pago en 3 cuotas sin interés al mismo precio que en efectivo. Envíos a todo el país desde Rosario.",
+        "Productos de hardware que podés pagar con tarjeta de crédito en 3 cuotas sin interés al mismo precio que en efectivo. Envíos a todo el país desde Rosario.",
     alternates: {
         canonical: "/productos/cuotas-sin-interes",
     },

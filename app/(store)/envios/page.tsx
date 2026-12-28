@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 import {
     MapPin,
     Map,
+    Store,
     Truck,
     Package,
     Clock,
@@ -21,6 +22,12 @@ import {
 } from "lucide-react";
 
 const LOCAL_SHIPPING = [
+    {
+        icon: Store,
+        title: "Retiro en el local",
+        description:
+            "Sin costo en Caaguazú 3971, Rosario. Te avisamos por email cuando tu pedido está listo.",
+    },
     {
         icon: MapPin,
         title: "Rosario (Dentro de Circunvalación)",
@@ -38,9 +45,15 @@ const LOCAL_SHIPPING = [
 const NATIONAL_SHIPPING = [
     {
         icon: Truck,
-        title: "Resto del país (Andreani)",
+        title: "Andreani",
         description:
-            "Envíos a toda la Argentina a través de Correo Andreani con código de seguimiento.",
+            "Envíos a toda la Argentina, a domicilio o con retiro en la sucursal que elijas, con código de seguimiento.",
+    },
+    {
+        icon: Truck,
+        title: "Vía Cargo",
+        description:
+            "Envíos con retiro en la sucursal de Vía Cargo, con código de seguimiento.",
     },
 ];
 
@@ -63,7 +76,7 @@ export default function ShippingMethodsPage() {
             <section className="mb-16">
                 <div className="mb-8">
                     <h2 className="text-2xl font-bold text-white mb-3">
-                        Envíos locales (Rosario y alrededores)
+                        Envíos y retiro en Rosario
                     </h2>
 
                     <p className="text-gray-400">
@@ -72,7 +85,7 @@ export default function ShippingMethodsPage() {
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     {LOCAL_SHIPPING.map((method, index) => {
                         const Icon = method.icon;
 
