@@ -12,6 +12,8 @@ import { ProductDataReviewSettingsForm } from "@/components/admin/productDataRev
 import { getProductDataReviewSettings } from "@/services/settings/getProductDataReviewSettings";
 import { WarrantySettingsForm } from "@/components/admin/serials/WarrantySettingsForm";
 import { getWarrantySettings } from "@/services/settings/getWarrantySettings";
+import { MaintenanceSettingsForm } from "@/components/admin/settings/MaintenanceSettingsForm";
+import { getMaintenanceSettings } from "@/services/settings/getMaintenanceSettings";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 
 export default async function AdminSettingsPage() {
@@ -23,6 +25,7 @@ export default async function AdminSettingsPage() {
         shippingSettings,
         productDataSettings,
         warrantySettings,
+        maintenanceSettings,
     ] = await Promise.all([
         getStoreSettings(),
         getDistributorSettings(),
@@ -31,6 +34,7 @@ export default async function AdminSettingsPage() {
         getShippingSettings(),
         getProductDataReviewSettings(),
         getWarrantySettings(),
+        getMaintenanceSettings(),
     ]);
 
     return (
@@ -44,6 +48,7 @@ export default async function AdminSettingsPage() {
                 <WarrantySettingsForm initialSettings={warrantySettings} />
                 <ProductDataReviewSettingsForm initialSettings={productDataSettings} />
                 <AnalyticsSettingsForm initialSettings={analyticsSettings} />
+                <MaintenanceSettingsForm initialSettings={maintenanceSettings} />
             </div>
         </div>
     );

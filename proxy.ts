@@ -34,13 +34,17 @@ export async function proxy(req: NextRequest) {
         pathname.startsWith("/api/afip") ||
         pathname.startsWith("/admin");
 
-    // 2. MODO MANTENIMIENTO
+    // 2. MODO MANTENIMIENTO POR VARIABLE DE ENTORNO (cierra todo, aun sin base de datos).
+    // El de uso normal se prende en /admin/settings y lo aplica app/(store)/layout.tsx.
     const isMaintenanceMode = process.env.MAINTENANCE_MODE === "true";
 
     // Evitamos bloquear archivos estáticos (imágenes, CSS) o la propia página de mantenimiento
     const isStaticOrMaintenance =
         pathname.startsWith("/_next") ||
         pathname === "/mantenimiento" ||
+        // Sin esto el admin no puede iniciar sesión
+        pathname === "/login" ||
+        pathname.startsWith("/api/auth/") ||
         pathname.includes(".");
 
     // Si está en mantenimiento, NO es un archivo estático y NO es el panel de admin -> Redirigimos
