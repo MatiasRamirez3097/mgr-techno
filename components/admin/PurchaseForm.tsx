@@ -12,11 +12,14 @@ import { SearchableEntitySelect } from "./SearchableEntitySelect";
 import { FormModal } from "./FormModal";
 import { SupplierForm } from "./SupplierForm";
 import { QuickProductModal } from "./QuickProductModal";
+import { USD_RATE_REQUIRED_MESSAGE } from "@/lib/purchases/usdRate";
 import type { PurchaseDTO } from "@/types/shared/purchase";
 
 interface Props {
     purchase?: PurchaseDTO;
     mode: "create" | "edit";
+    // Dólar oficial BNA (venta) de hoy; null si no se pudo obtener
+    bnaUsdRate?: number | null;
 }
 
 type Document = {
@@ -68,7 +71,7 @@ const PURCHASE_STATUS_META: Record<string, { label: string; color: string }> = {
 const getPurchaseStatusMeta = (status: string) =>
     PURCHASE_STATUS_META[status] || { label: status, color: "text-gray-400 bg-gray-400/10 border-gray-400/20" };
 
-export function PurchaseForm({ purchase, mode }: Props) {
+export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -121,7 +124,7 @@ export function PurchaseForm({ purchase, mode }: Props) {
         supplierId: purchase?.supplierId || "",
         status: purchase?.status || "draft",
         currency: purchase?.currency || "ARS",
-        exchangeRate: purchase?.exchangeRate || 1,
+        exchangeRate: purchase?.exchangeRate || bnaUsdRate || 1,
         items:
             purchase?.items?.map((item) => ({
                 productId:
@@ -310,6 +313,9 @@ export function PurchaseForm({ purchase, mode }: Props) {
                 throw new Error(
                     "Debe agregar al menos un producto a la compra",
                 );
+            }
+            if (form.currency === "USD" && !(form.exchangeRate > 1)) {
+                throw new Error(USD_RATE_REQUIRED_MESSAGE);
             }
             for (const it of form.items) {
                 if (!it.productId) {
@@ -622,6 +628,11 @@ export function PurchaseForm({ purchase, mode }: Props) {
                                             currency: e.target.value as
                                                 | "ARS"
                                                 | "USD",
+                                            // Las compras en pesos se guardan con cotización 1
+                                            exchangeRate:
+                                                form.exchangeRate > 1
+                                                    ? form.exchangeRate
+                                                    : bnaUsdRate || 1,
                                         })
                                     }
                                 >
@@ -650,6 +661,24 @@ export function PurchaseForm({ purchase, mode }: Props) {
                                             })
                                         }
                                     />
+                                    {!isReadOnly && (
+                                        <p className="mt-1 text-xs text-gray-500">
+                                            {bnaUsdRate
+                                                ? `BNA venta hoy: ${formatCurrency(bnaUsdRate, "ARS")}`
+                                                : "No se pudo obtener la cotización del BNA: cargala a mano."}
+                                            {bnaUsdRate && form.exchangeRate !== bnaUsdRate && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setForm({ ...form, exchangeRate: bnaUsdRate })
+                                                    }
+                                                    className="ml-2 text-brand hover:underline"
+                                                >
+                                                    Usar
+                                                </button>
+                                            )}
+                                        </p>
+                                    )}
                                 </div>
                             )}
                         </div>

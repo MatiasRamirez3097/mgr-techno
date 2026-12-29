@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Types } from "mongoose";
+import { hasValidUsdRate, USD_RATE_REQUIRED_MESSAGE } from "@/lib/purchases/usdRate";
 
 // Helper para validar ObjectId
 const objectIdSchema = z
@@ -39,7 +40,7 @@ export const createPurchaseSchema = z.object({
     status: z.enum(["draft", "confirmed"]).default("draft"),
     currency: z.enum(["ARS", "USD"]).default("ARS"),
     exchangeRate: z.number().min(0).optional().default(1),
-});
+}).refine(hasValidUsdRate, { message: USD_RATE_REQUIRED_MESSAGE, path: ["exchangeRate"] });
 
 // Schema para actualizar compra
 export const updatePurchaseSchema = z.object({
@@ -53,7 +54,7 @@ export const updatePurchaseSchema = z.object({
     status: z.enum(["draft", "confirmed", "cancelled"]).optional(),
     currency: z.enum(["ARS", "USD"]).optional(),
     exchangeRate: z.number().min(0).optional(),
-});
+}).refine(hasValidUsdRate, { message: USD_RATE_REQUIRED_MESSAGE, path: ["exchangeRate"] });
 
 // Schema para recepcionar compra (lo que envía ReceivePurchaseForm)
 export const receivePurchaseItemSchema = z.object({
