@@ -5,6 +5,7 @@ import { ProductSelector, type ProductOption } from "@/components/admin/ProductS
 import type { QuoteComponentDTO, QuoteItemDTO } from "@/types/shared/quote";
 import type { QuoteItemPriceAlert } from "@/lib/quotes/priceAlerts";
 import { formatMargin, marginOnCost, type QuoteCostOption } from "@/lib/quotes/costOptions";
+import { formatMoney, fromArs, roundMoney, type Currency } from "@/lib/money/money";
 import { QuoteLineCost } from "./QuoteLineCost";
 
 interface Props {
@@ -22,6 +23,10 @@ interface Props {
     costOptions: Record<string, QuoteCostOption[]>;
     // Cotización para comparar precios en dólares con el costo en pesos (1 = pesos)
     priceRate: number;
+    // Moneda de los precios del presupuesto (los costos van siempre en pesos)
+    currency: Currency;
+    // false (y avisa) si falta la cotización para pasar los precios del catálogo a dólares
+    canAddProducts: () => boolean;
 }
 
 const formatArs = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
@@ -40,9 +45,12 @@ export function CustomPcQuoteItem({
     distributorBadge,
     costOptions,
     priceRate,
+    currency,
+    canAddProducts,
 }: Props) {
     const [showInternalSelector, setShowInternalSelector] = useState(false);
     const components = item.components || [];
+    const symbol = currency === "USD" ? "US$" : "$";
 
     const setField = <K extends keyof QuoteItemDTO>(field: K, value: QuoteItemDTO[K]) =>
         onChange({ ...item, [field]: value });
@@ -60,6 +68,7 @@ export function CustomPcQuoteItem({
 
     const addInternalComponent = (prod: ProductOption) => {
         setShowInternalSelector(false);
+        if (!canAddProducts()) return;
         const existing = components.findIndex(
             (c) => c.origin === "internal" && c.productId === prod.id,
         );
@@ -77,7 +86,11 @@ export function CustomPcQuoteItem({
                 image: prod.image || undefined,
                 quantity: 1,
                 costPrice: 0,
-                unitPrice: prod.effectivePrice || prod.salePrice || prod.regularPrice || 0,
+                unitPrice: fromArs(
+                    prod.effectivePrice || prod.salePrice || prod.regularPrice || 0,
+                    currency,
+                    priceRate,
+                ),
                 taxRate: prod.taxRate ?? 10.5,
             },
         ]);
@@ -95,7 +108,7 @@ export function CustomPcQuoteItem({
     const withoutCost = components.filter((c) => !c.costPrice).length;
     const pcPrice = Number(item.unitPrice) || 0;
     const margin = marginOnCost(pcPrice * priceRate, costTotal);
-    const priceDiffersFromSum = components.length > 0 && Math.round(referenceTotal) !== Math.round(pcPrice);
+    const priceDiffersFromSum = components.length > 0 && roundMoney(referenceTotal) !== roundMoney(pcPrice);
 
     const lineGross = Math.max(0, pcPrice * (item.quantity || 1) - (item.discount || 0));
     const taxRate = Number(item.taxRate) || 0;
@@ -160,7 +173,7 @@ export function CustomPcQuoteItem({
                     />
                 </div>
                 <div className="md:col-span-2">
-                    <label className="text-[11px] text-gray-400 block mb-1">Precio por PC c/IVA ($)</label>
+                    <label className="text-[11px] text-gray-400 block mb-1">Precio por PC c/IVA ({symbol})</label>
                     <input
                         type="number"
                         min="0"
@@ -183,7 +196,7 @@ export function CustomPcQuoteItem({
                     </select>
                 </div>
                 <div className="md:col-span-1">
-                    <label className="text-[11px] text-gray-400 block mb-1">Desc. ($)</label>
+                    <label className="text-[11px] text-gray-400 block mb-1">Desc. ({symbol})</label>
                     <input
                         type="number"
                         min="0"
@@ -195,11 +208,11 @@ export function CustomPcQuoteItem({
                 <div className="col-span-2 md:col-span-2 text-right">
                     <span className="text-[11px] text-gray-400 block mb-1">Subtotal</span>
                     <span className="text-sm font-bold text-white font-mono block">
-                        ${(item.subtotal || 0).toLocaleString("es-AR")}
+                        {formatMoney(item.subtotal || 0, currency)}
                     </span>
                     {taxRate > 0 && (
                         <span className="text-[10px] text-gray-400 font-mono block">
-                            IVA: ${Math.round(lineIva).toLocaleString("es-AR")}
+                            IVA: {formatMoney(lineIva, currency)}
                         </span>
                     )}
                 </div>
@@ -297,7 +310,7 @@ export function CustomPcQuoteItem({
                                             />
                                         </div>
                                         <div className="w-28">
-                                            <label className="text-[10px] text-gray-400 block mb-0.5">Precio ref. c/IVA</label>
+                                            <label className="text-[10px] text-gray-400 block mb-0.5">Precio ref. ({symbol})</label>
                                             <input
                                                 type="number"
                                                 min="0"
@@ -381,7 +394,7 @@ export function CustomPcQuoteItem({
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 rounded-lg bg-gray-900/60 border border-gray-800 px-3 py-2 text-xs">
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-gray-400">
                         <span>
-                            Suma de componentes: <strong className="text-white font-mono">{formatArs(referenceTotal)}</strong>
+                            Suma de componentes: <strong className="text-white font-mono">{formatMoney(referenceTotal, currency)}</strong>
                         </span>
                         <span>
                             Costo: <strong className="text-white font-mono">{formatArs(costTotal)}</strong>

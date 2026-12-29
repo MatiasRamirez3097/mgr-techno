@@ -1,6 +1,9 @@
 import { connectDB } from "@/lib/mongodb";
 import { QuoteModel } from "@/models/Quote";
 import { CustomerModel } from "@/models/Customer";
+import { formatMoney } from "@/lib/money/money";
+import { assertQuoteRate, convertQuoteSchema } from "@/lib/validators/quoteCurrencySchema";
+import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
 import { createAdminOrder } from "@/services/orders/createAdminOrder";
 
 import {
@@ -14,11 +17,19 @@ const NON_CONVERTIBLE_STATUSES = ["rejected", "expired"];
  * Convierte un presupuesto en un pedido manual reutilizando createAdminOrder
  * (transacción, reserva de stock, totales e IVA). El pedido y la marca del
  * presupuesto como "converted" se guardan en la misma transacción.
+ *
+ * Un presupuesto en USD se pasa a pesos con la cotización indicada en `options` o, sin ella, con
+ * la de hoy.
  */
-export async function convertQuoteToOrder(quoteId: string): Promise<{
+export async function convertQuoteToOrder(quoteId: string, options: unknown = {}): Promise<{
     orderId: string;
     quoteNumber: string;
 }> {
+    const parsedOptions = convertQuoteSchema.safeParse(options);
+    if (!parsedOptions.success) {
+        throw new Error(parsedOptions.error.issues[0]?.message || "Cotización inválida");
+    }
+
     await connectDB();
 
     const quote = await QuoteModel.findById(quoteId);
@@ -47,8 +58,11 @@ export async function convertQuoteToOrder(quoteId: string): Promise<{
 
     // Los precios del presupuesto ya incluyen IVA; en USD se pasan a pesos.
     // Lanza si hay ítems o componentes de PC Armada fuera del catálogo.
-    const rate =
-        quote.currency === "USD" ? Number(quote.exchangeRate) || 1 : 1;
+    let rate = 1;
+    if (quote.currency === "USD") {
+        rate = parsedOptions.data.exchangeRate ?? (await getUsdExchangeRate())?.rate ?? 0;
+        assertQuoteRate({ currency: "USD", exchangeRate: rate });
+    }
     const orderItems = mapQuoteItemsToOrderItems(items, rate);
 
     // Cliente: el del presupuesto o, si no tiene, el registrado con su email
@@ -109,7 +123,13 @@ export async function convertQuoteToOrder(quoteId: string): Promise<{
                     number: documentNumber,
                 },
             },
-            notes: `Convertido desde Presupuesto Nº ${quote.number}. ${quote.notes || ""}`.trim(),
+            notes: [
+                `Convertido desde Presupuesto Nº ${quote.number}.`,
+                quote.currency === "USD" ? `Cotización del dólar: ${formatMoney(rate)}.` : "",
+                quote.notes || "",
+            ]
+                .filter(Boolean)
+                .join(" "),
         },
         {
             afterCreate: async (createdOrder, session) => {

@@ -8,6 +8,7 @@ import { SearchableEntitySelect } from "@/components/admin/SearchableEntitySelec
 import { FormModal } from "@/components/admin/FormModal";
 import { CustomerForm } from "@/components/admin/CustomerForm";
 import { DistributorProductSelectorModal } from "./DistributorProductSelectorModal";
+import { ConvertQuoteDialog } from "./ConvertQuoteDialog";
 import { CustomPcQuoteItem } from "./CustomPcQuoteItem";
 import { QuoteLineCost } from "./QuoteLineCost";
 import { FormSection } from "@/components/admin/ui/FormSection";
@@ -32,6 +33,9 @@ import {
     type QuoteItemPriceAlert,
     type QuotePriceContext,
 } from "@/lib/quotes/priceAlerts";
+import { formatMoney as formatCurrency, fromArs } from "@/lib/money/money";
+import { convertQuoteItems } from "@/lib/quotes/currency";
+import { QUOTE_RATE_REQUIRED_MESSAGE } from "@/lib/validators/quoteCurrencySchema";
 import {
     applyDefaultCosts,
     formatMargin,
@@ -46,6 +50,8 @@ interface Props {
     mode: "create" | "edit";
     // Precios y cotización actuales para avisar cambios en ítems en dólares
     priceContext?: QuotePriceContext;
+    // Dólar oficial BNA (venta) de hoy; null si no se pudo obtener
+    bnaUsdRate?: number | null;
 }
 
 const formatUsd = (n: number) =>
@@ -68,11 +74,12 @@ const DISTRIBUTOR_BADGE: Record<string, string> = {
     pcmodd: "bg-pink-500/20 text-pink-300 border-pink-500/30",
 };
 
-export function QuoteForm({ quote, mode, priceContext }: Props) {
+export function QuoteForm({ quote, mode, priceContext, bnaUsdRate = null }: Props) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [converting, setConverting] = useState(false);
+    const [showConvertDialog, setShowConvertDialog] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
@@ -152,7 +159,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
             : getDefaultExpirationDate(15),
         status: quote?.status || "draft",
         currency: quote?.currency || "ARS",
-        exchangeRate: quote?.exchangeRate || 1,
+        exchangeRate: quote?.currency === "USD" ? quote.exchangeRate || 1 : bnaUsdRate || 1,
         items: (quote?.items || []) as QuoteItemDTO[],
         notes: quote?.notes || "",
         terms:
@@ -249,6 +256,29 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
     // Los presupuestos en dólares se comparan con el costo (en pesos) a su cotización
     const priceRate = form.currency === "USD" && form.exchangeRate > 1 ? form.exchangeRate : 1;
 
+    // En dólares hace falta la cotización para sumar productos: sus precios están en pesos
+    const canAddProducts = () => {
+        if (form.currency !== "USD" || form.exchangeRate > 1) return true;
+        setError(QUOTE_RATE_REQUIRED_MESSAGE);
+        return false;
+    };
+
+    // Última conversión de moneda, para poder deshacerla si los precios ya estaban en esa moneda
+    const [conversion, setConversion] = useState<{ before: QuoteItemDTO[]; after: QuoteItemDTO[] } | null>(null);
+
+    const changeCurrency = (currency: "ARS" | "USD") => {
+        if (currency === form.currency) return;
+        setError("");
+        const rate = form.exchangeRate > 1 ? form.exchangeRate : bnaUsdRate;
+        if (!rate) {
+            setError("No se pudo obtener la cotización del BNA: probá de nuevo en unos minutos");
+            return;
+        }
+        const after = convertQuoteItems(form.items, form.currency, currency, rate);
+        setConversion(form.items.length > 0 ? { before: form.items, after } : null);
+        setForm((prev) => ({ ...prev, currency, exchangeRate: rate, items: after }));
+    };
+
     // Costo y margen de todo el presupuesto (sólo líneas con costo)
     const costSummary = useMemo(() => {
         let cost = 0;
@@ -313,7 +343,13 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
         if (!priceContext) return;
         setForm((prev) => {
             const items = [...prev.items];
-            items[index] = resolveCustomPcComponentAlert(items[index], componentIndex, action, priceContext);
+            items[index] = resolveCustomPcComponentAlert(
+                items[index],
+                componentIndex,
+                action,
+                priceContext,
+                prev.currency,
+            );
             return { ...prev, items };
         });
     };
@@ -336,6 +372,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
 
     // El modal de mayoristas agrega una línea suelta (null) o un componente a la PC indicada
     const openDistributorModal = (customPcIndex: number | null) => {
+        if (!canAddProducts()) return;
         setDistributorTarget(customPcIndex);
         setShowDistributorModal(true);
     };
@@ -347,7 +384,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
             const items = [...prev.items];
             items[index] =
                 action === "refresh"
-                    ? refreshQuoteItemCost(items[index], priceContext)
+                    ? refreshQuoteItemCost(items[index], priceContext, prev.currency)
                     : acknowledgeQuoteItemAlerts(items[index], priceContext);
             return { ...prev, items };
         });
@@ -361,7 +398,12 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
     };
 
     const addInternalProduct = (prod: ProductOption) => {
-        const unit = prod.effectivePrice ?? prod.salePrice ?? prod.regularPrice ?? 0;
+        if (!canAddProducts()) return;
+        const unit = fromArs(
+            prod.effectivePrice ?? prod.salePrice ?? prod.regularPrice ?? 0,
+            form.currency,
+            form.exchangeRate,
+        );
         const newItem: QuoteItemDTO = {
             origin: "internal",
             productId: prod.id,
@@ -396,6 +438,8 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
         costPriceUsd?: number;
         costExchangeRate?: number;
     }) => {
+        // El modal trabaja en pesos
+        const unitPrice = fromArs(distItem.unitPrice, form.currency, form.exchangeRate);
         if (distributorTarget !== null) {
             const component: QuoteComponentDTO = {
                 origin: "distributor",
@@ -407,7 +451,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                 costPrice: distItem.costPrice,
                 costPriceUsd: distItem.costPriceUsd,
                 costExchangeRate: distItem.costExchangeRate,
-                unitPrice: distItem.unitPrice,
+                unitPrice,
                 quantity: distItem.quantity,
                 taxRate: distItem.taxRate,
             };
@@ -432,11 +476,11 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
             costPrice: distItem.costPrice,
             costPriceUsd: distItem.costPriceUsd,
             costExchangeRate: distItem.costExchangeRate,
-            unitPrice: distItem.unitPrice,
+            unitPrice,
             quantity: distItem.quantity,
             taxRate: distItem.taxRate,
             discount: 0,
-            subtotal: distItem.unitPrice * distItem.quantity,
+            subtotal: unitPrice * distItem.quantity,
         };
 
         setForm((prev) => ({
@@ -479,6 +523,11 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
             return;
         }
 
+        if (form.currency === "USD" && !(form.exchangeRate > 1)) {
+            setError(QUOTE_RATE_REQUIRED_MESSAGE);
+            return;
+        }
+
         for (const it of form.items) {
             if (!it.name.trim()) {
                 setError("Todos los ítems deben tener un nombre o descripción");
@@ -505,7 +554,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
             const res = await fetch(url, {
                 method,
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(form),
+                body: JSON.stringify({ ...form, exchangeRate: form.currency === "USD" ? form.exchangeRate : 1 }),
             });
 
             const data = await res.json();
@@ -527,9 +576,14 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
     }
 
     // Convertir a Orden
-    async function handleConvert() {
+    async function handleConvert(exchangeRate?: number) {
         if (!quote?.id) return;
-        if (!confirm("¿Deseas convertir este presupuesto en una Orden de venta? Se creará una orden con estos datos y productos.")) {
+        // En dólares se elige la cotización con la que pasa a pesos
+        if (quote.currency === "USD" && !exchangeRate) {
+            setShowConvertDialog(true);
+            return;
+        }
+        if (quote.currency !== "USD" && !confirm("¿Deseas convertir este presupuesto en una Orden de venta? Se creará una orden con estos datos y productos.")) {
             return;
         }
 
@@ -539,6 +593,8 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
         try {
             const res = await fetch(`/api/admin/quotes/${quote.id}/convert`, {
                 method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ exchangeRate }),
             });
             const data = await res.json();
             if (!res.ok) {
@@ -549,6 +605,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : "Error al convertir");
         } finally {
+            setShowConvertDialog(false);
             setConverting(false);
         }
     }
@@ -580,19 +637,20 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
 
     const isExpired = new Date(form.expirationDate).getTime() < Date.now();
 
-    const formatMoney = (n: number) => `$${n.toLocaleString("es-AR")}`;
+    const formatMoney = (n: number) => formatCurrency(n, form.currency);
+    const priceSymbol = form.currency === "USD" ? "US$" : "$";
     const totalsRows: TotalsRow[] = [
         { label: "Subtotal neto (sin IVA)", value: formatMoney(subtotal) },
         { label: "IVA discriminado", value: formatMoney(ivaTotal) },
         ...(form.currency === "USD" && form.exchangeRate > 1
-            ? [{ label: "Aprox. en pesos", value: `${formatMoney(total * form.exchangeRate)} ARS`, tone: "muted" as const }]
+            ? [{ label: "Aprox. en pesos", value: formatCurrency(total * form.exchangeRate), tone: "muted" as const }]
             : []),
     ];
     if (costSummary.cost > 0) {
         totalsRows.push(
             {
                 label: `Costo${costSummary.withoutCost > 0 ? ` (${costSummary.withoutCost} sin costo)` : ""}`,
-                value: formatMoney(Math.round(costSummary.cost)),
+                value: formatArs(costSummary.cost),
                 tone: "muted",
             },
             ...(costSummary.margin !== null
@@ -635,7 +693,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                         {
                                             key: "convert",
                                             label: converting ? "Convirtiendo..." : "Convertir a venta",
-                                            onClick: handleConvert,
+                                            onClick: () => handleConvert(),
                                             disabled: converting,
                                         },
                                     ];
@@ -931,6 +989,8 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                                 distributorBadge={DISTRIBUTOR_BADGE}
                                                 costOptions={costOptions}
                                                 priceRate={priceRate}
+                                                currency={form.currency}
+                                                canAddProducts={canAddProducts}
                                             />
                                         );
                                     }
@@ -1028,7 +1088,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
 
                                             {/* Precio Unitario */}
                                             <div className="min-w-28 flex-1 md:w-32 md:flex-none">
-                                                <label className="text-[11px] text-gray-400 block mb-1">Precio Unit. c/IVA ($)</label>
+                                                <label className="text-[11px] text-gray-400 block mb-1">Precio Unit. c/IVA ({priceSymbol})</label>
                                                 <input
                                                     type="number"
                                                     min="0"
@@ -1061,11 +1121,11 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                             <div className="w-28 shrink-0 text-right max-md:ml-auto">
                                                 <span className="text-[11px] text-gray-400 block mb-1">Subtotal</span>
                                                 <span className="text-sm font-bold text-white font-mono block py-0.5">
-                                                    ${(item.subtotal || 0).toLocaleString("es-AR")}
+                                                    {formatMoney(item.subtotal || 0)}
                                                 </span>
                                                 {lineTaxRate > 0 && (
                                                     <span className="text-[10px] text-gray-400 font-mono block">
-                                                        IVA: ${Math.round(lineIva).toLocaleString("es-AR")}
+                                                        IVA: {formatMoney(lineIva)}
                                                     </span>
                                                 )}
                                             </div>
@@ -1207,9 +1267,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                     <label className={labelClass}>Moneda</label>
                                     <select
                                         value={form.currency}
-                                        onChange={(e) =>
-                                            setForm((prev) => ({ ...prev, currency: e.target.value as any }))
-                                        }
+                                        onChange={(e) => changeCurrency(e.target.value as "ARS" | "USD")}
                                         className={inputClass}
                                     >
                                         <option value="ARS">Pesos (ARS)</option>
@@ -1229,9 +1287,41 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                             }
                                             className={inputClass}
                                         />
+                                        {bnaUsdRate && (
+                                            <p className="mt-1 text-xs text-gray-500">
+                                                BNA hoy: {formatCurrency(bnaUsdRate)}
+                                                {form.exchangeRate !== bnaUsdRate && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setForm((prev) => ({ ...prev, exchangeRate: bnaUsdRate }))
+                                                        }
+                                                        className="ml-2 text-brand hover:underline"
+                                                    >
+                                                        Usar
+                                                    </button>
+                                                )}
+                                            </p>
+                                        )}
                                     </div>
                                 )}
                             </div>
+                            {conversion && conversion.after === form.items && (
+                                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+                                    Los precios se pasaron a {form.currency === "USD" ? "dólares" : "pesos"}.{" "}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setForm((prev) => ({ ...prev, items: conversion.before }));
+                                            setConversion(null);
+                                        }}
+                                        className="underline hover:text-amber-200"
+                                    >
+                                        Ya estaban en {form.currency === "USD" ? "dólares" : "pesos"}: volver a los números
+                                        anteriores
+                                    </button>
+                                </p>
+                            )}
                             <div>
                                 <label className={labelClass}>Cláusula de Validez y Términos (visible en el PDF)</label>
                                 <textarea
@@ -1299,7 +1389,7 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                                 {quote.status !== "converted" && (
                                     <button
                                         type="button"
-                                        onClick={handleConvert}
+                                        onClick={() => handleConvert()}
                                         disabled={converting}
                                         className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold transition flex items-center justify-center gap-2"
                                     >
@@ -1376,7 +1466,17 @@ export function QuoteForm({ quote, mode, priceContext }: Props) {
                     setDistributorTarget(null);
                 }}
                 onSelect={addDistributorItem}
+                quoteUsdRate={form.currency === "USD" && form.exchangeRate > 1 ? form.exchangeRate : null}
             />
+
+            {showConvertDialog && quote && (
+                <ConvertQuoteDialog
+                    quote={quote}
+                    converting={converting}
+                    onCancel={() => setShowConvertDialog(false)}
+                    onConfirm={handleConvert}
+                />
+            )}
         </>
     );
 }

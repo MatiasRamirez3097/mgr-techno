@@ -8,18 +8,19 @@ import {
     mapProductDistributorLinkToDTO,
     type ProductDistributorLinkDoc,
 } from "@/lib/mappers/productDistributorLinkMapper";
-import { STOCK_COST_SOURCE, type QuoteCostOption } from "@/lib/quotes/costOptions";
+import { LOT_COST_FIELDS, replacementCost, type LotCost } from "@/lib/inventory/lotCost";
+import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
+import { STOCK_COST_SOURCE, STOCK_REPLACEMENT_COST_SOURCE, type QuoteCostOption } from "@/lib/quotes/costOptions";
 import { applyLocalCatalogPrices } from "@/services/distributors/links/applyLocalCatalogPrices";
 import { getPurchaseTaxRates } from "@/services/purchases/getPurchaseTaxRates";
 
 const DEFAULT_TAX_RATE = 10.5;
 const MAX_PRODUCTS = 200;
 
-interface LotLean {
+interface LotLean extends LotCost {
     productId: Types.ObjectId;
     purchaseId?: Types.ObjectId | null;
     remainingQuantity: number;
-    unitCost?: number | null;
     createdAt: Date;
 }
 
@@ -42,15 +43,16 @@ export async function getQuoteCostOptions(productIds: string[]): Promise<Record<
         >(),
         InventoryItemModel.find(
             { productId: { $in: objectIds }, status: "available", remainingQuantity: { $gt: 0 } },
-            { productId: 1, purchaseId: 1, remainingQuantity: 1, unitCost: 1, createdAt: 1 },
         )
+            .select(`productId purchaseId remainingQuantity createdAt ${LOT_COST_FIELDS}`)
             .sort({ createdAt: 1 })
             .lean<LotLean[]>(),
         ProductDistributorLinkModel.find({ productId: { $in: objectIds } }).lean<ProductDistributorLinkDoc[]>(),
     ]);
-    const [links, purchaseTaxRates] = await Promise.all([
+    const [links, purchaseTaxRates, usd] = await Promise.all([
         applyLocalCatalogPrices(linkDocs.map(mapProductDistributorLinkToDTO)),
         getPurchaseTaxRates(lotDocs),
+        getUsdExchangeRate(),
     ]);
     const taxRates = new Map(products.map((p) => [p._id.toString(), p.taxRate ?? DEFAULT_TAX_RATE]));
 
@@ -60,10 +62,10 @@ export async function getQuoteCostOptions(productIds: string[]): Promise<Record<
     };
 
     // Stock propio: costo del lote más viejo con costo cargado y unidades totales disponibles
-    const stockByProduct = new Map<string, { cost: number | null; units: number }>();
+    const stockByProduct = new Map<string, { cost: number | null; replacement: number | null; units: number }>();
     for (const lot of lotDocs) {
         const key = lot.productId.toString();
-        const entry = stockByProduct.get(key) ?? { cost: null, units: 0 };
+        const entry = stockByProduct.get(key) ?? { cost: null, replacement: null, units: 0 };
         entry.units += lot.remainingQuantity;
         if (entry.cost === null && lot.unitCost && lot.unitCost > 0) {
             const taxRate =
@@ -71,10 +73,12 @@ export async function getQuoteCostOptions(productIds: string[]): Promise<Record<
                 taxRates.get(key) ??
                 DEFAULT_TAX_RATE;
             entry.cost = round2(lot.unitCost * (1 + taxRate / 100));
+            const today = replacementCost(lot, usd?.rate);
+            entry.replacement = today ? round2(today * (1 + taxRate / 100)) : null;
         }
         stockByProduct.set(key, entry);
     }
-    for (const [productId, { cost, units }] of stockByProduct) {
+    for (const [productId, { cost, replacement, units }] of stockByProduct) {
         if (!cost) continue;
         push(productId, {
             source: STOCK_COST_SOURCE,
@@ -82,6 +86,14 @@ export async function getQuoteCostOptions(productIds: string[]): Promise<Record<
             inStock: true,
             stockLabel: `${units} u.`,
         });
+        if (replacement) {
+            push(productId, {
+                source: STOCK_REPLACEMENT_COST_SOURCE,
+                cost: replacement,
+                inStock: true,
+                stockLabel: null,
+            });
+        }
     }
 
     for (const link of links) {
@@ -95,9 +107,10 @@ export async function getQuoteCostOptions(productIds: string[]): Promise<Record<
     }
 
     for (const options of Object.values(result)) {
-        options.sort((a, b) =>
-            a.source === STOCK_COST_SOURCE ? -1 : b.source === STOCK_COST_SOURCE ? 1 : a.cost - b.cost,
-        );
+        // Primero el stock propio (histórico y a dólar de hoy); después, los distribuidores por costo
+        const order = (o: QuoteCostOption) =>
+            o.source === STOCK_COST_SOURCE ? 0 : o.source === STOCK_REPLACEMENT_COST_SOURCE ? 1 : 2;
+        options.sort((a, b) => order(a) - order(b) || a.cost - b.cost);
     }
     return result;
 }

@@ -3,6 +3,7 @@ import { QuoteModel } from "@/models/Quote";
 import { calculateQuoteTotals } from "./calculateQuoteTotals";
 import { mapQuoteToDTO } from "./mapQuoteToDTO";
 import { assertNoBundleComponents } from "./assertNoBundleComponents";
+import { assertQuoteRate } from "@/lib/validators/quoteCurrencySchema";
 import { parseQuoteItems } from "@/lib/validators/quoteItemsSchema";
 import type { UpdateQuoteDTO, QuoteDTO } from "@/types/shared/quote";
 
@@ -57,6 +58,11 @@ export async function updateQuote(id: string, dto: UpdateQuoteDTO): Promise<Quot
 
     if (dto.exchangeRate !== undefined) {
         existing.exchangeRate = dto.exchangeRate;
+    }
+
+    // Un cambio de estado solo no exige corregir un presupuesto viejo; editarlo sí
+    if (dto.currency || dto.exchangeRate !== undefined) {
+        assertQuoteRate(existing);
     }
 
     if (dto.notes !== undefined) {

@@ -1,4 +1,5 @@
 import { hasSignificantPriceChange, INVID_PRICE_CHANGE_THRESHOLD } from "@/lib/distributors/invidMapper";
+import { roundMoney, type Currency } from "@/lib/money/money";
 import type { QuoteComponentDTO, QuoteDTO, QuoteItemDTO } from "@/types/shared/quote";
 
 // Campos de costo comunes a un ítem y a un componente de PC Armada
@@ -129,16 +130,22 @@ export function countQuotePriceAlerts(quote: QuoteDTO, context: QuotePriceContex
 }
 
 /**
- * Actualiza el costo de la línea al vigente y mantiene el margen sobre el precio de venta.
+ * Actualiza el costo de la línea al vigente y mantiene el margen sobre el precio de venta. Un
+ * precio en dólares sólo cambia si cambió el costo en dólares: la suba del dólar ya la absorbe.
  */
-function refreshLineCost<T extends QuoteCostLine>(line: T, context: QuotePriceContext): T {
+function refreshLineCost<T extends QuoteCostLine>(line: T, context: QuotePriceContext, currency: Currency): T {
     const priceUsd = currentPriceFor(line, context) || line.costPriceUsd || 0;
     const rate = context.usdRate || line.costExchangeRate || 0;
     const newCost = Math.round(priceUsd * rate * 100) / 100;
 
     const oldCost = Number(line.costPrice) || 0;
-    const unitPrice =
-        oldCost > 0 ? Math.round((newCost * (Number(line.unitPrice) || 0)) / oldCost) : line.unitPrice;
+    const price = Number(line.unitPrice) || 0;
+    let unitPrice = line.unitPrice;
+    if (currency === "USD") {
+        if (line.costPriceUsd) unitPrice = roundMoney((priceUsd * price) / line.costPriceUsd);
+    } else if (oldCost > 0) {
+        unitPrice = Math.round((newCost * price) / oldCost);
+    }
 
     return {
         ...line,
@@ -160,8 +167,12 @@ function acknowledgeLineAlerts<T extends QuoteCostLine>(line: T, context: QuoteP
     };
 }
 
-export function refreshQuoteItemCost(item: QuoteItemDTO, context: QuotePriceContext): QuoteItemDTO {
-    const updated = refreshLineCost(item, context);
+export function refreshQuoteItemCost(
+    item: QuoteItemDTO,
+    context: QuotePriceContext,
+    currency: Currency = "ARS",
+): QuoteItemDTO {
+    const updated = refreshLineCost(item, context, currency);
     const quantity = Math.max(1, Number(item.quantity) || 1);
     const discount = Math.max(0, Number(item.discount) || 0);
     return { ...updated, subtotal: Math.max(0, updated.unitPrice * quantity - discount) };
@@ -183,13 +194,14 @@ export function resolveCustomPcComponentAlert(
     componentIndex: number,
     action: "refresh" | "ignore",
     context: QuotePriceContext,
+    currency: Currency = "ARS",
 ): QuoteItemDTO {
     const components = [...(item.components || [])];
     const component = components[componentIndex];
     if (!component) return item;
     components[componentIndex] =
         action === "refresh"
-            ? refreshLineCost<QuoteComponentDTO>(component, context)
+            ? refreshLineCost<QuoteComponentDTO>(component, context, currency)
             : acknowledgeLineAlerts<QuoteComponentDTO>(component, context);
     return { ...item, components };
 }

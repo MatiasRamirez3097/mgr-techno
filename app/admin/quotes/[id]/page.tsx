@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getQuoteById } from "@/services/quotes/getQuoteById";
 import { getQuotePriceContext } from "@/services/quotes/getQuotePriceContext";
 import { QuoteForm } from "@/components/admin/quotes/QuoteForm";
+import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function AdminEditQuotePage({ params }: Props) {
         notFound();
     }
 
-    const priceContext = await getQuotePriceContext([quote]);
+    const [priceContext, usd] = await Promise.all([getQuotePriceContext([quote]), getUsdExchangeRate()]);
 
     return (
         <div>
@@ -50,7 +51,7 @@ export default async function AdminEditQuotePage({ params }: Props) {
                     </a>
                 }
             />
-            <QuoteForm mode="edit" quote={quote} priceContext={priceContext} />
+            <QuoteForm mode="edit" quote={quote} priceContext={priceContext} bnaUsdRate={usd?.rate ?? null} />
         </div>
     );
 }

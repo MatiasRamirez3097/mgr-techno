@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { formatMoney } from "@/lib/money/money";
+import { ConvertQuoteDialog } from "./ConvertQuoteDialog";
 import type { QuoteDTO } from "@/types/shared/quote";
 import { ResponsiveTable } from "@/components/admin/ui/ResponsiveTable";
 import { QUOTE_STATUS_META } from "./quoteStatusMeta";
@@ -25,13 +27,8 @@ export function QuotesTable({ quotes, search, status, priceAlerts }: Props) {
         text: string;
     } | null>(null);
 
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat("es-AR", {
-            style: "currency",
-            currency: "ARS",
-            maximumFractionDigits: 2,
-        }).format(val || 0);
-    };
+    // Presupuesto en USD que espera la cotización con la que se convierte
+    const [convertTarget, setConvertTarget] = useState<QuoteDTO | null>(null);
 
     const formatDate = (dateString?: string) => {
         if (!dateString) return "-";
@@ -53,8 +50,13 @@ export function QuotesTable({ quotes, search, status, priceAlerts }: Props) {
         return new Date(quote.expirationDate) < new Date();
     };
 
-    const handleConvert = async (quote: QuoteDTO) => {
+    const handleConvert = async (quote: QuoteDTO, exchangeRate?: number) => {
+        if (quote.currency === "USD" && !exchangeRate) {
+            setConvertTarget(quote);
+            return;
+        }
         if (
+            quote.currency !== "USD" &&
             !confirm(
                 `¿Deseas convertir el presupuesto ${quote.number} en una Orden de venta? Se creará una orden oficial para el cliente.`
             )
@@ -69,6 +71,7 @@ export function QuotesTable({ quotes, search, status, priceAlerts }: Props) {
             const res = await fetch(`/api/admin/quotes/${quote.id}/convert`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ exchangeRate }),
             });
             const data = await res.json();
 
@@ -94,6 +97,7 @@ export function QuotesTable({ quotes, search, status, priceAlerts }: Props) {
                 text: err.message || "Error al convertir presupuesto",
             });
         } finally {
+            setConvertTarget(null);
             setActionLoadingId(null);
         }
     };
@@ -243,7 +247,18 @@ export function QuotesTable({ quotes, search, status, priceAlerts }: Props) {
                         header: "Total",
                         align: "right",
                         className: "font-medium text-white whitespace-nowrap",
-                        cell: (quote) => formatCurrency(quote.total),
+                        cell: (quote) => (
+                            <>
+                                {formatMoney(quote.total, quote.currency)}
+                                {quote.currency === "USD" && (
+                                    <span className="block text-xs font-normal text-gray-500">
+                                        {quote.exchangeRate && quote.exchangeRate > 1
+                                            ? formatMoney(quote.total * quote.exchangeRate)
+                                            : "Sin cotización"}
+                                    </span>
+                                )}
+                            </>
+                        ),
                     },
                     {
                         key: "status",
@@ -350,6 +365,15 @@ export function QuotesTable({ quotes, search, status, priceAlerts }: Props) {
                     },
                 ]}
             />
+
+            {convertTarget && (
+                <ConvertQuoteDialog
+                    quote={convertTarget}
+                    converting={actionLoadingId === convertTarget.id}
+                    onCancel={() => setConvertTarget(null)}
+                    onConfirm={(exchangeRate) => handleConvert(convertTarget, exchangeRate)}
+                />
+            )}
         </div>
     );
 }

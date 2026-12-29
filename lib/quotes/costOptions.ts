@@ -4,6 +4,8 @@ import type { QuoteComponentDTO, QuoteItemDTO } from "@/types/shared/quote";
 // De dónde sale el costo de una línea de producto propio: el stock (lote más viejo, FIFO)
 // o un distribuidor vinculado (elit, newbytes, invid, air, pcmodd)
 export const STOCK_COST_SOURCE = "stock";
+// El mismo lote, si se pagó en dólares, a la cotización de hoy: lo que saldría reponerlo
+export const STOCK_REPLACEMENT_COST_SOURCE = "stock_replacement";
 // El costo se cargó a mano (no se reemplaza por el sugerido)
 export const MANUAL_COST_SOURCE = "manual";
 
@@ -19,6 +21,7 @@ export interface QuoteCostOption {
 export function costSourceLabel(source: string | undefined | null): string {
     if (!source) return "";
     if (source === STOCK_COST_SOURCE) return "Stock propio";
+    if (source === STOCK_REPLACEMENT_COST_SOURCE) return "Stock propio a dólar de hoy";
     if (source === MANUAL_COST_SOURCE) return "A mano";
     const key = toDistributorKey(source);
     return key ? DISTRIBUTOR_LABELS[key] : source;
@@ -33,7 +36,8 @@ export function pickDefaultCostOption(options: QuoteCostOption[]): QuoteCostOpti
     if (stock) return stock;
     let best: QuoteCostOption | null = null;
     for (const o of options) {
-        if (o.source === STOCK_COST_SOURCE || !o.inStock || !(o.cost > 0)) continue;
+        if (o.source === STOCK_COST_SOURCE || o.source === STOCK_REPLACEMENT_COST_SOURCE) continue;
+        if (!o.inStock || !(o.cost > 0)) continue;
         if (!best || o.cost < best.cost) best = o;
     }
     return best;
