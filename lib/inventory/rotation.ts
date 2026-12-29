@@ -26,6 +26,8 @@ export interface RotationLot {
     remainingQuantity: number;
     // Costo unitario con IVA (null = la compra no tiene costo cargado)
     unitCost: number | null;
+    // Lo mismo a dólar de hoy, si se pagó en dólares (null = se compró en pesos o falta el dólar)
+    unitCostToday?: number | null;
 }
 
 /**
@@ -83,6 +85,8 @@ export interface RotationMetrics {
     oldUnits: number;
     stockCost: number;
     averageUnitCost: number | null;
+    stockCostToday: number;
+    averageUnitCostToday: number | null;
     unitsWithoutLots: number;
     unitsWithoutCost: number;
     replacementDiff: number | null;
@@ -112,14 +116,20 @@ export function evaluateRotation(input: RotationInput, settings: RotationSetting
     const costedUnits = costed.reduce((s, l) => s + l.remainingQuantity, 0);
     const stockCost = round2(costed.reduce((s, l) => s + l.remainingQuantity * l.unitCost!, 0));
     const averageUnitCost = costedUnits > 0 ? round2(stockCost / costedUnits) : null;
+    // Lo comprado en pesos queda a su costo histórico: no se sabe cuánto subió
+    const stockCostToday = round2(
+        costed.reduce((s, l) => s + l.remainingQuantity * (l.unitCostToday ?? l.unitCost!), 0),
+    );
+    const averageUnitCostToday = costedUnits > 0 ? round2(stockCostToday / costedUnits) : null;
     const oldUnits = lots.reduce(
         (s, l, i) => s + (ages[i] > settings.rotationOldStockDays ? l.remainingQuantity : 0),
         0,
     );
 
+    // Los distribuidores cotizan al dólar de hoy: se compara contra nuestro costo también a hoy
     const replacementDiff =
-        averageUnitCost && input.replacementCost && input.replacementCost > 0
-            ? (input.replacementCost - averageUnitCost) / averageUnitCost
+        averageUnitCostToday && input.replacementCost && input.replacementCost > 0
+            ? (input.replacementCost - averageUnitCostToday) / averageUnitCostToday
             : null;
 
     const reasons: RotationReason[] = [];
@@ -169,6 +179,8 @@ export function evaluateRotation(input: RotationInput, settings: RotationSetting
         oldUnits,
         stockCost,
         averageUnitCost,
+        stockCostToday,
+        averageUnitCostToday,
         unitsWithoutLots: Math.max(0, stock - lotUnits),
         unitsWithoutCost: Math.max(0, stock - costedUnits),
         replacementDiff,

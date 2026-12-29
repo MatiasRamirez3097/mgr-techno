@@ -93,6 +93,9 @@ export interface PriceReviewRow {
     // Último costo de compra propio, pasado a c/IVA con la alícuota del producto
     lastPurchaseCost: number | null;
     lastPurchaseAt: string | null;
+    // Si se compró en dólares: lo que se pagó en USD y su valor en pesos a dólar de hoy, c/IVA
+    lastPurchaseUsd: number | null;
+    lastPurchaseCostToday: number | null;
     targetMarginPercent: number;
     minMarginPercent: number;
     // Categoría de la que sale el margen objetivo (null = general)

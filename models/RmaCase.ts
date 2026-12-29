@@ -1,4 +1,5 @@
 import { Schema, model, models } from "mongoose";
+import { CURRENCIES } from "@/lib/money/money";
 import { RMA_RESOLUTIONS, RMA_STATUSES, RMA_UNIT_DESTINATIONS, SUPPLIER_OUTCOMES } from "@/lib/rma/rma";
 
 /**
@@ -33,7 +34,10 @@ const SupplierShipmentSchema = new Schema(
         inventoryItemId: { type: Schema.Types.ObjectId, ref: "InventoryItem", default: null },
         returnedAt: { type: Date, default: null },
         outcome: { type: String, enum: [...SUPPLIER_OUTCOMES, null], default: null },
+        // Nota de crédito: monto en su moneda; en USD, con la cotización del día que se registró
         creditAmount: { type: Number, default: null },
+        creditCurrency: { type: String, enum: CURRENCIES, default: "ARS" },
+        creditExchangeRate: { type: Number, default: null },
         newInventoryItemId: { type: Schema.Types.ObjectId, ref: "InventoryItem", default: null },
         newSerialNumber: { type: String, default: "" },
         note: { type: String, default: "" },

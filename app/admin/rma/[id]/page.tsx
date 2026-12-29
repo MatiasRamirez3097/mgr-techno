@@ -163,7 +163,11 @@ export default async function RmaCasePage({ params }: { params: Promise<{ id: st
                         status={rma.status}
                         shipments={rma.supplierShipments}
                         customerEmail={rma.customer.email}
-                        suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))}
+                        suppliers={suppliers.map((s) => ({
+                            id: s.id,
+                            name: s.name,
+                            defaultCurrency: s.defaultCurrency,
+                        }))}
                         claim={{
                             supplierId: claim.supplierId,
                             supplierName: claim.supplierName,

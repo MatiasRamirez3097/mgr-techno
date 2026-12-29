@@ -1,7 +1,7 @@
 import type { Types } from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { RMA_RESOLUTIONS, type RmaResolution, type RmaStatus } from "@/lib/rma/rma";
-import { average, buildRateRows, countBy, daysBetween, median, type RateRow } from "@/lib/rma/rmaStats";
+import { average, buildRateRows, countBy, daysBetween, median, sumSupplierCredits, type RateRow } from "@/lib/rma/rmaStats";
 import { BrandModel } from "@/models/Brand";
 import { InventoryItemModel } from "@/models/InventoryItem";
 import { OrderModel } from "@/models/Order";
@@ -31,6 +31,8 @@ type CaseDoc = {
         returnedAt?: Date | null;
         outcome?: string | null;
         creditAmount?: number | null;
+        creditCurrency?: "ARS" | "USD";
+        creditExchangeRate?: number | null;
     }[];
 };
 
@@ -238,7 +240,7 @@ export async function getRmaStats(months: number, now = new Date()): Promise<Rma
             replacements: replacementUnits.length,
             defectiveCost: Math.round(defectiveCost),
             defective: defectiveCases.length,
-            supplierCredits: Math.round(shipments.reduce((sum, s) => sum + (s.outcome === "credit" ? s.creditAmount ?? 0 : 0), 0)),
+            supplierCredits: Math.round(sumSupplierCredits(shipments)),
             supplierReplacements: shipments.filter((s) => s.outcome === "replaced").length,
             refundsToCustomers: cases.filter((c) => c.resolution === "refunded" || c.resolution === "credit_note").length,
         },

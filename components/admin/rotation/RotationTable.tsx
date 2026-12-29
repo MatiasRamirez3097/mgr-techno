@@ -138,6 +138,14 @@ export function RotationTable({ rows, oldStockDays }: { rows: RotationRow[]; old
                     {row.averageUnitCost !== null && (
                         <span className="block text-xs text-gray-500">{money(row.averageUnitCost)} c/u</span>
                     )}
+                    {Math.round(row.stockCostToday) !== Math.round(row.stockCost) && (
+                        <span
+                            className="block text-xs text-gray-500"
+                            title="Lo comprado en dólares, a la cotización de hoy"
+                        >
+                            Hoy: {money(row.stockCostToday)}
+                        </span>
+                    )}
                     {row.unitsWithoutCost > 0 && row.stockCost > 0 && (
                         <span
                             className="block text-xs text-gray-500"

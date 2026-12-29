@@ -2,6 +2,8 @@ import mongoose, { type ClientSession, type Types } from "mongoose";
 import { z } from "zod";
 import { connectDB } from "@/lib/mongodb";
 import { copyLotCost, LOT_COST_FIELDS, type LotCost } from "@/lib/inventory/lotCost";
+import { CURRENCIES, formatMoney } from "@/lib/money/money";
+import { hasValidUsdRate } from "@/lib/purchases/usdRate";
 import { BusinessError } from "@/lib/errors/BusinessError";
 import { normalizeSerial } from "@/lib/inventory/serial";
 import { computeSupplierWarranty, resolveSupplierWarrantyMonths } from "@/lib/inventory/warranty";
@@ -28,12 +30,21 @@ const returnSchema = z
         outcome: z.enum(SUPPLIER_OUTCOMES),
         newSerialNumber: z.string().trim().max(100).optional().default(""),
         creditAmount: z.number().min(0).optional().nullable(),
+        creditCurrency: z.enum(CURRENCIES).optional().default("ARS"),
+        creditExchangeRate: z.number().positive().optional().nullable(),
         note: z.string().trim().max(2000).optional().default(""),
     })
     .refine((d) => d.outcome !== "replaced" || d.newSerialNumber, {
         message: "Cargá el serial de la unidad nueva",
         path: ["newSerialNumber"],
-    });
+    })
+    .refine(
+        (d) =>
+            d.outcome !== "credit" ||
+            !d.creditAmount ||
+            hasValidUsdRate({ currency: d.creditCurrency, exchangeRate: d.creditExchangeRate }),
+        { message: "Cargá la cotización del dólar de la nota de crédito", path: ["creditExchangeRate"] },
+    );
 
 type UnitDoc = {
     _id: Types.ObjectId;
@@ -185,7 +196,7 @@ export async function sendRmaToSupplier(id: string, data: unknown, actor: string
 export async function registerSupplierReturn(id: string, data: unknown, actor: string) {
     const parsed = returnSchema.safeParse(data);
     if (!parsed.success) throw new BusinessError(parsed.error.issues[0]?.message || "Datos inválidos", 400);
-    const { outcome, newSerialNumber, creditAmount, note } = parsed.data;
+    const { outcome, newSerialNumber, creditAmount, creditCurrency, creditExchangeRate, note } = parsed.data;
 
     await connectDB();
     const rma = await loadCase(id);
@@ -209,6 +220,9 @@ export async function registerSupplierReturn(id: string, data: unknown, actor: s
 
             if (outcome === "credit") {
                 set[`supplierShipments.${shipments.length - 1}.creditAmount`] = creditAmount ?? null;
+                set[`supplierShipments.${shipments.length - 1}.creditCurrency`] = creditCurrency;
+                set[`supplierShipments.${shipments.length - 1}.creditExchangeRate`] =
+                    creditCurrency === "USD" ? (creditExchangeRate ?? null) : null;
             }
 
             if ((outcome === "replaced" || outcome === "credit") && unit) {
@@ -268,7 +282,11 @@ export async function registerSupplierReturn(id: string, data: unknown, actor: s
             const text = [
                 `${shipment.supplierName}: ${SUPPLIER_OUTCOME_LABELS[outcome]}`,
                 outcome === "replaced" ? `Serial nuevo: ${newSerialNumber}` : "",
-                outcome === "credit" && creditAmount != null ? `Nota de crédito: $${creditAmount.toLocaleString("es-AR")}` : "",
+                outcome === "credit" && creditAmount != null 
+                    ? `Nota de crédito: ${formatMoney(creditAmount, creditCurrency)}${
+                          creditCurrency === "USD" && creditExchangeRate ? ` (dólar a ${formatMoney(creditExchangeRate)})` : ""
+                      }`
+                    : "",
                 note,
             ]
                 .filter(Boolean)

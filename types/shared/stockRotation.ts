@@ -45,6 +45,9 @@ export interface RotationRow {
     // Costo con IVA de las unidades disponibles (según sus lotes) y su promedio
     stockCost: number;
     averageUnitCost: number | null;
+    // Lo mismo, con lo comprado en dólares a la cotización de hoy
+    stockCostToday: number;
+    averageUnitCostToday: number | null;
     // Unidades disponibles sin lote de compra (sin costo ni antigüedad conocidos)
     unitsWithoutLots: number;
     // Unidades disponibles sin costo conocido (sin lote o con la compra sin costo)
@@ -52,7 +55,7 @@ export interface RotationRow {
     // Mejor costo con stock entre los distribuidores vinculados (ARS con IVA)
     replacementCost: number | null;
     replacementDistributor: string | null;
-    // (reposición − costo promedio) ÷ costo promedio; negativo = reponer sale más barato
+    // (reposición − costo promedio a dólar de hoy) ÷ ese costo; negativo = reponer sale más barato
     replacementDiff: number | null;
     // Cantidad de distribuidores vinculados (con o sin stock)
     linkedDistributors: number;
@@ -70,8 +73,9 @@ export interface RotationReport {
     summary: {
         // Productos con algún motivo para sacar (sin contar "reponer")
         toRotate: number;
-        // Costo del stock de esos productos
+        // Costo del stock de esos productos: el que se pagó y a dólar de hoy
         stockCost: number;
+        stockCostToday: number;
         byReason: Record<RotationReason, number>;
     };
 }

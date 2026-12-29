@@ -40,6 +40,8 @@ export interface SerialTraceDTO {
         documentNumber: string | null;
         // En pesos y sin IVA, aunque la compra haya sido en dólares
         unitCost: number | null;
+        // Si fue en dólares: lo que se pagó, a qué cotización y cuánto sería hoy en pesos
+        usdCost: { amount: number; exchangeRate: number | null; today: number | null } | null;
         supplierId: string | null;
         // Garantía del proveedor (null = el proveedor no tiene cargados los meses)
         supplierWarranty: {

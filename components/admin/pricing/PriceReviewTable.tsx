@@ -3,6 +3,7 @@
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { formatMoney } from "@/lib/money/money";
 import { DISTRIBUTOR_LABELS, hasDistributorStock } from "@/lib/distributors/productLinks";
 import {
     getMarginStatus,
@@ -317,6 +318,17 @@ export function PriceReviewTable({ rows }: Props) {
                                         >
                                             <span>Últ. compra</span>
                                             <span className="font-mono text-gray-300">{formatArs(row.lastPurchaseCost)}</span>
+                                        </p>
+                                    )}
+                                    {row.lastPurchaseUsd && (
+                                        <p
+                                            className="flex justify-between gap-2 text-[11px] text-gray-500"
+                                            title="Lo que se pagó en dólares, c/IVA, y cuánto sería a la cotización de hoy"
+                                        >
+                                            <span>{formatMoney(row.lastPurchaseUsd, "USD")}</span>
+                                            {row.lastPurchaseCostToday && (
+                                                <span className="font-mono">hoy {formatArs(row.lastPurchaseCostToday)}</span>
+                                            )}
                                         </p>
                                     )}
                                     {row.linkSuggestions.length > 0 && (
