@@ -1,4 +1,5 @@
 import { Schema, model, models } from "mongoose";
+import { DOLLAR_AUTO_MODES } from "@/lib/dollarAdjustment";
 
 // Documento único (_id = "store") con la configuración editable desde el panel
 export const StoreSettingsSchema = new Schema(
@@ -28,6 +29,10 @@ export const StoreSettingsSchema = new Schema(
         // Ajuste de precios por dólar (sólo admin): si participan todos los productos, salvo las
         // categorías y productos que digan otra cosa (dollarAdjust)
         dollarAdjustDefault: { type: Boolean, default: false },
+        // Ajuste automático (lib/dollarAdjustment.ts): off | notify | apply, y sus límites en %
+        dollarAutoMode: { type: String, enum: DOLLAR_AUTO_MODES, default: "off" },
+        dollarAutoMinPercent: { type: Number, default: 3, min: 0.5, max: 50 },
+        dollarAutoMaxPercent: { type: Number, default: 10, min: 1, max: 100 },
         // Distribuidores (sólo admin): si al precio de la hoja de PCMODD se le suma el IVA de su
         // columna C. Apagado, el costo es el precio tal cual.
         pcmoddApplyIva: { type: Boolean, default: true },

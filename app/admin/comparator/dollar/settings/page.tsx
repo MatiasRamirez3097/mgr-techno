@@ -10,7 +10,7 @@ export default async function DollarSettingsPage() {
         <div className="max-w-4xl">
             <AdminPageHeader
                 back={{ href: "/admin/comparator/dollar", label: "Ajuste por dólar" }}
-                title="Qué productos siguen al dólar"
+                title="Configurar el ajuste por dólar"
             />
             <DollarSettingsForm settings={settings} />
         </div>

@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/mongodb";
 import { DOLLAR_ADJUSTMENT_BATCH, samePrices, type PricePair } from "@/lib/dollarAdjustment";
 import { BusinessError, isBusinessError } from "@/lib/errors/BusinessError";
 import { undoDollarAdjustmentSchema } from "@/lib/validators/dollarAdjustmentSchema";
+import { StoreSettingsModel } from "@/models/StoreSettings";
 import { PriceAdjustmentModel } from "@/models/PriceAdjustment";
 import { ProductModel } from "@/models/Product";
 import { setAdjustedPrice } from "./setAdjustedPrice";
@@ -14,12 +15,13 @@ interface AdjustmentLean {
 
 /**
  * Vuelve atrás un ajuste, en orden inverso y de a tandas (`remaining` > 0 = hay que volver a
- * llamar). Los precios que se tocaron después no se cambian.
+ * llamar). Los precios que se tocaron después no se cambian. Si el modo automático estaba
+ * aplicando solo, pasa a sólo avisar: si no, volvería a subir lo que se acaba de deshacer.
  */
 export async function undoDollarAdjustment(
     data: unknown,
     actor: string,
-): Promise<{ undone: number; skipped: number; remaining: number }> {
+): Promise<{ undone: number; skipped: number; remaining: number; automationPaused: boolean }> {
     const parsed = undoDollarAdjustmentSchema.safeParse(data);
     if (!parsed.success) throw new BusinessError("Ajuste inválido", 400);
 
@@ -27,6 +29,11 @@ export async function undoDollarAdjustment(
     const adjustment = await PriceAdjustmentModel.findById(parsed.data.id).lean<AdjustmentLean>();
     if (!adjustment) throw new BusinessError("Ajuste no encontrado", 404);
     if (adjustment.undoneAt) throw new BusinessError("Este ajuste ya se deshizo");
+
+    const paused = await StoreSettingsModel.updateOne(
+        { _id: "store", dollarAutoMode: "apply" },
+        { $set: { dollarAutoMode: "notify" } },
+    );
 
     const pending = adjustment.items.map((item, index) => ({ ...item, index })).filter((i) => !i.undo).reverse();
     const batch = pending.slice(0, DOLLAR_ADJUSTMENT_BATCH);
@@ -66,5 +73,5 @@ export async function undoDollarAdjustment(
             { $set: { undoneAt: new Date(), undoneBy: actor } },
         );
     }
-    return { undone, skipped: batch.length - undone, remaining };
+    return { undone, skipped: batch.length - undone, remaining, automationPaused: paused.modifiedCount > 0 };
 }

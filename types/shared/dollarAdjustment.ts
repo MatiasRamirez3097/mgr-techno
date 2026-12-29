@@ -1,5 +1,5 @@
 import type { MarginStatus } from "@/lib/priceReview";
-import type { PricePair } from "@/lib/dollarAdjustment";
+import type { DollarAutomation, PricePair } from "@/lib/dollarAdjustment";
 
 export interface DollarAdjustmentRow {
     productId: string;
@@ -46,6 +46,7 @@ export interface PriceAdjustmentDTO {
 
 export interface DollarAdjustmentSettings {
     general: boolean;
+    automation: DollarAutomation;
     categories: { id: string; name: string; depth: number; parentId: string | null; dollarAdjust: boolean | null }[];
     products: { id: string; name: string; dollarAdjust: boolean }[];
 }

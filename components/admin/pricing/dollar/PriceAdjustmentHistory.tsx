@@ -13,6 +13,7 @@ export function PriceAdjustmentHistory({ adjustments }: { adjustments: PriceAdju
     const router = useRouter();
     const [busyId, setBusyId] = useState<string | null>(null);
     const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
     if (adjustments.length === 0) return null;
 
     async function undo(adjustment: PriceAdjustmentDTO) {
@@ -26,6 +27,7 @@ export function PriceAdjustmentHistory({ adjustments }: { adjustments: PriceAdju
         }
         setBusyId(adjustment.id);
         setError("");
+        setNotice("");
         try {
             // De a tandas: cada producto recalcula sus combos
             let remaining = 1;
@@ -38,6 +40,9 @@ export function PriceAdjustmentHistory({ adjustments }: { adjustments: PriceAdju
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.error || "Error deshaciendo el ajuste");
                 remaining = data.remaining;
+                if (data.automationPaused) {
+                    setNotice("El ajuste automático pasó a \"Sólo avisar\", para que no vuelva a subir estos precios.");
+                }
             }
         } catch (err) {
             setError(err instanceof Error ? err.message : "Error deshaciendo el ajuste");
@@ -78,6 +83,7 @@ export function PriceAdjustmentHistory({ adjustments }: { adjustments: PriceAdju
                     </li>
                 ))}
             </ul>
+            {notice && <p className="mt-2 text-sm text-amber-300">{notice}</p>}
             {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
         </section>
     );
