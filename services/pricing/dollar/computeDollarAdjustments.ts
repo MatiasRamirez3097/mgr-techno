@@ -9,6 +9,8 @@ export interface ComputedAdjustment {
     current: PricePair;
     next: PricePair;
     change: number;
+    // Lo que se movió el dólar respecto del precio actual, sin redondeo
+    rateChange: number;
 }
 
 export interface ComputedAdjustments {
@@ -77,7 +79,9 @@ export async function computeDollarAdjustments(now = new Date()): Promise<Comput
         }
         if (samePrices(current, next)) continue;
         const change = (priceOf(next) - priceOf(current)) / priceOf(current);
-        result.adjustments.push({ product, isBundle, current, next, change });
+        const basePrice = current.salePrice ? base.salePrice! : base.regularPrice;
+        const rateChange = (basePrice * rate.rate) / base.rate / priceOf(current) - 1;
+        result.adjustments.push({ product, isBundle, current, next, change, rateChange });
     }
 
     const order = (a: ComputedAdjustment) => (a.change < 0 ? (a.isBundle ? 0 : 1) : a.isBundle ? 3 : 2);

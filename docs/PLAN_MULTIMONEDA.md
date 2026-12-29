@@ -1,6 +1,6 @@
 # Plan: pesos y dólares en todo el flujo de trabajo
 
-Estado: aprobado el 2026-12-29. PR 1 publicado (#150); PR 4 (presupuestos, #151) y PR 2 (pantallas de costos, #152) publicados; PR 3 (distribuidores y alta rápida, #153); PR 5 (ajuste manual por dólar) en curso.
+Estado: aprobado el 2026-12-29. PR 1 publicado (#150); PR 4 (presupuestos, #151) y PR 2 (pantallas de costos, #152) publicados; PR 3 (distribuidores y alta rápida, #153); PR 5 (ajuste manual por dólar, #154) y PR 6 (ajuste automático, apagado por defecto) en revisión.
 
 ## Reglas
 

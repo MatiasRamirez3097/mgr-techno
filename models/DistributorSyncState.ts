@@ -26,6 +26,9 @@ const DistributorSyncStateSchema = new Schema(
         // Sólo "price-alerts": productos bajo el margen mínimo ya avisados y fecha del último aviso
         alertedProductIds: { type: [String], default: undefined },
         lastDigestAt: { type: Date, default: null },
+        // Sólo "dollar-adjustment": día ya procesado (AAAA-MM-DD) y dólar del último aviso
+        lastRateDate: { type: String, default: null },
+        lastNotifiedRate: { type: Number, default: null },
         // Sólo referencias de precio: última lectura completa del sitemap de la tienda
         lastSitemapAt: { type: Date, default: null },
 

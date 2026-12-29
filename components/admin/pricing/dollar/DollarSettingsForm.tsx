@@ -5,17 +5,28 @@ import { useRouter } from "next/navigation";
 import { ProductSelector } from "@/components/admin/ProductSelector";
 import { StickyActionBar } from "@/components/admin/ui/StickyActionBar";
 import { buttonClass, cardClass, compactInputClass } from "@/components/admin/ui/styles";
-import { resolveDollarParticipation } from "@/lib/dollarAdjustment";
+import { resolveDollarParticipation, type DollarAutomation } from "@/lib/dollarAdjustment";
 import type { DollarAdjustmentSettings } from "@/types/shared/dollarAdjustment";
+
+const MODES: { value: DollarAutomation["mode"]; label: string; hint: string }[] = [
+    { value: "off", label: "Apagado", hint: "Los precios sólo cambian cuando los aplicás desde Ajuste por dólar." },
+    { value: "notify", label: "Sólo avisar", hint: "Te avisa por Discord cuando hay precios para ajustar. No cambia ninguno." },
+    { value: "apply", label: "Aplicar solo", hint: "Sube los precios en la tienda sin preguntarte y te avisa por Discord." },
+];
 
 type Choice = "" | "yes" | "no";
 const toChoice = (v: boolean | null): Choice => (v === null ? "" : v ? "yes" : "no");
 const fromChoice = (v: string) => (v === "" ? null : v === "yes");
 
-/** Qué productos siguen al dólar. Guardar acá no cambia ningún precio. */
+/** Qué productos siguen al dólar y si el ajuste se hace solo. */
 export function DollarSettingsForm({ settings }: { settings: DollarAdjustmentSettings }) {
     const router = useRouter();
     const [general, setGeneral] = useState(settings.general);
+    const [automation, setAutomation] = useState({
+        mode: settings.automation.mode,
+        min: String(settings.automation.minPercent),
+        max: String(settings.automation.maxPercent),
+    });
     const [categories, setCategories] = useState(settings.categories);
     const [products, setProducts] = useState(settings.products);
     const [saving, setSaving] = useState(false);
@@ -34,6 +45,11 @@ export function DollarSettingsForm({ settings }: { settings: DollarAdjustmentSet
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     general,
+                    automation: {
+                        mode: automation.mode,
+                        minPercent: Number(automation.min),
+                        maxPercent: Number(automation.max),
+                    },
                     categories: categories
                         .filter((c) => c.dollarAdjust !== savedCategories.get(c.id))
                         .map(({ id, dollarAdjust }) => ({ id, dollarAdjust })),
@@ -68,11 +84,74 @@ export function DollarSettingsForm({ settings }: { settings: DollarAdjustmentSet
                     <span>
                         <span className="block text-sm font-semibold text-white">Todos los productos siguen al dólar</span>
                         <span className="text-sm text-gray-400">
-                            Salvo las categorías y productos que marques distinto abajo. Guardar no cambia ningún precio:
-                            sólo define cuáles aparecen en la propuesta.
+                            Salvo las categorías y productos que marques distinto abajo. Guardar no cambia ningún precio en
+                            el momento: define a cuáles se les calcula el ajuste.
                         </span>
                     </span>
                 </label>
+            </section>
+
+            <section className={`${cardClass} p-4 sm:p-6`}>
+                <h2 className="text-base font-bold text-white">Ajuste automático</h2>
+                <p className="mb-3 text-sm text-gray-400">
+                    Corre una vez por día, con el dólar de las 17 hs. Las bajas nunca se aplican solas: sólo se avisan.
+                </p>
+                <div className="flex flex-col gap-2">
+                    {MODES.map((m) => (
+                        <label
+                            key={m.value}
+                            className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${
+                                automation.mode === m.value ? "border-brand bg-brand/10" : "border-gray-700"
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="dollar-auto-mode"
+                                checked={automation.mode === m.value}
+                                onChange={() => setAutomation((a) => ({ ...a, mode: m.value }))}
+                                className="mt-1 accent-brand"
+                            />
+                            <span>
+                                <span className="block text-sm font-semibold text-white">{m.label}</span>
+                                <span className="text-sm text-gray-400">{m.hint}</span>
+                            </span>
+                        </label>
+                    ))}
+                </div>
+                {automation.mode !== "off" && (
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <label className="text-sm text-gray-300">
+                            Ajustar desde una variación de (%)
+                            <input
+                                type="number"
+                                min={0.5}
+                                max={50}
+                                step={0.5}
+                                value={automation.min}
+                                onChange={(e) => setAutomation((a) => ({ ...a, min: e.target.value }))}
+                                className={`${compactInputClass} mt-1`}
+                            />
+                            <span className="mt-1 block text-xs text-gray-500">
+                                Evita cambiar precios todos los días por movimientos chicos.
+                            </span>
+                        </label>
+                        <label className="text-sm text-gray-300">
+                            Frenar si varía más de (%)
+                            <input
+                                type="number"
+                                min={1}
+                                max={100}
+                                step={0.5}
+                                value={automation.max}
+                                onChange={(e) => setAutomation((a) => ({ ...a, max: e.target.value }))}
+                                className={`${compactInputClass} mt-1`}
+                            />
+                            <span className="mt-1 block text-xs text-gray-500">
+                                Puede ser un dato erróneo: esos precios no se tocan y te avisa para que los revises.
+                            </span>
+                        </label>
+                    </div>
+                )}
             </section>
 
             <section className={`${cardClass} p-4 sm:p-6`}>

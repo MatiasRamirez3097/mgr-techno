@@ -4,6 +4,7 @@ import { buttonClass, cardClass } from "@/components/admin/ui/styles";
 import { DollarAdjustmentTable } from "@/components/admin/pricing/dollar/DollarAdjustmentTable";
 import { PriceAdjustmentHistory } from "@/components/admin/pricing/dollar/PriceAdjustmentHistory";
 import { getDollarAdjustmentPreview } from "@/services/pricing/dollar/getDollarAdjustmentPreview";
+import { getDollarAutomation } from "@/services/pricing/dollar/dollarSettings";
 import { getPriceAdjustments } from "@/services/pricing/dollar/getPriceAdjustments";
 
 export const dynamic = "force-dynamic";
@@ -11,22 +12,26 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export default async function DollarAdjustmentPage() {
-    const [preview, adjustments] = await Promise.all([getDollarAdjustmentPreview(), getPriceAdjustments()]);
+    const [preview, adjustments, automation] = await Promise.all([
+        getDollarAdjustmentPreview(),
+        getPriceAdjustments(),
+        getDollarAutomation(),
+    ]);
     const { rate, rateDate, participants, rows, skipped } = preview;
 
     return (
         <div className="max-w-6xl">
             <AdminPageHeader
                 title="Ajuste por dólar"
-                description="Precios que proponemos cambiar por la variación del dólar oficial (BNA venta) de las 17 hs. Nada cambia en la tienda hasta que lo apliques."
+                description="Precios que proponemos cambiar por la variación del dólar oficial (BNA venta) de las 17 hs. Las bajas nunca se aplican solas."
                 actions={
                     <Link href="/admin/comparator/dollar/settings" className={buttonClass.secondary}>
-                        Elegir productos
+                        Configurar
                     </Link>
                 }
             />
 
-            <div className="mb-6 grid gap-3 sm:grid-cols-2">
+            <div className="mb-6 grid gap-3 sm:grid-cols-3">
                 <div className={`${cardClass} p-4`}>
                     <p className="text-xs text-gray-400">
                         Dólar de las 17 hs{rateDate && ` del ${rateDate.split("-").reverse().join("/")}`}
@@ -38,6 +43,17 @@ export default async function DollarAdjustmentPage() {
                 <div className={`${cardClass} p-4`}>
                     <p className="text-xs text-gray-400">Productos que siguen al dólar</p>
                     <p className="mt-1 text-2xl font-bold text-white">{participants}</p>
+                </div>
+                <div className={`${cardClass} p-4`}>
+                    <p className="text-xs text-gray-400">Ajuste automático</p>
+                    <p className="mt-1 text-2xl font-bold text-white">
+                        {{ off: "Apagado", notify: "Sólo avisa", apply: "Aplica solo" }[automation.mode]}
+                    </p>
+                    {automation.mode !== "off" && (
+                        <p className="mt-1 text-xs text-gray-400">
+                            Desde {automation.minPercent}% y hasta {automation.maxPercent}% de variación
+                        </p>
+                    )}
                 </div>
             </div>
 

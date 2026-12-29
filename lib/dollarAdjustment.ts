@@ -84,5 +84,64 @@ export function adjustSimplePrices(
     return salePrice < regularPrice ? { regularPrice, salePrice } : null;
 }
 
+export const DOLLAR_AUTO_MODES = ["off", "notify", "apply"] as const;
+
+export interface DollarAutomation {
+    // off: apagado; notify: avisa por Discord; apply: además aplica las subas
+    mode: (typeof DOLLAR_AUTO_MODES)[number];
+    // Variación (%) desde la que se ajusta, y a partir de la que se frena y sólo avisa
+    minPercent: number;
+    maxPercent: number;
+}
+
+export const DEFAULT_DOLLAR_AUTOMATION: DollarAutomation = { mode: "off", minPercent: 3, maxPercent: 10 };
+
+/**
+ * Qué hace el modo automático con un producto. `rateChange` es lo que se movió el dólar respecto
+ * de su precio actual, sin redondeo: así un producto barato no se ajusta de a saltos. Un salto muy
+ * grande puede ser un dato erróneo de la fuente, así que no se aplica solo.
+ */
+export function classifyAutomatic(
+    rateChange: number,
+    { minPercent, maxPercent }: Pick<DollarAutomation, "minPercent" | "maxPercent">,
+): "apply" | "down" | "blocked" | "small" {
+    const percent = Math.round(rateChange * 10000) / 100;
+    if (Math.abs(percent) < minPercent) return "small";
+    if (percent < 0) return "down";
+    return percent > maxPercent ? "blocked" : "apply";
+}
+
+/** Aviso de Discord del modo automático. null = no hay nada que avisar. */
+export function buildDollarDigest(input: {
+    rate: number;
+    applied: number;
+    pending: number;
+    errors: { name: string; error: string }[];
+    proposedUps: number;
+    proposedDowns: number;
+    blocked: number;
+    maxPercent: number;
+    url: string;
+}): { title: string; description: string } | null {
+    const lines = [
+        input.applied > 0 && `✅ Se actualizaron **${input.applied} precio(s)**.`,
+        input.pending > 0 && `⏳ Quedan ${input.pending}: siguen en la próxima hora.`,
+        input.proposedUps > 0 && `⬆️ ${input.proposedUps} precio(s) para subir.`,
+        input.proposedDowns > 0 && `⬇️ ${input.proposedDowns} precio(s) podrían bajar: es sólo una propuesta.`,
+        input.blocked > 0 &&
+            `🛑 ${input.blocked} precio(s) no se tocaron porque el dólar varió más de ${input.maxPercent}%: revisalos.`,
+        input.errors.length > 0 &&
+            `⚠️ ${input.errors.length} no se pudieron ajustar:\n${input.errors
+                .slice(0, 5)
+                .map((e) => `• ${e.name}: ${e.error}`.slice(0, 250))
+                .join("\n")}`,
+    ].filter(Boolean);
+    if (lines.length === 0) return null;
+    return {
+        title: `Ajuste por dólar ($${input.rate.toLocaleString("es-AR")})`,
+        description: `${lines.join("\n")}\n\n[Abrir el ajuste por dólar](${input.url})`,
+    };
+}
+
 /** Productos por pedido: cada uno recalcula sus combos y el pedido tiene límite de tiempo. */
 export const DOLLAR_ADJUSTMENT_BATCH = 100;
