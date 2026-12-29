@@ -201,6 +201,10 @@ const LINKS = [
                 href: "/admin/comparator/margins",
                 label: "Márgenes",
             },
+            {
+                href: "/admin/comparator/dollar",
+                label: "Ajuste por dólar",
+            },
         ],
         icon: (
             <svg

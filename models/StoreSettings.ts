@@ -25,6 +25,9 @@ export const StoreSettingsSchema = new Schema(
         // absorbe la tienda) en una venta con la promo de 3 cuotas sin interés. Sólo
         // para calcular el margen real de esos productos en la revisión de precios.
         installmentPromoFeePercent: { type: Number, default: 20, min: 0, max: 100 },
+        // Ajuste de precios por dólar (sólo admin): si participan todos los productos, salvo las
+        // categorías y productos que digan otra cosa (dollarAdjust)
+        dollarAdjustDefault: { type: Boolean, default: false },
         // Distribuidores (sólo admin): si al precio de la hoja de PCMODD se le suma el IVA de su
         // columna C. Apagado, el costo es el precio tal cual.
         pcmoddApplyIva: { type: Boolean, default: true },

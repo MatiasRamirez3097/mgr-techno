@@ -21,6 +21,8 @@ export const CategorySchema = new Schema(
         // superior o usa el general. Sólo admin: mapCategoryToDTO no los expone.
         targetMarginPercent: { type: Number, default: null, min: 0, max: 1000 },
         minMarginPercent: { type: Number, default: null, min: 0, max: 1000 },
+        // Si sus productos siguen al dólar. null = hereda de la superior o usa lo general. Sólo admin.
+        dollarAdjust: { type: Boolean, default: null },
         attributeDefinitions: {
             type: [
                 {

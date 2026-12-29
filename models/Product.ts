@@ -140,6 +140,25 @@ export const ProductSchema = new Schema(
         // sin valor, está en la cola. "Revisar de nuevo" lo borra.
         dataReviewedAt: { type: Date, default: null, index: true },
 
+        // Ajuste de precios por dólar (sólo admin; `select: false` para que no salga en la tienda).
+        // null = lo que diga su categoría o la configuración general
+        dollarAdjust: { type: Boolean, default: null, select: false },
+        // Último precio puesto a mano y el dólar de las 17 hs que regía (lib/dollarAdjustment.ts).
+        // `rate` se completa después: null = todavía no se buscó
+        dollarBase: {
+            type: new Schema(
+                {
+                    regularPrice: { type: Number, required: true },
+                    salePrice: { type: Number, default: null },
+                    at: { type: Date, required: true },
+                    rate: { type: Number, default: null },
+                },
+                { _id: false },
+            ),
+            default: undefined,
+            select: false,
+        },
+
         attributes: {
             type: [
                 {
@@ -155,6 +174,22 @@ export const ProductSchema = new Schema(
     },
     { timestamps: true },
 );
+
+// Todo cambio de precio a mano (formulario, edición rápida, revisión de precios) pasa por save() y
+// es el nuevo precio base. Las ofertas del día y el recálculo de combos usan updateOne y no lo
+// cambian; el propio ajuste por dólar avisa con $locals.keepDollarBase.
+ProductSchema.pre("save", function () {
+    if (this.$locals.keepDollarBase) return;
+    // El precio normal de un combo es la suma de sus componentes
+    const changed = this.isModified("salePrice") || (this.type !== "bundle" && this.isModified("regularPrice"));
+    if (!this.isNew && !changed) return;
+    this.set("dollarBase", {
+        regularPrice: this.regularPrice,
+        salePrice: this.salePrice || null,
+        at: new Date(),
+        rate: null,
+    });
+});
 
 // Índices para búsqueda
 ProductSchema.index({ name: "text", sku: "text" });
