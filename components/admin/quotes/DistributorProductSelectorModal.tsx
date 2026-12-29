@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import type { NormalizedProduct as DistributorProduct } from "@/types/shared/distributor";
 import { isUsdCurrency } from "@/lib/distributors/invidMapper";
+import { formatMoney, fromArs } from "@/lib/money/money";
 import { USD_CATALOG_DISTRIBUTORS } from "@/lib/quotes/priceAlerts";
 import type { ComparatorCategoryDTO } from "@/types/shared/comparatorCategory";
 
@@ -24,6 +25,8 @@ const TAX_RATES = [10.5, 21];
 
 interface Props {
     isOpen: boolean;
+    // Presupuesto en USD: cotización con la que se agrega el precio (null = presupuesto en pesos)
+    quoteUsdRate?: number | null;
     onClose: () => void;
     onSelect: (item: {
         name: string;
@@ -43,6 +46,7 @@ interface Props {
 
 export function DistributorProductSelectorModal({
     isOpen,
+    quoteUsdRate = null,
     onClose,
     onSelect,
 }: Props) {
@@ -339,6 +343,11 @@ export function DistributorProductSelectorModal({
                                         onChange={(e) => setUnitPrice(Number(e.target.value) || 0)}
                                         className="w-full bg-gray-900 border border-brand rounded-lg px-3 py-2 text-sm text-white font-mono font-bold outline-none"
                                     />
+                                    {quoteUsdRate && (
+                                        <p className="mt-1 text-[10px] text-gray-500">
+                                            Se agrega como {formatMoney(fromArs(unitPrice, "USD", quoteUsdRate), "USD")}
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div>

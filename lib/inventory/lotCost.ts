@@ -25,6 +25,15 @@ export function buildLotCost(
     };
 }
 
+/**
+ * Lo que costaría hoy en pesos (sin IVA) lo que se pagó en dólares. null si se compró en pesos: no
+ * se sabe a cuánto está.
+ */
+export function replacementCost(lot: LotCost, usdRate: number | null | undefined): number | null {
+    if (lot.costCurrency !== "USD" || !lot.originalUnitCost || !usdRate || usdRate <= 1) return null;
+    return toArs(lot.originalUnitCost, "USD", usdRate);
+}
+
 /** Los campos de costo de un lote, para una unidad que sale de él o lo reemplaza. */
 export function copyLotCost(lot: LotCost | null | undefined) {
     if (lot?.unitCost == null) return {};

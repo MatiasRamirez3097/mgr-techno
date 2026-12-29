@@ -1,6 +1,6 @@
 # Plan: pesos y dólares en todo el flujo de trabajo
 
-Estado: aprobado el 2026-12-29. PR 1 en curso (#150).
+Estado: aprobado el 2026-12-29. PR 1 publicado (#150); PR 4 (presupuestos) adelantado.
 
 ## Reglas
 

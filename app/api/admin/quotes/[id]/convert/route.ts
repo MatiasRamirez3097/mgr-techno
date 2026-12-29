@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         }
 
         const { id } = await params;
-        const result = await convertQuoteToOrder(id);
+        const result = await convertQuoteToOrder(id, await req.json().catch(() => ({})));
 
         return NextResponse.json({
             success: true,

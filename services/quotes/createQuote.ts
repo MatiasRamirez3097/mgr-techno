@@ -4,6 +4,7 @@ import { generateQuoteNumber } from "./generateQuoteNumber";
 import { calculateQuoteTotals } from "./calculateQuoteTotals";
 import { mapQuoteToDTO } from "./mapQuoteToDTO";
 import { assertNoBundleComponents } from "./assertNoBundleComponents";
+import { assertQuoteRate } from "@/lib/validators/quoteCurrencySchema";
 import { parseQuoteItems } from "@/lib/validators/quoteItemsSchema";
 import type { CreateQuoteDTO, QuoteDTO } from "@/types/shared/quote";
 
@@ -22,6 +23,7 @@ export async function createQuote(dto: CreateQuoteDTO): Promise<QuoteDTO> {
         throw new Error("La fecha de vencimiento es obligatoria");
     }
 
+    assertQuoteRate(dto);
     const items = parseQuoteItems(dto.items);
     await assertNoBundleComponents(items);
 
