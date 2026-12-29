@@ -181,6 +181,8 @@ export async function updateProductQuickFields(
         status?: string;
         hasFreeShipping?: boolean;
     },
+    // El ajuste por dólar cambia el precio sin tocar el precio base
+    { keepDollarBase = false }: { keepDollarBase?: boolean } = {},
 ) {
     await connectDB();
 
@@ -232,6 +234,7 @@ export async function updateProductQuickFields(
         product.hasFreeShipping = data.hasFreeShipping;
     }
 
+    product.$locals.keepDollarBase = keepDollarBase;
     await product.save();
 
     if (!isBundle && data.regularPrice !== undefined) {
