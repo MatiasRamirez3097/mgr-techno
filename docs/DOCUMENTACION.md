@@ -264,7 +264,7 @@ Campos: `productId`, `status` (`available|reserved|sold|defective`), `purchaseId
 - **AfipToken**: `ws` (único), `token`, `sign`, `expirationTime` — caché del Ticket de Acceso.
 - **Counter**: `_id` string + `seq`. Secuencias atómicas (`lib/counters/getNextGenericNumber.ts` → `getNextSequence`): `purchase_generic`, `quote_1`, `voucher_REC|FAC|NC|ND`.
 - **StoreSettings**: documento único `_id: "store"` con `mercadoPagoSurchargePercent` (def. 25, 0–100). Se edita en `/admin/settings`. También guarda los márgenes generales de la revisión de precios (`targetMarginPercent` def. 20, `minMarginPercent` def. 10, `priceRoundingStep` def. 100), que se leen con `getPricingSettings()` y **no** salen en `getStoreSettings()` (que llega al navegador en la tienda).
-- **ProductDistributorLink** (colección `product_distributor_links`): `productId`, `distributor` (`elit|newbytes|invid|air`), `distributorProductId` (ID propio del distribuidor), `distributorSku`, `name`, `link`, `image`, `matchMethod` (`part_number|ean|manual`) y el último costo visto (`lastPrice` en ARS con IVA, `lastStock`, `lastStockLabel`, `lastCheckedAt`). Único por `productId + distributor`. `previousPrice`/`priceChangedAt` (último cambio de costo ≥ 0,5%) y `missingSince` (desde cuándo el distribuidor ya no lo tiene; el DTO lo expone como `available: false`). Se borran al borrar el producto.
+- **ProductDistributorLink** (colección `product_distributor_links`): `productId`, `distributor` (`elit|newbytes|invid|air`), `distributorProductId` (ID propio del distribuidor), `distributorSku`, `name`, `link`, `image`, `matchMethod` (`part_number|ean|manual`) y el último costo visto (`lastPrice` en ARS con IVA, `lastStock`, `lastStockLabel`, `lastCheckedAt`). Único por `productId + distributor`. `lastPriceUsd` es el mismo costo en USD a la cotización del propio distribuidor (lo completa la actualización diaria) y `previousPriceUsd` el anterior: con los dos, la revisión de precios y el aviso de Discord distinguen si cambió el producto o sólo el dólar. `previousPrice`/`priceChangedAt` (último cambio de costo ≥ 0,5%) y `missingSince` (desde cuándo el distribuidor ya no lo tiene; el DTO lo expone como `available: false`). Se borran al borrar el producto.
 
 ---
 
@@ -507,7 +507,7 @@ Todas las rutas `/api/admin/*` y `/api/afip/*` requieren `role = administrator` 
 | Método | Ruta | Función |
 |---|---|---|
 | POST | `/api/admin/products` | Crear producto |
-| POST | `/api/admin/products/quick` | Alta rápida |
+| POST | `/api/admin/products/quick` | Alta rápida desde una compra (`costPrice` sin IVA en la `currency` de la compra; sin `regularPrice` se calcula: costo en pesos + IVA + margen objetivo de la categoría) |
 | PUT / PATCH / DELETE | `/api/admin/products/[id]` | Editar / edición parcial / borrar |
 | POST | `/api/admin/products/[id]/duplicate-to-outlet` | Clonar como Outlet |
 | POST | `/api/admin/categories` · PUT/DELETE `/[id]` | Categorías |

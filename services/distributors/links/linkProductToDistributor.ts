@@ -47,11 +47,13 @@ export async function linkProductToDistributor(
                 image: data.image,
                 matchMethod: data.matchMethod,
                 lastPrice: data.price,
+                lastPriceUsd: null,
                 lastStock: data.stock,
                 lastStockLabel: data.stockLabel,
                 lastCheckedAt: data.price !== null ? new Date() : null,
                 // Un vínculo nuevo o reemplazado arranca sin historial
                 previousPrice: null,
+                previousPriceUsd: null,
                 priceChangedAt: null,
                 missingSince: null,
             },

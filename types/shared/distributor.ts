@@ -6,6 +6,8 @@ export interface NormalizedProduct {
     name: string;
     // Precio en ARS (los distribuidores en USD se convierten con la cotización vigente)
     price: number;
+    // Costo en USD con IVA a la cotización del propio distribuidor (Elit, NewBytes)
+    priceUsd?: number;
     stock: number;
     // Leyenda de stock cuando el distribuidor no informa cantidades (ej: "Stock bajo")
     stockLabel?: string;

@@ -27,6 +27,7 @@ export async function applyLocalCatalogPrices(
         return {
             ...link,
             lastPrice: item.price,
+            lastPriceUsd: item.priceUsd,
             lastStock: item.stock,
             lastStockLabel: item.stockLabel ?? null,
             lastCheckedAt: now,

@@ -29,11 +29,14 @@ const ProductDistributorLinkSchema = new Schema(
         },
         // Último costo visto (ARS con IVA), para Elit y NewBytes que no tienen copia local
         lastPrice: { type: Number, default: null },
+        // El mismo costo en USD, a la cotización del distribuidor (lo carga la actualización diaria)
+        lastPriceUsd: { type: Number, default: null },
         lastStock: { type: Number, default: null },
         lastStockLabel: { type: String, default: null },
         lastCheckedAt: { type: Date, default: null },
         // Último cambio de costo registrado por la actualización diaria (Elit, NewBytes)
         previousPrice: { type: Number, default: null },
+        previousPriceUsd: { type: Number, default: null },
         priceChangedAt: { type: Date, default: null },
         // Desde cuándo el ítem no aparece en el catálogo del distribuidor (null = está)
         missingSince: { type: Date, default: null },

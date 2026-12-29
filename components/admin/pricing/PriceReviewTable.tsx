@@ -4,7 +4,7 @@ import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/money/money";
-import { DISTRIBUTOR_LABELS, hasDistributorStock } from "@/lib/distributors/productLinks";
+import { DISTRIBUTOR_LABELS, hasDistributorStock, isDollarOnlyChange } from "@/lib/distributors/productLinks";
 import {
     getMarginStatus,
     REFERENCE_CHEAPER_THRESHOLD,
@@ -295,10 +295,17 @@ export function PriceReviewTable({ rows }: Props) {
                                                             {c.recentChange !== null && (
                                                                 <span
                                                                     className={`mr-1 ${c.recentChange > 0 ? "text-red-400" : "text-emerald-400"}`}
-                                                                    title="Cambio de costo en los últimos 7 días"
+                                                                    title={`Cambio de costo en los últimos 7 días${
+                                                                        c.recentUsdChange === null
+                                                                            ? ""
+                                                                            : isDollarOnlyChange(c.recentUsdChange)
+                                                                              ? ": sólo cambió el dólar"
+                                                                              : ` (en dólares ${c.recentUsdChange > 0 ? "+" : "−"}${formatPercent(Math.abs(c.recentUsdChange))})`
+                                                                    }`}
                                                                 >
                                                                     {c.recentChange > 0 ? "▲" : "▼"}
                                                                     {formatPercent(Math.abs(c.recentChange))}
+                                                                    {isDollarOnlyChange(c.recentUsdChange) && " dólar"}
                                                                 </span>
                                                             )}
                                                             {c.price ? formatArs(c.price) : "—"}

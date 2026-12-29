@@ -1,3 +1,4 @@
+import { roundMoney } from "@/lib/money/money";
 import type { NormalizedProduct } from "@/types/shared/distributor";
 
 // Máximo de productos por página de la API de Elit (pedir más devuelve 100 igual)
@@ -11,6 +12,8 @@ export interface ElitRawProduct {
     marca?: string | null;
     // pvp_ars = precio (USD, neto) + IVA, por la cotización de Elit: es nuestro costo con IVA en pesos
     pvp_ars?: number | string | null;
+    // Dólar con el que Elit calcula pvp_ars
+    cotizacion?: number | string | null;
     iva?: number | string | null;
     stock_total?: number | string | null;
     imagenes?: string[] | null;
@@ -18,12 +21,15 @@ export interface ElitRawProduct {
 }
 
 export function mapElitProduct(prod: ElitRawProduct): NormalizedProduct {
+    const price = Number(prod.pvp_ars) || 0;
+    const exchangeRate = Number(prod.cotizacion);
     return {
         id: prod.id,
         distributor: "Elit",
         sku: prod.codigo_producto || prod.id.toString(),
         name: prod.marca ? `${prod.marca} ${prod.nombre}` : prod.nombre,
-        price: Number(prod.pvp_ars) || 0,
+        price,
+        ...(exchangeRate > 1 && price > 0 ? { priceUsd: roundMoney(price / exchangeRate) } : {}),
         stock: Number(prod.stock_total) || 0,
         image: prod.imagenes?.[0] || null,
         link: prod.link || null,

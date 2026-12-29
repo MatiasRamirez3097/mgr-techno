@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { CURRENCIES } from "@/lib/money/money";
+import { hasValidUsdRate } from "@/lib/purchases/usdRate";
 
 export const createProductSchema = z.object({
     name: z.string().min(1, "El nombre es obligatorio"),
@@ -130,8 +132,15 @@ export const createQuickProductSchema = z.object({
     categoryId: z.string().trim().optional().nullable(),
     hasSerialNumber: z.boolean().default(false),
     taxRate: z.number().default(10.5),
+    // Costo unitario sin IVA, en la moneda de la compra
     costPrice: z.number().min(0).default(0),
+    currency: z.enum(CURRENCIES).default("ARS"),
+    exchangeRate: z.number().optional().nullable(),
+    // Precio de venta en pesos; sin él se calcula con el costo
     regularPrice: z.number().min(0).optional(),
+}).refine((d) => d.regularPrice || !d.costPrice || hasValidUsdRate(d), {
+    message: "Cargá la cotización del dólar en la compra para calcular el precio de venta",
+    path: ["exchangeRate"],
 });
 
 export type CreateQuickProductDTO = z.infer<typeof createQuickProductSchema>;

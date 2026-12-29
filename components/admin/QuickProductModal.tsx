@@ -1,10 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { Currency } from "@/lib/money/money";
 
 interface Props {
     isOpen: boolean;
     initialName?: string;
+    // De la compra: moneda y cotización del costo, y si los costos se cargan con IVA
+    currency: Currency;
+    exchangeRate: number;
+    costsIncludeTax: boolean;
     onClose: () => void;
     onSuccess: (product: any, costPrice: number) => void;
 }
@@ -12,6 +17,9 @@ interface Props {
 export function QuickProductModal({
     isOpen,
     initialName = "",
+    currency,
+    exchangeRate,
+    costsIncludeTax,
     onClose,
     onSuccess,
 }: Props) {
@@ -78,12 +86,16 @@ export function QuickProductModal({
         try {
             setLoading(true);
 
+            // El costo se manda siempre sin IVA; a la compra vuelve tal como se tipeó
+            const enteredCost = Number(costPrice) || 0;
             const payload = {
                 name: name.trim(),
                 sku: sku.trim() || undefined,
                 brand: brand || undefined,
                 categoryId: categoryId || undefined,
-                costPrice: Number(costPrice) || 0,
+                costPrice: costsIncludeTax ? enteredCost / (1 + (Number(taxRate) || 10.5) / 100) : enteredCost,
+                currency,
+                exchangeRate: currency === "USD" ? exchangeRate : null,
                 regularPrice: regularPrice !== "" ? Number(regularPrice) : undefined,
                 taxRate: Number(taxRate) || 10.5,
                 hasSerialNumber: Boolean(hasSerialNumber),
@@ -102,7 +114,7 @@ export function QuickProductModal({
             }
 
             const createdProduct = data.product || data.data;
-            onSuccess(createdProduct, Number(costPrice) || 0);
+            onSuccess(createdProduct, enteredCost);
             onClose();
         } catch (err: any) {
             setError(err.message || "Error al procesar la solicitud");
@@ -233,7 +245,10 @@ export function QuickProductModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {/* Costo de compra unitario */}
                         <div>
-                            <label className={labelClass}>Costo de compra unitario ($ / USD)</label>
+                            <label className={labelClass}>
+                                Costo de compra unitario ({currency === "USD" ? "US$" : "$"},{" "}
+                                {costsIncludeTax ? "con" : "sin"} IVA)
+                            </label>
                             <input
                                 type="number"
                                 min="0"
@@ -270,6 +285,9 @@ export function QuickProductModal({
                                 placeholder="Precio al público"
                                 className={inputClass}
                             />
+                            <p className="mt-1 text-[11px] text-gray-500">
+                                Con IVA. Si lo dejás vacío, se calcula: costo en pesos + IVA + tu margen objetivo.
+                            </p>
                         </div>
                     </div>
 

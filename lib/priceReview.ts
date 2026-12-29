@@ -1,3 +1,4 @@
+import { toArs, type Currency } from "@/lib/money/money";
 import type { PricingSettingsDTO } from "@/types/shared/settings";
 
 export const DEFAULT_PRICING_SETTINGS: PricingSettingsDTO = {
@@ -65,6 +66,20 @@ export function suggestPrice(cost: number, targetMarginPercent: number, rounding
     const step = Math.max(1, roundingStep);
     // El epsilon evita subir un escalón por errores de coma flotante (ej: 1100.0000000002)
     return Math.ceil(raw / step - 1e-9) * step;
+}
+
+/** Precio de venta (pesos, c/IVA) sugerido para un costo sin IVA en pesos o dólares. */
+export function suggestPriceFromNetCost(input: {
+    cost: number;
+    currency: Currency;
+    exchangeRate?: number | null;
+    taxRate: number;
+    targetMarginPercent: number;
+    roundingStep: number;
+}): number {
+    if (!(input.cost > 0)) return 0;
+    const costArs = toArs(input.cost, input.currency, input.exchangeRate) * (1 + input.taxRate / 100);
+    return suggestPrice(costArs, input.targetMarginPercent, input.roundingStep);
 }
 
 export type MarginStatus = "below_min" | "below_target" | "ok" | "no_cost";

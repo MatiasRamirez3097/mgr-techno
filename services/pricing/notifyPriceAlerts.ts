@@ -106,13 +106,15 @@ async function collectCostChanges(remoteChanges: LinkPriceChange[], since: Date)
         productsByItem.set(key, [...(productsByItem.get(key) ?? []), l.productId.toString()]);
     }
 
-    const changes: { productId: string; distributor: DistributorKey; change: number }[] = [
-        ...remoteChanges.map((c) => ({ productId: c.productId, distributor: c.distributor, change: c.change })),
+    const changes: { productId: string; distributor: DistributorKey; change: number; usdChange: number | null }[] = [
+        ...remoteChanges.map((c) => ({ productId: c.productId, distributor: c.distributor, change: c.change, usdChange: c.usdChange })),
         ...localChanges.flatMap((c) =>
             (productsByItem.get(`${c.distributor}:${c.distributorProductId}`) ?? []).map((productId) => ({
                 productId,
                 distributor: c.distributor,
                 change: c.change,
+                // Estos catálogos están en dólares: el cambio ya es del producto
+                usdChange: c.change,
             })),
         ),
     ];
@@ -129,6 +131,6 @@ async function collectCostChanges(remoteChanges: LinkPriceChange[], since: Date)
     // Sólo productos publicados
     return significant.flatMap((c) => {
         const productName = names.get(c.productId);
-        return productName ? [{ productName, distributor: DISTRIBUTOR_LABELS[c.distributor], change: c.change }] : [];
+        return productName ? [{ productName, distributor: DISTRIBUTOR_LABELS[c.distributor], change: c.change, usdChange: c.usdChange }] : [];
     });
 }

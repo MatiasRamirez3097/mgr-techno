@@ -36,6 +36,8 @@ export interface PriceReviewDistributorCost {
     lastCheckedAt: string | null;
     // Variación del último cambio de costo, si fue en los últimos días (Elit, NewBytes)
     recentChange: number | null;
+    // La misma variación en dólares (null = no se conoce)
+    recentUsdChange: number | null;
 }
 
 // Precio de venta de un producto vinculado en una tienda de referencia
