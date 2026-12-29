@@ -18,11 +18,14 @@ export interface ProductDistributorLinkDTO {
     matchMethod: DistributorLinkMatchMethod;
     // Último costo visto, en ARS con IVA (los distribuidores en USD ya convertidos)
     lastPrice: number | null;
+    // El mismo costo en USD con IVA (null = el distribuidor no lo informa o falta actualizarlo)
+    lastPriceUsd: number | null;
     lastStock: number | null;
     lastStockLabel: string | null;
     lastCheckedAt: string | null;
     // Último cambio de costo registrado (Elit, NewBytes)
     previousPrice: number | null;
+    previousPriceUsd: number | null;
     priceChangedAt: string | null;
     // false si el ítem ya no está en el catálogo del distribuidor
     available: boolean;

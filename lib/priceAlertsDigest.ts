@@ -1,3 +1,5 @@
+import { isDollarOnlyChange } from "@/lib/distributors/productLinks";
+
 // Variación de costo a partir de la cual un cambio entra en el aviso diario
 export const DIGEST_COST_CHANGE_THRESHOLD = 0.05;
 // Discord admite hasta 4096 caracteres en la descripción de un embed
@@ -17,11 +19,17 @@ export interface DigestCostChange {
     productName: string;
     distributor: string;
     change: number;
+    // Variación en dólares (null = no se sabe si fue el producto o el dólar)
+    usdChange?: number | null;
 }
 
 const formatArs = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
 const formatPercent = (n: number) =>
     `${n > 0 ? "+" : ""}${(n * 100).toLocaleString("es-AR", { maximumFractionDigits: 1 })}%`;
+
+/** Aclara cuánto del cambio es del producto, si se conoce su costo en dólares. */
+const usdDetail = ({ change, usdChange }: DigestCostChange) =>
+    usdChange == null || Math.abs(change - usdChange) < 0.0005 ? "" : ` (en dólares ${formatPercent(usdChange)})`;
 
 /** Productos bajo el mínimo que no estaban en el aviso anterior. */
 export function selectNewlyBelowMin<T extends { productId: string }>(rows: T[], previouslyAlerted: string[]): T[] {
@@ -67,10 +75,14 @@ export function buildPriceAlertDigest(input: {
     }
 
     if (costChanges.length > 0) {
-        const lines = costChanges
+        // Los que sólo siguieron al dólar van resumidos, para que no tapen los cambios del producto
+        const productChanges = costChanges.filter((c) => !isDollarOnlyChange(c.usdChange));
+        const dollarOnly = costChanges.length - productChanges.length;
+        const lines = productChanges
             .slice(0, MAX_LINES_PER_SECTION)
-            .map((c) => `• ${c.productName} (${c.distributor}): ${formatPercent(c.change)}`);
-        const more = costChanges.length - lines.length;
+            .map((c) => `• ${c.productName} (${c.distributor}): ${formatPercent(c.change)}${usdDetail(c)}`);
+        const more = productChanges.length - lines.length;
+        if (dollarOnly > 0) lines.push(`• ${dollarOnly} sólo por la cotización del dólar`);
         sections.push(
             `**${costChanges.length} costo(s) con variación de ${Math.round(DIGEST_COST_CHANGE_THRESHOLD * 100)}% o más**\n` +
                 lines.join("\n") +

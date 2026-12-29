@@ -135,16 +135,35 @@ export const LINK_PRICE_CHANGE_RECORD_THRESHOLD = 0.005;
 
 export interface LinkSnapshotState {
     lastPrice?: number | null;
+    lastPriceUsd?: number | null;
     missingSince?: Date | null;
 }
 
 export interface LinkSnapshotItem {
     name: string;
     price: number;
+    priceUsd?: number;
     stock: number;
     link: string | null;
     image: string | null;
 }
+
+export interface LinkPriceVariation {
+    previous: number;
+    current: number;
+    // Variación en pesos, y en dólares si se conocen los dos valores
+    change: number;
+    usdChange: number | null;
+}
+
+/** Variación entre dos costos; null si falta alguno. */
+export function priceVariation(previous: number | null | undefined, current: number | null | undefined): number | null {
+    return previous && current && previous > 0 && current > 0 ? (current - previous) / previous : null;
+}
+
+/** Un costo que varió en pesos pero no en dólares: lo que se movió fue el dólar. */
+export const isDollarOnlyChange = (usdChange: number | null | undefined) =>
+    usdChange != null && Math.abs(usdChange) < LINK_PRICE_CHANGE_RECORD_THRESHOLD;
 
 /**
  * Campos a guardar en un vínculo tras consultar el catálogo del distribuidor. `item` null =
@@ -155,7 +174,7 @@ export function buildLinkSnapshotUpdate(
     link: LinkSnapshotState,
     item: LinkSnapshotItem | null,
     now: Date,
-): { set: Record<string, unknown>; priceChange: { previous: number; current: number; change: number } | null } {
+): { set: Record<string, unknown>; priceChange: LinkPriceVariation | null } {
     if (!item) {
         return {
             set: { lastStock: 0, lastStockLabel: null, lastCheckedAt: now, missingSince: link.missingSince ?? now },
@@ -166,6 +185,7 @@ export function buildLinkSnapshotUpdate(
     const set: Record<string, unknown> = {
         name: item.name,
         lastPrice: item.price,
+        lastPriceUsd: item.priceUsd ?? null,
         lastStock: item.stock,
         lastStockLabel: null,
         lastCheckedAt: now,
@@ -175,13 +195,19 @@ export function buildLinkSnapshotUpdate(
     };
 
     const previous = Number(link.lastPrice) || 0;
-    let priceChange = null;
+    let priceChange: LinkPriceVariation | null = null;
     if (previous > 0 && item.price > 0) {
         const change = (item.price - previous) / previous;
         if (Math.abs(change) >= LINK_PRICE_CHANGE_RECORD_THRESHOLD) {
             set.previousPrice = previous;
+            set.previousPriceUsd = link.lastPriceUsd ?? null;
             set.priceChangedAt = now;
-            priceChange = { previous, current: item.price, change };
+            priceChange = {
+                previous,
+                current: item.price,
+                change,
+                usdChange: priceVariation(link.lastPriceUsd, item.priceUsd),
+            };
         }
     }
     return { set, priceChange };

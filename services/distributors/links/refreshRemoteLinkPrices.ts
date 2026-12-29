@@ -20,6 +20,8 @@ export interface LinkPriceChange {
     previous: number;
     current: number;
     change: number;
+    // null = no se conoce el costo anterior en dólares
+    usdChange: number | null;
 }
 
 export interface RefreshRemoteLinkPricesResult {
@@ -37,6 +39,7 @@ interface LinkLean {
     distributor: RemoteDistributor;
     distributorProductId: string;
     lastPrice?: number | null;
+    lastPriceUsd?: number | null;
     missingSince?: Date | null;
 }
 
@@ -62,7 +65,7 @@ export async function refreshRemoteLinkPrices(): Promise<RefreshRemoteLinkPrices
     try {
         const links = await ProductDistributorLinkModel.find(
             { distributor: { $in: ["elit", "newbytes"] } },
-            { productId: 1, distributor: 1, distributorProductId: 1, lastPrice: 1, missingSince: 1 },
+            { productId: 1, distributor: 1, distributorProductId: 1, lastPrice: 1, lastPriceUsd: 1, missingSince: 1 },
         ).lean<LinkLean[]>();
 
         const byDistributor: Record<RemoteDistributor, LinkLean[]> = {

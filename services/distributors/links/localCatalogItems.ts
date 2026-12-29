@@ -2,7 +2,7 @@ import { connectDB } from "@/lib/mongodb";
 import { InvidCatalogItemModel } from "@/models/InvidCatalogItem";
 import { AirCatalogItemModel } from "@/models/AirCatalogItem";
 import { PcmoddCatalogItemModel } from "@/models/PcmoddCatalogItem";
-import { buildInvidProductUrl, convertToArs } from "@/lib/distributors/invidMapper";
+import { buildInvidProductUrl, convertToArs, isUsdCurrency } from "@/lib/distributors/invidMapper";
 import { getAirStockLabel, type AirWarehouse } from "@/lib/distributors/airMapper";
 import { PCMODD_STOCK_LABEL, pcmoddDisplayName } from "@/lib/distributors/pcmoddMapper";
 import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
@@ -28,10 +28,15 @@ export interface LocalCatalogItem {
     link: string | null;
     image: string | null;
     price: number;
+    // Costo en USD con IVA, si el catálogo está en dólares
+    priceUsd: number | null;
     stock: number;
     stockLabel?: string;
     available: boolean;
 }
+
+const usdPrice = (item: { finalPrice: number; currency: string }) =>
+    isUsdCurrency(item.currency) ? item.finalPrice : null;
 
 interface InvidLean {
     invidId: string;
@@ -89,6 +94,7 @@ function fromInvid(item: InvidLean, usdRate: number): LocalCatalogItem {
         link: buildInvidProductUrl(item.title, item.invidId),
         image: item.imageUrl,
         price: convertToArs(item.finalPrice, item.currency, usdRate),
+        priceUsd: usdPrice(item),
         stock: item.stock ?? 0,
         ...(item.stock === null && item.stockStatus ? { stockLabel: item.stockStatus } : {}),
         available: item.available,
@@ -110,6 +116,7 @@ function fromAir(item: AirLean, usdRate: number): LocalCatalogItem {
         link: null,
         image: null,
         price: convertToArs(item.finalPrice, item.currency, usdRate),
+        priceUsd: usdPrice(item),
         stock: item.stock,
         ...(stockLabel ? { stockLabel } : {}),
         available: item.available,
@@ -128,6 +135,7 @@ function fromPcmodd(item: PcmoddLean, usdRate: number): LocalCatalogItem {
         link: null,
         image: null,
         price: convertToArs(item.finalPrice, item.currency, usdRate),
+        priceUsd: usdPrice(item),
         stock: 0,
         stockLabel: PCMODD_STOCK_LABEL,
         available: item.available,

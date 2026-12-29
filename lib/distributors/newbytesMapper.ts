@@ -1,3 +1,4 @@
+import { roundMoney } from "@/lib/money/money";
 import type { NormalizedProduct } from "@/types/shared/distributor";
 
 // Producto tal como lo devuelve la API de NewBytes (sólo los campos que usamos)
@@ -20,14 +21,17 @@ export function buildNewBytesProductUrl(title: string | null | undefined, id: nu
 
 export function mapNewBytesProduct(prod: NewBytesRawProduct): NormalizedProduct {
     const finalPriceUsd = Number(prod.price?.finalPrice) || 0;
-    const exchangeRate = Number(prod.cotizacion) || 1;
+    const exchangeRate = Number(prod.cotizacion);
+    // Sin cotización no hay precio en pesos: mostrar los dólares como pesos sería un costo falso
+    const hasPrice = finalPriceUsd > 0 && exchangeRate > 1;
     const iva = Number(prod.price?.iva);
     return {
         id: prod.id,
         distributor: "NewBytes",
         sku: prod.sku || prod.id.toString(),
         name: prod.title || "",
-        price: finalPriceUsd * exchangeRate,
+        price: hasPrice ? finalPriceUsd * exchangeRate : 0,
+        ...(hasPrice ? { priceUsd: roundMoney(finalPriceUsd) } : {}),
         stock: Number(prod.amountStock) || 0,
         image: prod.mainImage || null,
         link: buildNewBytesProductUrl(prod.title, prod.id),

@@ -14,10 +14,12 @@ export interface ProductDistributorLinkDoc {
     image?: string | null;
     matchMethod?: DistributorLinkMatchMethod;
     lastPrice?: number | null;
+    lastPriceUsd?: number | null;
     lastStock?: number | null;
     lastStockLabel?: string | null;
     lastCheckedAt?: Date | null;
     previousPrice?: number | null;
+    previousPriceUsd?: number | null;
     priceChangedAt?: Date | null;
     missingSince?: Date | null;
     createdAt?: Date;
@@ -35,10 +37,12 @@ export function mapProductDistributorLinkToDTO(doc: ProductDistributorLinkDoc): 
         image: doc.image || null,
         matchMethod: doc.matchMethod || "manual",
         lastPrice: doc.lastPrice ?? null,
+        lastPriceUsd: doc.lastPriceUsd ?? null,
         lastStock: doc.lastStock ?? null,
         lastStockLabel: doc.lastStockLabel || null,
         lastCheckedAt: doc.lastCheckedAt ? new Date(doc.lastCheckedAt).toISOString() : null,
         previousPrice: doc.previousPrice ?? null,
+        previousPriceUsd: doc.previousPriceUsd ?? null,
         priceChangedAt: doc.priceChangedAt ? new Date(doc.priceChangedAt).toISOString() : null,
         available: !doc.missingSince,
         createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : new Date().toISOString(),

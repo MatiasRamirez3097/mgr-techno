@@ -10,7 +10,7 @@ import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate"
 import { CUSTOM_PC_SYSTEM_SLUG } from "@/services/products/ensureCustomPcProduct";
 import { getCategoriesDescendants } from "@/services/categories/getCategoriesDescendants";
 import { buildAdminProductSearchMatch } from "@/lib/search/adminProductSearch";
-import { hasDistributorStock } from "@/lib/distributors/productLinks";
+import { hasDistributorStock, priceVariation } from "@/lib/distributors/productLinks";
 import {
     comparePriceWithCosts,
     compareWithReferences,
@@ -144,6 +144,7 @@ export async function getPriceReview(filters: PriceReviewFilters = {}): Promise<
                 Date.now() - new Date(l.priceChangedAt).getTime() < RECENT_CHANGE_MS
                     ? (l.lastPrice - l.previousPrice) / l.previousPrice
                     : null,
+            recentUsdChange: priceVariation(l.previousPriceUsd, l.lastPriceUsd),
         }));
         const effectivePrice = Number(product.effectivePrice) || 0;
         const references = referencesByProduct.get(productId) ?? [];

@@ -1089,6 +1089,9 @@ export function PurchaseForm({ purchase, mode, initialUsdRate = null }: Props) {
             <QuickProductModal
                 isOpen={showQuickProductModal}
                 initialName={quickProductInitialName}
+                currency={form.currency}
+                exchangeRate={form.exchangeRate}
+                costsIncludeTax={costsIncludeTax}
                 onClose={() => {
                     setShowQuickProductModal(false);
                     setQuickProductTargetIndex(null);

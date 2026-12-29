@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatMoney } from "@/lib/money/money";
 import {
     DISTRIBUTOR_LABELS,
     hasDistributorStock,
@@ -339,6 +340,11 @@ export function ProductDistributorLinksPanel({ productId, sellingPrice }: Props)
                                         <span className="font-mono text-white">
                                             {link.lastPrice ? formatArs(link.lastPrice) : "—"}
                                         </span>
+                                        {link.lastPrice && link.lastPriceUsd ? (
+                                            <span className="block font-mono text-gray-500">
+                                                {formatMoney(link.lastPriceUsd, "USD")}
+                                            </span>
+                                        ) : null}
                                     </div>
                                     <div className="text-right w-24">
                                         <span className="block text-gray-500">Stock</span>

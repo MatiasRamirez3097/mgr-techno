@@ -4,8 +4,34 @@ import { ProductModel } from "@/models";
 import { mapProductToDTO } from "@/lib/mappers/productMapper";
 import { generateUniqueProductSlug } from "./generateUniqueSlug";
 import { revalidateProductsCache } from "./getCatalogProducts";
+import { resolveMargins, suggestPriceFromNetCost } from "@/lib/priceReview";
+import { getCategoryMargins } from "@/services/pricing/getCategoryMargins";
+import { getPricingSettings } from "@/services/settings/getPricingSettings";
 import type { CreateQuickProductDTO } from "@/lib/validators/productSchema";
 
+/** Costo + IVA + margen objetivo de la categoría, en pesos: igual que la revisión de precios. */
+async function suggestQuickPrice(data: CreateQuickProductDTO): Promise<number> {
+    if (!data.costPrice) return 0;
+    const [settings, categories] = await Promise.all([getPricingSettings(), getCategoryMargins()]);
+    const { targetMarginPercent } = resolveMargins(
+        data.categoryId ? [data.categoryId] : [],
+        new Map(categories.map((c) => [c.id, c])),
+        settings,
+    );
+    return suggestPriceFromNetCost({
+        cost: data.costPrice,
+        currency: data.currency,
+        exchangeRate: data.exchangeRate,
+        taxRate: data.taxRate ?? 10.5,
+        targetMarginPercent,
+        roundingStep: settings.priceRoundingStep,
+    });
+}
+
+/**
+ * Alta rápida desde una compra: queda pendiente de revisión. Sin precio de venta, se sugiere uno
+ * a partir del costo.
+ */
 export async function createQuickProduct(data: CreateQuickProductDTO) {
     await connectDB();
 
@@ -26,9 +52,7 @@ export async function createQuickProduct(data: CreateQuickProductDTO) {
     const finalRegularPrice =
         typeof data.regularPrice === "number" && data.regularPrice > 0
             ? data.regularPrice
-            : typeof data.costPrice === "number" && data.costPrice > 0
-              ? data.costPrice
-              : 0;
+            : await suggestQuickPrice(data);
 
     const product = await ProductModel.create({
         name: data.name,
