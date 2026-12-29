@@ -16,7 +16,7 @@ export default async function AdminNewPurchasePage() {
                 back={{ href: "/admin/purchases", label: "Compras" }}
                 title="Nueva compra"
             />
-            <PurchaseForm mode="create" bnaUsdRate={usd?.rate ?? null} />
+            <PurchaseForm mode="create" initialUsdRate={usd?.rate ?? null} />
         </div>
     );
 }

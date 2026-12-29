@@ -45,12 +45,15 @@ Next.js 16 (App Router) + React 19, TypeScript, Tailwind 4, MongoDB con Mongoose
 
 ### Stock e inventario
 - `Product` tiene tres contadores: `availableStock`, `reservedStock`, `totalStock`. Crear un pedido reserva (available−, reserved+). Asignar inventario (`services/inventory/allocateInventoryToOrder.ts`, sólo pedidos pagados, FIFO sobre `InventoryItem`) descuenta reserved y total, registrando `OrderItemAllocation`.
-- Las compras recibidas (`receivePurchase`) generan `InventoryItem` con su costo.
+- Las compras recibidas (`receivePurchase`) generan `InventoryItem` con su costo: `unitCost` es siempre en pesos sin IVA (dólar del día de la compra) y al lado va el costo original (`costCurrency`, `originalUnitCost`, `costExchangeRate`). Esos campos se arman y copian juntos con `lib/inventory/lotCost.ts`.
 - Productos `type: "bundle"` (combos) tienen stock virtual = mínimo de sus componentes; se recalcula con `services/products/recalculateBundlesStock.ts`.
 - Estados de producto: `draft | pending_review | publish | private`.
 
 ### Precios y envío
 `lib/pricing.ts` centraliza el cálculo: precio final (sale vs regular), `applyPaymentSurcharge` (recargo de Mercado Pago, % configurable en `StoreSettings`, default 25) y precio sin IVA (÷1.21). `lib/shipping/shippingRules.ts` tiene la regla de envío gratis y el costo de envío local. Front y back deben usar estas funciones; no recalcular en componentes.
+
+### Pesos y dólares
+Se vende siempre en pesos; las compras y los costos pueden ser en USD. Conversión y formato en `lib/money/money.ts` (un dólar sin cotización es un error, no "cotización 1"). Dólar vigente: `getUsdExchangeRate()`; dólar de un día: `getUsdRateForDate()` (historial con la cotización de las 17 hs). Plan en curso: `docs/PLAN_MULTIMONEDA.md`.
 
 ### Pagos y pedidos
 Checkout (`app/api/checkout`) recotiza en el servidor Andreani/Vía Cargo (el front manda el costo base), crea el pedido y la preferencia de Mercado Pago con `external_reference = order._id`. El webhook (`app/api/webhooks/mercadopago`) valida `x-signature` (`MP_WEBHOOK_SECRET`) y re-consulta el pago a MP antes de marcarlo pagado. El estado de pago se calcula siempre con `services/orders/recalculateOrderPaymentStatus.ts`. Al crear pedidos se envía email (`lib/email.ts`) y notificación a Discord (`lib/notifications/discord`). La conversión de presupuestos delega en `createAdminOrder` (hook `afterCreate` dentro de la transacción).

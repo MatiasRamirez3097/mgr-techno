@@ -1,3 +1,4 @@
+import { roundMoney } from "@/lib/money/money";
 import { normalizeSearch } from "@/lib/search/normalize";
 
 // Variación mínima del precio final (en la moneda de Invid) para considerarla un cambio de precio
@@ -244,6 +245,5 @@ export function convertToArs(
     currency: string,
     usdRate: number,
 ): number {
-    const ars = isUsdCurrency(currency) ? amount * usdRate : amount;
-    return Math.round(ars * 100) / 100;
+    return roundMoney(isUsdCurrency(currency) ? amount * usdRate : amount);
 }

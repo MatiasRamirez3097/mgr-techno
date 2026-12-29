@@ -44,6 +44,7 @@ export function SupplierForm({
         contactName: supplier?.contactName || "",
         notes: supplier?.notes || "",
         warrantyMonths: supplier?.warrantyMonths != null ? String(supplier.warrantyMonths) : "",
+        defaultCurrency: supplier?.defaultCurrency || "ARS",
         isActive: supplier?.isActive,
     });
 
@@ -135,6 +136,7 @@ export function SupplierForm({
         phone: form.phone != "" ? form.phone : null,
         notes: form.notes != "" ? form.notes : null,
         warrantyMonths: form.warrantyMonths === "" ? null : Number(form.warrantyMonths),
+        defaultCurrency: form.defaultCurrency,
         email: form.email != "" ? form.email : null,
         website: form.website != "" ? form.website : null,
         address: {
@@ -287,7 +289,13 @@ export function SupplierForm({
             </fieldset>
 
             <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <legend className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Garantía</legend>
+                <legend className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Compras y garantía</legend>
+                <Field label="Moneda habitual" hint="Con la que arranca una compra nueva; se puede cambiar en cada una.">
+                    <select name="defaultCurrency" className={inputClass} value={form.defaultCurrency} onChange={handleChange}>
+                        <option value="ARS">Pesos (ARS)</option>
+                        <option value="USD">Dólares (USD)</option>
+                    </select>
+                </Field>
                 <Field label="Garantía que da el proveedor (meses)" hint="Desde que se recibe la compra. Se usa para saber si una falla se le puede reclamar.">
                     <input
                         name="warrantyMonths"

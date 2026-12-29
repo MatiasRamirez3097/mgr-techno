@@ -35,6 +35,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
                     contactName: clean(body.contactName),
                     notes: clean(body.notes),
                     warrantyMonths: parseWarrantyMonths(body.warrantyMonths),
+                    defaultCurrency: body.defaultCurrency === "USD" ? "USD" : "ARS",
                     address: {
                         street: clean(body.address?.street),
                         city: clean(body.address?.city),

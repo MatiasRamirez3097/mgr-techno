@@ -3,7 +3,7 @@ import { PurchaseForm } from "@/components/admin/PurchaseForm";
 import { notFound } from "next/navigation";
 import type { PurchaseDTO } from "@/types/shared/purchase";
 import { getPurchasesById } from "@/services/purchases/getPurchasesById";
-import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
+import { getUsdRateForDate } from "@/services/exchangeRates/getUsdRateForDate";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,11 @@ export default async function AdminEditPurchasePage({
         purchase.status === "received" ||
         purchase.status === "partially_received" ||
         purchase.status === "cancelled";
-    const usd = isReadOnly ? null : await getUsdExchangeRate();
+    // Dólar del día del comprobante: para precargar, o para corregir una compra ya recibida
+    const usdRate =
+        purchase.status === "cancelled"
+            ? null
+            : await getUsdRateForDate((purchase.document.date || purchase.createdAt).split("T")[0]);
 
     return (
         <div>
@@ -32,7 +36,7 @@ export default async function AdminEditPurchasePage({
                 back={{ href: "/admin/purchases", label: "Compras" }}
                 title={<>{isReadOnly ? "Detalle de compra" : "Editar compra"}</>}
             />
-            <PurchaseForm purchase={purchase} mode="edit" bnaUsdRate={usd?.rate ?? null} />
+            <PurchaseForm purchase={purchase} mode="edit" initialUsdRate={usdRate} />
         </div>
     );
 }

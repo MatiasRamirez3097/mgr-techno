@@ -56,6 +56,11 @@ export const updatePurchaseSchema = z.object({
     exchangeRate: z.number().min(0).optional(),
 }).refine(hasValidUsdRate, { message: USD_RATE_REQUIRED_MESSAGE, path: ["exchangeRate"] });
 
+// Schema para corregir la cotización de una compra en USD ya recibida
+export const correctExchangeRateSchema = z.object({
+    exchangeRate: z.number({ error: "Cotización inválida" }).gt(1, USD_RATE_REQUIRED_MESSAGE),
+});
+
 // Schema para recepcionar compra (lo que envía ReceivePurchaseForm)
 export const receivePurchaseItemSchema = z.object({
     productId: objectIdSchema,

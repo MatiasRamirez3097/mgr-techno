@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FormSection } from "@/components/admin/ui/FormSection";
@@ -12,14 +12,16 @@ import { SearchableEntitySelect } from "./SearchableEntitySelect";
 import { FormModal } from "./FormModal";
 import { SupplierForm } from "./SupplierForm";
 import { QuickProductModal } from "./QuickProductModal";
+import { CorrectExchangeRate } from "@/components/admin/purchases/CorrectExchangeRate";
+import { formatMoney } from "@/lib/money/money";
 import { USD_RATE_REQUIRED_MESSAGE } from "@/lib/purchases/usdRate";
 import type { PurchaseDTO } from "@/types/shared/purchase";
 
 interface Props {
     purchase?: PurchaseDTO;
     mode: "create" | "edit";
-    // Dólar oficial BNA (venta) de hoy; null si no se pudo obtener
-    bnaUsdRate?: number | null;
+    // Dólar oficial BNA (venta) del día del comprobante; null si no se pudo obtener
+    initialUsdRate?: number | null;
 }
 
 type Document = {
@@ -59,6 +61,7 @@ interface SupplierOption {
     contactName?: string;
     email?: string;
     warrantyMonths?: number | null;
+    defaultCurrency?: "ARS" | "USD";
 }
 
 const PURCHASE_STATUS_META: Record<string, { label: string; color: string }> = {
@@ -71,7 +74,7 @@ const PURCHASE_STATUS_META: Record<string, { label: string; color: string }> = {
 const getPurchaseStatusMeta = (status: string) =>
     PURCHASE_STATUS_META[status] || { label: status, color: "text-gray-400 bg-gray-400/10 border-gray-400/20" };
 
-export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
+export function PurchaseForm({ purchase, mode, initialUsdRate = null }: Props) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -124,7 +127,7 @@ export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
         supplierId: purchase?.supplierId || "",
         status: purchase?.status || "draft",
         currency: purchase?.currency || "ARS",
-        exchangeRate: purchase?.exchangeRate || bnaUsdRate || 1,
+        exchangeRate: purchase?.exchangeRate || initialUsdRate || 1,
         items:
             purchase?.items?.map((item) => ({
                 productId:
@@ -234,12 +237,47 @@ export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
         setQuickProductInitialName("");
     };
 
-    const formatCurrency = (value: number, curr = form.currency) => {
-        return new Intl.NumberFormat("es-AR", {
-            style: "currency",
-            currency: curr === "USD" ? "USD" : "ARS",
-        }).format(value);
+    const formatCurrency = (value: number, curr = form.currency) => formatMoney(value, curr);
+
+    // Dólar BNA del día del comprobante. Se precarga solo, salvo que se haya escrito otro a mano.
+    const [bnaUsdRate, setBnaUsdRate] = useState<number | null>(initialUsdRate);
+    const [loadingRate, setLoadingRate] = useState(false);
+    const rateEdited = useRef((purchase?.currency === "USD" && (purchase.exchangeRate ?? 0) > 1) || false);
+    const currencyChosen = useRef(mode === "edit");
+    const rateRequest = useRef(0);
+
+    const handleDateChange = async (date: string) => {
+        setForm((prev) => ({ ...prev, document: { ...prev.document, date } }));
+        // Mientras se escribe el año la fecha pasa por valores como 0002-01-01
+        if (!/^20\d{2}-/.test(date)) return;
+        const request = ++rateRequest.current;
+        setLoadingRate(true);
+        const rate: number | null = await fetch(`/api/admin/exchange-rate?date=${date}`)
+            .then((res) => (res.ok ? res.json() : { rate: null }))
+            .then((data) => data.rate ?? null)
+            .catch(() => null);
+        // Si mientras tanto se eligió otra fecha, vale la última
+        if (request !== rateRequest.current) return;
+        setLoadingRate(false);
+        setBnaUsdRate(rate);
+        if (!rateEdited.current) setForm((prev) => ({ ...prev, exchangeRate: rate ?? 1 }));
     };
+
+    const withCurrency = (prev: PurchaseFormState, currency: "ARS" | "USD"): PurchaseFormState => ({
+        ...prev,
+        currency,
+        // Las compras en pesos se guardan con cotización 1
+        exchangeRate: prev.exchangeRate > 1 ? prev.exchangeRate : bnaUsdRate || 1,
+    });
+
+    // La compra arranca en la moneda habitual del proveedor, si todavía no se eligió una a mano
+    const selectSupplier = (supplierId: string, supplier?: SupplierOption) =>
+        setForm((prev) => {
+            const next = { ...prev, supplierId };
+            return supplier && !currencyChosen.current
+                ? withCurrency(next, supplier.defaultCurrency ?? "ARS")
+                : next;
+        });
 
     const subtotal =
         Math.round(
@@ -514,10 +552,7 @@ export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
                                         options={supplierOptions}
                                         value={form.supplierId}
                                         onChange={(val) =>
-                                            setForm((prev) => ({
-                                                ...prev,
-                                                supplierId: val,
-                                            }))
+                                            selectSupplier(val, suppliers.find((s) => s.id === val))
                                         }
                                         disabled={
                                             loadingSuppliers || isReadOnly
@@ -551,15 +586,7 @@ export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
                                     value={form.document.date}
                                     className={inputClass}
                                     disabled={isReadOnly}
-                                    onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            document: {
-                                                ...form.document,
-                                                date: e.target.value,
-                                            },
-                                        })
-                                    }
+                                    onChange={(e) => handleDateChange(e.target.value)}
                                     type="date"
                                 />
                             </div>
@@ -622,19 +649,11 @@ export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
                                     className={inputClass}
                                     value={form.currency}
                                     disabled={isReadOnly}
-                                    onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            currency: e.target.value as
-                                                | "ARS"
-                                                | "USD",
-                                            // Las compras en pesos se guardan con cotización 1
-                                            exchangeRate:
-                                                form.exchangeRate > 1
-                                                    ? form.exchangeRate
-                                                    : bnaUsdRate || 1,
-                                        })
-                                    }
+                                    onChange={(e) => {
+                                        const currency = e.target.value as "ARS" | "USD";
+                                        currencyChosen.current = true;
+                                        setForm((prev) => withCurrency(prev, currency));
+                                    }}
                                 >
                                     <option value="ARS">Pesos (ARS)</option>
                                     <option value="USD">Dólares (USD)</option>
@@ -652,26 +671,26 @@ export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
                                         value={form.exchangeRate}
                                         disabled={isReadOnly}
                                         className={inputClass}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                exchangeRate: Number(
-                                                    e.target.value,
-                                                ),
-                                            })
-                                        }
+                                        onChange={(e) => {
+                                            const exchangeRate = Number(e.target.value);
+                                            rateEdited.current = true;
+                                            setForm((prev) => ({ ...prev, exchangeRate }));
+                                        }}
                                     />
                                     {!isReadOnly && (
                                         <p className="mt-1 text-xs text-gray-500">
-                                            {bnaUsdRate
-                                                ? `BNA venta hoy: ${formatCurrency(bnaUsdRate, "ARS")}`
-                                                : "No se pudo obtener la cotización del BNA: cargala a mano."}
-                                            {bnaUsdRate && form.exchangeRate !== bnaUsdRate && (
+                                            {loadingRate
+                                                ? "Buscando la cotización de esa fecha..."
+                                                : bnaUsdRate
+                                                  ? `BNA venta del día del comprobante: ${formatCurrency(bnaUsdRate, "ARS")}`
+                                                  : "No se pudo obtener la cotización del BNA: cargala a mano."}
+                                            {!loadingRate && bnaUsdRate && form.exchangeRate !== bnaUsdRate && (
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        setForm({ ...form, exchangeRate: bnaUsdRate })
-                                                    }
+                                                    onClick={() => {
+                                                        rateEdited.current = false;
+                                                        setForm((prev) => ({ ...prev, exchangeRate: bnaUsdRate }));
+                                                    }}
                                                     className="ml-2 text-brand hover:underline"
                                                 >
                                                     Usar
@@ -679,6 +698,17 @@ export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
                                             )}
                                         </p>
                                     )}
+                                    {purchase &&
+                                        (purchase.status === "received" || purchase.status === "partially_received") && (
+                                            <CorrectExchangeRate
+                                                purchaseId={purchase.id}
+                                                exchangeRate={form.exchangeRate}
+                                                suggestedRate={initialUsdRate}
+                                                onCorrected={(exchangeRate) =>
+                                                    setForm((prev) => ({ ...prev, exchangeRate }))
+                                                }
+                                            />
+                                        )}
                                 </div>
                             )}
                         </div>
@@ -1046,10 +1076,7 @@ export function PurchaseForm({ purchase, mode, bnaUsdRate = null }: Props) {
                         onSuccess={(created) => {
                             if (created?.id) {
                                 setSuppliers((prev) => [...prev, created]);
-                                setForm((prev) => ({
-                                    ...prev,
-                                    supplierId: created.id,
-                                }));
+                                selectSupplier(created.id, created);
                             }
                             setShowSupplierModal(false);
                         }}

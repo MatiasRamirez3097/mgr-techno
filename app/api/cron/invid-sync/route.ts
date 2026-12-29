@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { syncInvidCatalog } from "@/services/distributors/invid/syncInvidCatalog";
 import { syncPcmoddCatalog } from "@/services/distributors/pcmodd/syncPcmoddCatalog";
 import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
+import { captureDailyUsdRate } from "@/services/exchangeRates/captureDailyUsdRate";
 import { runDailyDeals } from "@/services/dailyDeals/runDailyDeals";
 import { autoPublishDailyDeals } from "@/services/instagram/autoPublishDailyDeals";
 
@@ -23,6 +24,11 @@ export async function GET(req: NextRequest) {
         syncInvidCatalog(),
         syncPcmoddCatalog(),
     ]);
+
+    // La cotización de las 17 hs queda como la del día (historial)
+    await captureDailyUsdRate().catch((error) => {
+        console.error("Error guardando la cotización del día:", error);
+    });
 
     // Respaldo del cron de ofertas del día (00:00): si no corrió, termina la de ayer y genera la
     // de hoy con los costos recién actualizados. Si ya está hecho, no hace nada.

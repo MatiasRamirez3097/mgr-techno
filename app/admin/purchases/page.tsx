@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminSearch } from "@/components/admin/AdminSearch";
+import { formatMoney } from "@/lib/money/money";
+import { hasValidUsdRate } from "@/lib/purchases/usdRate";
 import { getPurchases } from "@/services/purchases/getPurchases";
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader";
 import { buttonClass } from "@/components/admin/ui/styles";
@@ -61,13 +63,6 @@ export default async function AdminPurchasesPage({ searchParams }: Props) {
         status: activeStatus,
         page: currentPage,
     });
-
-    const formatMoney = (val: number, currency = "ARS") => {
-        return new Intl.NumberFormat("es-AR", {
-            style: "currency",
-            currency: currency === "USD" ? "USD" : "ARS",
-        }).format(val || 0);
-    };
 
     return (
         <div className="space-y-6">
@@ -184,7 +179,18 @@ export default async function AdminPurchasesPage({ searchParams }: Props) {
                         header: "Total",
                         align: "right",
                         className: "font-mono font-medium text-white whitespace-nowrap",
-                        cell: (purchase) => formatMoney(purchase.total, purchase.currency),
+                        cell: (purchase) => (
+                            <>
+                                {formatMoney(purchase.total, purchase.currency)}
+                                {purchase.currency === "USD" && (
+                                    <span className="block text-xs font-normal text-gray-500">
+                                        {hasValidUsdRate(purchase)
+                                            ? formatMoney(purchase.total * purchase.exchangeRate!)
+                                            : "Sin cotización"}
+                                    </span>
+                                )}
+                            </>
+                        ),
                     },
                     {
                         key: "date",

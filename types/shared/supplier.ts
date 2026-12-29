@@ -16,6 +16,8 @@ export type SupplierDTO = {
     notes: string;
     // Garantía del proveedor en meses (null = no cargada)
     warrantyMonths: number | null;
+    // Moneda con la que arranca una compra nueva
+    defaultCurrency: "ARS" | "USD";
     isActive: boolean;
     createdAt?: Date;
     updatedAt?: Date;

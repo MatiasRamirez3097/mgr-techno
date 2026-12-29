@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
             contactName: cleanString(body.contactName),
             notes: cleanString(body.notes),
             warrantyMonths: parseWarrantyMonths(body.warrantyMonths),
+            defaultCurrency: body.defaultCurrency === "USD" ? "USD" : "ARS",
 
             isActive: body.isActive ?? true,
         };

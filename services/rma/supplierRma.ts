@@ -1,6 +1,7 @@
 import mongoose, { type ClientSession, type Types } from "mongoose";
 import { z } from "zod";
 import { connectDB } from "@/lib/mongodb";
+import { copyLotCost, LOT_COST_FIELDS, type LotCost } from "@/lib/inventory/lotCost";
 import { BusinessError } from "@/lib/errors/BusinessError";
 import { normalizeSerial } from "@/lib/inventory/serial";
 import { computeSupplierWarranty, resolveSupplierWarrantyMonths } from "@/lib/inventory/warranty";
@@ -41,9 +42,9 @@ type UnitDoc = {
     status: string;
     purchaseId?: Types.ObjectId | null;
     saleId?: Types.ObjectId | null;
-    unitCost?: number;
+    costPurchaseId?: Types.ObjectId | null;
     location?: string;
-};
+} & LotCost;
 
 async function loadCase(id: string) {
     if (!mongoose.isValidObjectId(id)) throw new BusinessError("Caso no encontrado", 404);
@@ -55,7 +56,7 @@ async function loadCase(id: string) {
 async function loadUnit(id: Types.ObjectId | null | undefined, session?: ClientSession) {
     if (!id) return null;
     return InventoryItemModel.findById(id)
-        .select("productId serialNumber status purchaseId saleId unitCost location")
+        .select(`productId serialNumber status purchaseId costPurchaseId saleId location ${LOT_COST_FIELDS}`)
         .session(session ?? null)
         .lean<UnitDoc | null>();
 }
@@ -236,7 +237,8 @@ export async function registerSupplierReturn(id: string, data: unknown, actor: s
                             serialNormalized: normalized,
                             purchaseId: unit?.purchaseId ?? null,
                             saleId: unit?.saleId ?? rma.orderId ?? null,
-                            unitCost: unit?.unitCost,
+                            costPurchaseId: unit?.costPurchaseId ?? null,
+                            ...copyLotCost(unit),
                             location: unit?.location ?? "main",
                             status: "rma",
                             quantity: 1,

@@ -80,10 +80,17 @@ export const InventoryItemSchema = new Schema(
             type: String,
         },
 
+        // Costo de compra en pesos, sin IVA (las compras en USD se convierten al recibirlas)
         unitCost: {
             type: Number,
             min: 0,
         },
+        // El mismo costo tal como se pagó. Sin costCurrency: cargado antes de guardar la moneda (pesos)
+        costCurrency: { type: String, enum: ["ARS", "USD", null], default: null },
+        originalUnitCost: { type: Number, min: 0, default: null },
+        costExchangeRate: { type: Number, min: 0, default: null },
+        // Lotes sumados por conteo: compra de la que se copió el costo (no entraron con ella)
+        costPurchaseId: { type: Schema.Types.ObjectId, ref: "Purchase", default: null },
     },
     { timestamps: true },
 );

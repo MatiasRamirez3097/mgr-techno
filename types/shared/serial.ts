@@ -38,7 +38,7 @@ export interface SerialTraceDTO {
         receivedAt: string | null;
         documentType: string | null;
         documentNumber: string | null;
-        currency: string;
+        // En pesos y sin IVA, aunque la compra haya sido en dólares
         unitCost: number | null;
         supplierId: string | null;
         // Garantía del proveedor (null = el proveedor no tiene cargados los meses)
