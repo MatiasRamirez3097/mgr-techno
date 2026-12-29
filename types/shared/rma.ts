@@ -1,3 +1,4 @@
+import type { Currency } from "@/lib/money/money";
 import type { RmaResolution, RmaStatus, RmaUnitDestination, SupplierOutcome } from "@/lib/rma/rma";
 
 export interface RmaSupplierShipmentDTO {
@@ -11,6 +12,9 @@ export interface RmaSupplierShipmentDTO {
     returnedAt: string | null;
     outcome: SupplierOutcome | null;
     creditAmount: number | null;
+    creditCurrency: Currency;
+    // Sólo en USD
+    creditExchangeRate: number | null;
     newSerialNumber: string;
     note: string;
 }

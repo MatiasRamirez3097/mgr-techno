@@ -91,7 +91,16 @@ export function SerialTrace({ trace, rmaCases = [] }: { trace: SerialTraceDTO; r
                                 </Row>
                             )}
                             {purchase.unitCost != null && (
-                                <Row label="Costo unitario">{money(purchase.unitCost)}</Row>
+                                <Row label="Costo unitario (sin IVA)">
+                                    {money(purchase.unitCost)}
+                                    {purchase.usdCost && (
+                                        <span className="block text-xs text-gray-400">
+                                            {money(purchase.usdCost.amount, "USD")}
+                                            {purchase.usdCost.exchangeRate && ` a ${money(purchase.usdCost.exchangeRate)}`}
+                                            {purchase.usdCost.today && ` · hoy ${money(purchase.usdCost.today)}`}
+                                        </span>
+                                    )}
+                                </Row>
                             )}
                             <Row label="Garantía del proveedor">
                                 {purchase.supplierWarranty ? (

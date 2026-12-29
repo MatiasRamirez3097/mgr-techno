@@ -4,6 +4,9 @@ import { ProductModel } from "@/models/Product";
 import { InventoryItemModel } from "@/models/InventoryItem";
 import { ProductDistributorLinkModel } from "@/models/ProductDistributorLink";
 import { ProductLinkSuggestionModel } from "@/models/ProductLinkSuggestion";
+import { replacementCost, type LotCost } from "@/lib/inventory/lotCost";
+import { roundMoney } from "@/lib/money/money";
+import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
 import { CUSTOM_PC_SYSTEM_SLUG } from "@/services/products/ensureCustomPcProduct";
 import { getCategoriesDescendants } from "@/services/categories/getCategoriesDescendants";
 import { buildAdminProductSearchMatch } from "@/lib/search/adminProductSearch";
@@ -177,6 +180,8 @@ export async function getPriceReview(filters: PriceReviewFilters = {}): Promise<
             ...comparison,
             lastPurchaseCost: null,
             lastPurchaseAt: null,
+            lastPurchaseUsd: null,
+            lastPurchaseCostToday: null,
             targetMarginPercent: margins.targetMarginPercent,
             minMarginPercent: margins.minMarginPercent,
             marginSource: margins.targetSource,
@@ -313,7 +318,9 @@ async function attachLastPurchaseCosts(
     taxRates: Map<string, number | undefined>,
 ): Promise<void> {
     if (rows.length === 0) return;
-    const last = await InventoryItemModel.aggregate<{ _id: Types.ObjectId; unitCost: number; createdAt: Date }>([
+    const lastQuery = InventoryItemModel.aggregate<
+        LotCost & { _id: Types.ObjectId; unitCost: number; createdAt: Date }
+    >([
         {
             $match: {
                 productId: { $in: rows.map((r) => new Types.ObjectId(r.productId)) },
@@ -321,14 +328,29 @@ async function attachLastPurchaseCosts(
             },
         },
         { $sort: { createdAt: -1 } },
-        { $group: { _id: "$productId", unitCost: { $first: "$unitCost" }, createdAt: { $first: "$createdAt" } } },
+        {
+            $group: {
+                _id: "$productId",
+                unitCost: { $first: "$unitCost" },
+                costCurrency: { $first: "$costCurrency" },
+                originalUnitCost: { $first: "$originalUnitCost" },
+                createdAt: { $first: "$createdAt" },
+            },
+        },
     ]);
+    const [last, usd] = await Promise.all([lastQuery, getUsdExchangeRate()]);
     const byProduct = new Map(last.map((l) => [l._id.toString(), l]));
     for (const row of rows) {
         const item = byProduct.get(row.productId);
         if (!item) continue;
         const taxRate = taxRates.get(row.productId) ?? DEFAULT_TAX_RATE;
-        row.lastPurchaseCost = Math.round(item.unitCost * (1 + taxRate / 100) * 100) / 100;
+        const withTax = (n: number) => roundMoney(n * (1 + taxRate / 100));
+        row.lastPurchaseCost = withTax(item.unitCost);
+        if (item.costCurrency === "USD" && item.originalUnitCost) {
+            row.lastPurchaseUsd = withTax(item.originalUnitCost);
+            const today = replacementCost(item, usd?.rate);
+            row.lastPurchaseCostToday = today ? withTax(today) : null;
+        }
         row.lastPurchaseAt = new Date(item.createdAt).toISOString();
     }
 }

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { buttonClass, cardClass, inputClass, selectClass } from "@/components/admin/ui/styles";
+import { formatMoney, type Currency } from "@/lib/money/money";
+import { todayInStoreTimeZone } from "@/lib/utils/orderDate";
 import {
     SENDABLE_TO_SUPPLIER,
     SUPPLIER_OUTCOMES,
@@ -17,7 +19,7 @@ interface Props {
     status: RmaStatus;
     shipments: RmaSupplierShipmentDTO[];
     customerEmail?: string;
-    suppliers: { id: string; name: string }[];
+    suppliers: { id: string; name: string; defaultCurrency: Currency }[];
     // Proveedor de la compra de la unidad y su garantía
     claim: {
         supplierId: string | null;
@@ -45,6 +47,12 @@ export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim, c
     const [outcome, setOutcome] = useState<SupplierOutcome>("repaired");
     const [newSerial, setNewSerial] = useState("");
     const [credit, setCredit] = useState("");
+    // La moneda habitual del proveedor al que se le envió
+    const lastShipment = shipments[shipments.length - 1];
+    const [creditCurrency, setCreditCurrency] = useState<Currency>(
+        suppliers.find((s) => s.id === lastShipment?.supplierId)?.defaultCurrency ?? "ARS",
+    );
+    const [creditRate, setCreditRate] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -53,6 +61,15 @@ export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim, c
     if (!canSend && !atSupplier && shipments.length === 0) return null;
 
     const isClaimSupplier = supplierId && supplierId === claim.supplierId;
+
+    async function openReturnForm() {
+        setOpen(true);
+        if (creditRate) return;
+        const res = await fetch(`/api/admin/exchange-rate?date=${todayInStoreTimeZone()}`).catch(() => null);
+        const data: { rate: number | null } = res?.ok ? await res.json() : { rate: null };
+        // Sin cotización queda vacío y se carga a mano; si ya se escribió una, no se pisa
+        if (data.rate) setCreditRate((prev) => prev || String(data.rate));
+    }
 
     async function run(action: () => Promise<void>) {
         setBusy(true);
@@ -93,7 +110,7 @@ export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim, c
                                 <p className="mt-1 text-xs text-gray-300">
                                     Volvió el {date(s.returnedAt)}: {s.outcome ? SUPPLIER_OUTCOME_LABELS[s.outcome] : ""}
                                     {s.newSerialNumber && <span className="font-mono"> · S/N {s.newSerialNumber}</span>}
-                                    {s.creditAmount != null && ` · $${s.creditAmount.toLocaleString("es-AR")}`}
+                                    {s.creditAmount != null && ` · ${formatMoney(s.creditAmount, s.creditCurrency)}`}
                                 </p>
                             ) : (
                                 <p className="mt-1 text-xs text-amber-300">Pendiente de devolución</p>
@@ -112,7 +129,7 @@ export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim, c
             )}
             {atSupplier && !open && (
                 <div>
-                    <button type="button" className={buttonClass.primary} onClick={() => setOpen(true)}>
+                    <button type="button" className={buttonClass.primary} onClick={openReturnForm}>
                         Registrar devolución del proveedor
                     </button>
                 </div>
@@ -177,6 +194,8 @@ export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim, c
                                 outcome,
                                 newSerialNumber: newSerial,
                                 creditAmount: credit === "" ? null : Number(credit),
+                                creditCurrency,
+                                creditExchangeRate: creditCurrency === "USD" && creditRate ? Number(creditRate) : null,
                                 note,
                             }),
                         );
@@ -199,15 +218,39 @@ export function RmaSupplierPanel({ rmaId, status, shipments, suppliers, claim, c
                         />
                     )}
                     {outcome === "credit" && (
-                        <input
-                            className={inputClass}
-                            value={credit}
-                            onChange={(e) => setCredit(e.target.value)}
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            placeholder="Monto de la nota de crédito (opcional)"
-                        />
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                            <input
+                                className={inputClass}
+                                value={credit}
+                                onChange={(e) => setCredit(e.target.value)}
+                                type="number"
+                                min={0}
+                                step="0.01"
+                                placeholder="Monto de la nota de crédito (opcional)"
+                            />
+                            <select
+                                aria-label="Moneda de la nota de crédito"
+                                className={selectClass}
+                                value={creditCurrency}
+                                onChange={(e) => setCreditCurrency(e.target.value as Currency)}
+                            >
+                                <option value="ARS">Pesos</option>
+                                <option value="USD">Dólares</option>
+                            </select>
+                            {creditCurrency === "USD" && (
+                                <input
+                                    aria-label="Cotización del dólar"
+                                    className={inputClass}
+                                    value={creditRate}
+                                    onChange={(e) => setCreditRate(e.target.value)}
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    placeholder="Cotización del dólar"
+                                    required={credit !== ""}
+                                />
+                            )}
+                        </div>
                     )}
                     <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nota (opcional)" />
                     <p className="text-xs text-gray-400">

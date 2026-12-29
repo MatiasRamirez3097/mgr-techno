@@ -7,15 +7,16 @@ import { SerialEventModel } from "@/models/SerialEvent";
 import type { SerialEventType } from "@/lib/inventory/serial";
 import type { SerialStatus, SerialTraceDTO } from "@/types/shared/serial";
 import { computeSupplierWarranty, computeWarranty, resolveSupplierWarrantyMonths } from "@/lib/inventory/warranty";
+import { LOT_COST_FIELDS, replacementCost, type LotCost } from "@/lib/inventory/lotCost";
+import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
 import { SupplierModel } from "@/models/Supplier";
 import { getWarrantySettings } from "@/services/settings/getWarrantySettings";
 
-type LeanItem = {
+type LeanItem = LotCost & {
     _id: unknown;
     serialNumber: string;
     status: SerialStatus;
     defectDescription?: string;
-    unitCost?: number;
     createdAt: Date;
     purchaseId?: unknown;
     saleId?: unknown;
@@ -85,7 +86,7 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
     await connectDB();
 
     const item = await InventoryItemModel.findById(inventoryItemId)
-        .select("serialNumber status defectDescription unitCost createdAt purchaseId saleId productId")
+        .select(`serialNumber status defectDescription createdAt purchaseId saleId productId ${LOT_COST_FIELDS}`)
         .populate("productId", "name sku images warrantyMonths")
         .lean<LeanItem | null>();
     if (!item || !item.serialNumber) return null;
@@ -104,6 +105,15 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
         SerialEventModel.find({ inventoryItemId: item._id }).sort({ at: 1, _id: 1 }).lean<LeanEvent[]>(),
         getWarrantySettings(),
     ]);
+
+    const usdCost =
+        item.costCurrency === "USD" && item.originalUnitCost
+            ? {
+                  amount: item.originalUnitCost,
+                  exchangeRate: item.costExchangeRate ?? null,
+                  today: replacementCost(item, (await getUsdExchangeRate())?.rate),
+              }
+            : null;
 
     const supplier = purchase?.supplierId
         ? await SupplierModel.findById(purchase.supplierId)
@@ -150,6 +160,7 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
                   documentType: purchase.document?.type ?? null,
                   documentNumber: purchase.document?.number ?? null,
                   unitCost: item.unitCost ?? null,
+                  usdCost,
                   supplierId: purchase.supplierId ? String(purchase.supplierId) : null,
                   supplierWarranty: supplierWarranty
                       ? { ...supplierWarranty, expiresAt: supplierWarranty.expiresAt.toISOString() }

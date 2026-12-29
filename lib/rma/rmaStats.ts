@@ -1,3 +1,4 @@
+import { toArs, type Currency } from "@/lib/money/money";
 /** Cálculos puros de las estadísticas de garantías (services/rma/getRmaStats.ts). */
 
 export const RMA_STATS_PERIODS = [3, 6, 12, 24] as const;
@@ -61,4 +62,18 @@ export function countBy<T>(items: T[], key: (item: T) => string | null | undefin
         map.set(k, (map.get(k) ?? 0) + 1);
     }
     return map;
+}
+
+/** Notas de crédito de proveedores, en pesos. Las que son en USD, a la cotización con la que se registraron. */
+export function sumSupplierCredits(
+    shipments: {
+        outcome?: string | null;
+        creditAmount?: number | null;
+        creditCurrency?: Currency;
+        creditExchangeRate?: number | null;
+    }[],
+): number {
+    return shipments
+        .filter((s) => s.outcome === "credit" && s.creditAmount)
+        .reduce((sum, s) => sum + toArs(s.creditAmount!, s.creditCurrency ?? "ARS", s.creditExchangeRate), 0);
 }

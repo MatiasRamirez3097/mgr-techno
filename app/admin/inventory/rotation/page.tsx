@@ -76,6 +76,9 @@ export default async function StockRotationPage({ searchParams }: Props) {
                 <div className={`${cardClass} p-4`}>
                     <p className="text-xs text-gray-400">Costo de ese stock</p>
                     <p className="mt-1 text-2xl font-bold text-white">{money(summary.stockCost)}</p>
+                    {summary.stockCostToday !== summary.stockCost && (
+                        <p className="mt-1 text-xs text-gray-400">A dólar de hoy: {money(summary.stockCostToday)}</p>
+                    )}
                 </div>
                 <div className={`${cardClass} p-4`}>
                     <p className="text-xs text-gray-400">Con unidades de más de {settings.rotationOldStockDays} días</p>

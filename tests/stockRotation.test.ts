@@ -277,6 +277,8 @@ describe("buildRotationDigest", () => {
         oldUnits: 0,
         stockCost: 0,
         averageUnitCost: null,
+        stockCostToday: 0,
+        averageUnitCostToday: null,
         unitsWithoutLots: 0,
         unitsWithoutCost: 0,
         replacementCost: null,
@@ -299,6 +301,7 @@ describe("buildRotationDigest", () => {
             summary: {
                 toRotate: toRotate.length,
                 stockCost: toRotate.reduce((s, r) => s + r.stockCost, 0),
+                stockCostToday: toRotate.reduce((s, r) => s + r.stockCostToday, 0),
                 byReason,
             },
         };

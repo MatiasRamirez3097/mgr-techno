@@ -5,6 +5,8 @@ import { InventoryItemModel } from "@/models/InventoryItem";
 import { ProductDistributorLinkModel } from "@/models/ProductDistributorLink";
 import { CUSTOM_PC_SYSTEM_SLUG } from "@/services/products/ensureCustomPcProduct";
 import { hasDistributorStock } from "@/lib/distributors/productLinks";
+import { LOT_COST_FIELDS, replacementCost, type LotCost } from "@/lib/inventory/lotCost";
+import { getUsdExchangeRate } from "@/services/exchangeRates/getUsdExchangeRate";
 import { evaluateRotation, type RotationLot } from "@/lib/inventory/rotation";
 import {
     mapProductDistributorLinkToDTO,
@@ -33,11 +35,10 @@ interface ProductLean {
     createdAt?: Date;
 }
 
-interface LotLean {
+interface LotLean extends LotCost {
     productId: Types.ObjectId;
     purchaseId?: Types.ObjectId | null;
     remainingQuantity: number;
-    unitCost?: number | null;
     createdAt: Date;
 }
 
@@ -78,13 +79,15 @@ export async function getRotationReport(now = new Date()): Promise<RotationRepor
     ).lean<ProductLean[]>();
 
     const productIds = products.map((p) => p._id);
-    const [lotDocs, linkDocs, referencesByProduct] = await Promise.all([
+    const [lotDocs, linkDocs, referencesByProduct, usd] = await Promise.all([
         InventoryItemModel.find(
             { productId: { $in: productIds }, status: "available", remainingQuantity: { $gt: 0 } },
-            { productId: 1, purchaseId: 1, remainingQuantity: 1, unitCost: 1, createdAt: 1 },
-        ).lean<LotLean[]>(),
+        )
+            .select(`productId purchaseId remainingQuantity createdAt ${LOT_COST_FIELDS}`)
+            .lean<LotLean[]>(),
         ProductDistributorLinkModel.find({ productId: { $in: productIds } }).lean<ProductDistributorLinkDoc[]>(),
         getReferencesForProducts(productIds),
+        getUsdExchangeRate(),
     ]);
     const links = await applyLocalCatalogPrices(linkDocs.map(mapProductDistributorLinkToDTO));
 
@@ -98,6 +101,7 @@ export async function getRotationReport(now = new Date()): Promise<RotationRepor
             (lot.purchaseId && purchaseTaxRates.get(`${lot.purchaseId.toString()}:${key}`)) ??
             taxRates.get(key) ??
             DEFAULT_TAX_RATE;
+        const today = replacementCost(lot, usd?.rate);
         lotsByProduct.set(key, [
             ...(lotsByProduct.get(key) ?? []),
             {
@@ -105,6 +109,7 @@ export async function getRotationReport(now = new Date()): Promise<RotationRepor
                 remainingQuantity: lot.remainingQuantity,
                 // Las compras se cargan sin IVA; los distribuidores, con IVA
                 unitCost: lot.unitCost && lot.unitCost > 0 ? lot.unitCost * (1 + taxRate / 100) : null,
+                unitCostToday: today ? today * (1 + taxRate / 100) : null,
             },
         ]);
     }
@@ -193,6 +198,7 @@ export async function getRotationReport(now = new Date()): Promise<RotationRepor
         summary: {
             toRotate: toRotate.length,
             stockCost: Math.round(toRotate.reduce((s, r) => s + r.stockCost, 0)),
+            stockCostToday: Math.round(toRotate.reduce((s, r) => s + r.stockCostToday, 0)),
             byReason,
         },
     };

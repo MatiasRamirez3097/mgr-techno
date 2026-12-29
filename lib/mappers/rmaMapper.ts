@@ -61,6 +61,8 @@ export interface RmaCaseDoc {
         returnedAt?: Date | null;
         outcome?: SupplierOutcome | null;
         creditAmount?: number | null;
+        creditCurrency?: "ARS" | "USD";
+        creditExchangeRate?: number | null;
         newInventoryItemId?: Types.ObjectId | null;
         newSerialNumber?: string;
         note?: string;
@@ -122,6 +124,8 @@ export function mapRmaCaseToDTO(doc: RmaCaseDoc, now: Date = new Date()): RmaCas
             returnedAt: iso(s.returnedAt),
             outcome: s.outcome ?? null,
             creditAmount: s.creditAmount ?? null,
+            creditCurrency: s.creditCurrency ?? "ARS",
+            creditExchangeRate: s.creditExchangeRate ?? null,
             newSerialNumber: s.newSerialNumber ?? "",
             note: s.note ?? "",
         })),
