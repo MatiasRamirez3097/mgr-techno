@@ -6,12 +6,3 @@ export function hasValidUsdRate(purchase: { currency?: "ARS" | "USD"; exchangeRa
     if (purchase.currency !== "USD") return true;
     return (purchase.exchangeRate ?? 0) > 1;
 }
-
-/** Costo unitario de una compra pasado a pesos, que es como se guarda en el inventario. */
-export function toArsUnitCost(
-    unitCost: number,
-    purchase: { currency?: "ARS" | "USD"; exchangeRate?: number | null },
-): number {
-    if (purchase.currency !== "USD") return unitCost;
-    return Math.round(unitCost * (purchase.exchangeRate ?? 1) * 100) / 100;
-}

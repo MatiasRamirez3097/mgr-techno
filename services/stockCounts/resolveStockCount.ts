@@ -1,5 +1,6 @@
 import mongoose, { type ClientSession, type Types } from "mongoose";
 import { connectDB } from "@/lib/mongodb";
+import { copyLotCost, LOT_COST_FIELDS, type LotCost } from "@/lib/inventory/lotCost";
 import { BusinessError } from "@/lib/errors/BusinessError";
 import { ProductModel } from "@/models/Product";
 import { InventoryItemModel } from "@/models/InventoryItem";
@@ -50,11 +51,11 @@ async function addFound(productId: string, quantity: number, session: ClientSess
 
     const lastCosted = await InventoryItemModel.findOne(
         { productId, unitCost: { $gt: 0 } },
-        { unitCost: 1 },
     )
+        .select(`purchaseId costPurchaseId ${LOT_COST_FIELDS}`)
         .sort({ createdAt: -1 })
         .session(session)
-        .lean<{ unitCost?: number }>();
+        .lean<LotCost & { purchaseId?: Types.ObjectId | null; costPurchaseId?: Types.ObjectId | null }>();
     const [lot] = await InventoryItemModel.create(
         [
             {
@@ -63,7 +64,8 @@ async function addFound(productId: string, quantity: number, session: ClientSess
                 remainingQuantity: quantity,
                 status: "available",
                 location: "main",
-                ...(lastCosted?.unitCost ? { unitCost: lastCosted.unitCost } : {}),
+                costPurchaseId: lastCosted?.purchaseId ?? lastCosted?.costPurchaseId ?? null,
+                ...copyLotCost(lastCosted),
             },
         ],
         { session },

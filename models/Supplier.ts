@@ -38,6 +38,9 @@ export const SupplierSchema = new Schema(
         // Es del proveedor, no del producto: el mismo producto puede tener otro plazo con otro proveedor.
         warrantyMonths: { type: Number, default: null, min: 0, max: 120 },
 
+        // Moneda en la que suele facturar: con ella arranca una compra nueva
+        defaultCurrency: { type: String, enum: ["ARS", "USD"], default: "ARS" },
+
         isActive: {
             type: Boolean,
             default: true,

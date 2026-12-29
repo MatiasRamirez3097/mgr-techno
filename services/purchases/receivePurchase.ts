@@ -5,7 +5,8 @@ import { InventoryItemModel } from "@/models/InventoryItem";
 import { connectDB } from "@/lib/mongodb";
 import { receivePurchaseBodySchema } from "@/lib/validators/purchaseSchema";
 import { recalculateBundlesForProducts } from "../products/recalculateBundlesStock";
-import { hasValidUsdRate, toArsUnitCost } from "@/lib/purchases/usdRate";
+import { buildLotCost } from "@/lib/inventory/lotCost";
+import { hasValidUsdRate } from "@/lib/purchases/usdRate";
 import { findDuplicateSerials, normalizeSerial } from "@/lib/inventory/serial";
 import { recordSerialEvents } from "@/services/serials/recordSerialEvents";
 
@@ -158,7 +159,7 @@ export async function receivePurchase(purchaseId: string, data: unknown, actor =
                         quantity: 1,
                         remainingQuantity: 1,
                         defectDescription: defect,
-                        unitCost: toArsUnitCost(purchaseItem.unitCost, purchase),
+                        ...buildLotCost(purchaseItem.unitCost, purchase),
                     });
                 }
             } else if (product.hasSerialNumber) {
@@ -179,7 +180,7 @@ export async function receivePurchase(purchaseId: string, data: unknown, actor =
                         status: "available",
                         quantity: 1,
                         remainingQuantity: 1,
-                        unitCost: toArsUnitCost(purchaseItem.unitCost, purchase),
+                        ...buildLotCost(purchaseItem.unitCost, purchase),
                     });
                 }
             } else {
@@ -190,7 +191,7 @@ export async function receivePurchase(purchaseId: string, data: unknown, actor =
                     status: "available",
                     quantity: item.quantity,
                     remainingQuantity: item.quantity,
-                    unitCost: toArsUnitCost(purchaseItem.unitCost, purchase),
+                    ...buildLotCost(purchaseItem.unitCost, purchase),
                 });
             }
 

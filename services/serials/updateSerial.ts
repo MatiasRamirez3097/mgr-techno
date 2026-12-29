@@ -1,6 +1,7 @@
 import mongoose, { type Types } from "mongoose";
 import type { z } from "zod";
 import { connectDB } from "@/lib/mongodb";
+import { copyLotCost, LOT_COST_FIELDS, type LotCost } from "@/lib/inventory/lotCost";
 import { BusinessError } from "@/lib/errors/BusinessError";
 import { findDuplicateSerials, normalizeSerial } from "@/lib/inventory/serial";
 import { editSerialSchema, registerSerialsSchema, setSerialConditionSchema } from "@/lib/validators/serialSchema";
@@ -124,9 +125,9 @@ type LotDoc = {
     _id: Types.ObjectId;
     remainingQuantity: number;
     purchaseId?: Types.ObjectId;
-    unitCost?: number;
+    costPurchaseId?: Types.ObjectId | null;
     location?: string;
-};
+} & LotCost;
 
 /**
  * Carga seriales a unidades que ya están en stock sin serial (productos que pasaron a
@@ -162,7 +163,7 @@ export async function registerSerialsOnLots(data: unknown, actor: string) {
                 remainingQuantity: { $gt: 0 },
                 $or: [{ serialNumber: { $exists: false } }, { serialNumber: null }, { serialNumber: "" }],
             })
-                .select("remainingQuantity purchaseId unitCost location")
+                .select(`remainingQuantity purchaseId costPurchaseId location ${LOT_COST_FIELDS}`)
                 .sort({ createdAt: 1 })
                 .session(session)
                 .lean<LotDoc[]>();
@@ -191,7 +192,8 @@ export async function registerSerialsOnLots(data: unknown, actor: string) {
                         serialNumber: serials[index],
                         serialNormalized: normalized[index],
                         purchaseId: lot.purchaseId,
-                        unitCost: lot.unitCost,
+                        costPurchaseId: lot.costPurchaseId ?? null,
+                        ...copyLotCost(lot),
                         location: lot.location ?? "main",
                         status: "available",
                         quantity: 1,
