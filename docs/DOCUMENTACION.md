@@ -249,7 +249,7 @@ Unidad física de stock. Dos modos:
 - **Serializado** (`product.hasSerialNumber`): 1 documento = 1 unidad con `serialNumber` (único, sparse, obligatorio por validador). `quantity = remainingQuantity = 1`.
 - **Por lote**: 1 documento con `quantity` y `remainingQuantity` (se decrementa al vender).
 
-Campos: `productId`, `status` (`available|reserved|sold|defective`), `purchaseId`, `saleId` (ref `Order`: pedido al que se vendió), `location` (def. `main`), `unitCost` (costo de compra), `defectDescription` (Outlet).
+Campos: `productId`, `status` (`available|reserved|sold|defective`), `purchaseId`, `saleId` (ref `Order`: pedido al que se vendió), `location` (def. `main`), `unitCost` (costo de compra en pesos sin IVA; las compras en USD se convierten con su `exchangeRate` al recibirlas), `defectDescription` (Outlet).
 Índices por `productId+status` y `productId+status+createdAt` (para FIFO).
 
 ### 4.7 Purchase y Supplier

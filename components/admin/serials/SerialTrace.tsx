@@ -91,7 +91,7 @@ export function SerialTrace({ trace, rmaCases = [] }: { trace: SerialTraceDTO; r
                                 </Row>
                             )}
                             {purchase.unitCost != null && (
-                                <Row label="Costo unitario">{money(purchase.unitCost, purchase.currency)}</Row>
+                                <Row label="Costo unitario">{money(purchase.unitCost)}</Row>
                             )}
                             <Row label="Garantía del proveedor">
                                 {purchase.supplierWarranty ? (

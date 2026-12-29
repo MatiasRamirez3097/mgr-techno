@@ -5,6 +5,7 @@ import { InventoryItemModel } from "@/models/InventoryItem";
 import { connectDB } from "@/lib/mongodb";
 import { receivePurchaseBodySchema } from "@/lib/validators/purchaseSchema";
 import { recalculateBundlesForProducts } from "../products/recalculateBundlesStock";
+import { hasValidUsdRate, toArsUnitCost } from "@/lib/purchases/usdRate";
 import { findDuplicateSerials, normalizeSerial } from "@/lib/inventory/serial";
 import { recordSerialEvents } from "@/services/serials/recordSerialEvents";
 
@@ -38,6 +39,11 @@ export async function receivePurchase(purchaseId: string, data: unknown, actor =
 
         if (purchase.status !== "confirmed" && purchase.status !== "partially_received") {
             throw new Error(`Estado de compra inválido para recepcionar: ${purchase.status}`);
+        }
+
+        // El inventario guarda el costo en pesos: sin cotización real no se puede convertir
+        if (!hasValidUsdRate(purchase)) {
+            throw new Error("La compra está en dólares y no tiene cotización: corregila antes de recepcionar");
         }
 
         // Mapear items de la compra por productId
@@ -152,7 +158,7 @@ export async function receivePurchase(purchaseId: string, data: unknown, actor =
                         quantity: 1,
                         remainingQuantity: 1,
                         defectDescription: defect,
-                        unitCost: purchaseItem.unitCost,
+                        unitCost: toArsUnitCost(purchaseItem.unitCost, purchase),
                     });
                 }
             } else if (product.hasSerialNumber) {
@@ -173,7 +179,7 @@ export async function receivePurchase(purchaseId: string, data: unknown, actor =
                         status: "available",
                         quantity: 1,
                         remainingQuantity: 1,
-                        unitCost: purchaseItem.unitCost,
+                        unitCost: toArsUnitCost(purchaseItem.unitCost, purchase),
                     });
                 }
             } else {
@@ -184,7 +190,7 @@ export async function receivePurchase(purchaseId: string, data: unknown, actor =
                     status: "available",
                     quantity: item.quantity,
                     remainingQuantity: item.quantity,
-                    unitCost: purchaseItem.unitCost,
+                    unitCost: toArsUnitCost(purchaseItem.unitCost, purchase),
                 });
             }
 

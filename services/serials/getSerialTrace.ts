@@ -27,7 +27,6 @@ type LeanPurchase = {
     supplierId?: unknown;
     supplierName?: string;
     receivedAt?: Date | null;
-    currency?: string;
     document?: { type?: string; number?: string };
     items?: { productId?: unknown; warrantyMonths?: number | null }[];
 };
@@ -94,7 +93,7 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
     const [purchase, order, events, warrantySettings] = await Promise.all([
         item.purchaseId
             ? PurchaseModel.findById(item.purchaseId)
-                  .select("supplierId supplierName receivedAt currency document items.productId items.warrantyMonths")
+                  .select("supplierId supplierName receivedAt document items.productId items.warrantyMonths")
                   .lean<LeanPurchase | null>()
             : null,
         item.saleId
@@ -150,7 +149,6 @@ export async function getSerialTrace(inventoryItemId: string): Promise<SerialTra
                   receivedAt: purchase.receivedAt ? purchase.receivedAt.toISOString() : null,
                   documentType: purchase.document?.type ?? null,
                   documentNumber: purchase.document?.number ?? null,
-                  currency: purchase.currency ?? "ARS",
                   unitCost: item.unitCost ?? null,
                   supplierId: purchase.supplierId ? String(purchase.supplierId) : null,
                   supplierWarranty: supplierWarranty

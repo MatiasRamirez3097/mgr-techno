@@ -80,6 +80,7 @@ export const InventoryItemSchema = new Schema(
             type: String,
         },
 
+        // Costo de compra en pesos, sin IVA (las compras en USD se convierten al recibirlas)
         unitCost: {
             type: Number,
             min: 0,
